@@ -403,6 +403,44 @@
   .fgSideLab { position: absolute; left: 0; right: 0; text-align: center; font-weight: bold; font-size: 14px; text-shadow: 0 0 3px #000; pointer-events: none; }
   .fgSideLab.op { top: -34px; color: #ff8a8a; } .fgSideLab.me { bottom: -24px; color: #8ac8ff; }
   .fgTot.me { background: rgba(60,140,255,.9); border-color: #bfe0ff; } .fgTot.op { background: rgba(255,60,70,.9); border-color: #ffc0c0; }
+  .fgForm { background: linear-gradient(#ffe070, #ffb030); color: #3a2400; font-weight: bold; animation: fgFormBtn .6s infinite alternate; }
+  @keyframes fgFormBtn { to { filter: brightness(1.2); transform: scale(1.05); } }
+  #fgV { background: linear-gradient(#ff8ae0, #a060ff); color: #fff; }
+  .fgC.formOn { box-shadow: inset 0 0 0 99px rgba(255, 220, 80, .45); } .fgC.formV { box-shadow: inset 0 0 0 99px rgba(255, 120, 230, .5); animation: fgBlink .4s infinite alternate; }
+  /* 紹介ムービー */
+  body.trailer #hud, body.trailer #hudR, body.trailer #hpbar, body.trailer #foodbar, body.trailer #minimap, body.trailer #hotbar, body.trailer #help, body.trailer #touchUI, body.trailer #bTitle, body.trailer #bPause, body.trailer #prompt, body.trailer #wanted, body.trailer #chatLog, body.trailer #toast, body.trailer #skHud, body.trailer #catchBar, body.trailer #mbBtns, body.trailer #mbLog, body.trailer #fgBtns, body.trailer #tFull, body.trailer #msgP, body.trailer #shopP, body.trailer #crosshair, body.trailer #limpOverlay, body.trailer #ateP { display: none !important; }
+  #trCap { display: none; position: fixed; z-index: 30; left: 0; right: 0; text-align: center; pointer-events: none; font-weight: 900; color: #fff; }
+  body.trailer #trCap { display: block; }
+  #trCap.trSub { bottom: 7%; font-size: clamp(22px, 5vw, 52px); text-shadow: 0 0 6px #3a1a4a, 0 4px 0 #3a1a4a, 3px 3px 0 #3a1a4a, -3px -3px 0 #3a1a4a, 3px -3px 0 #3a1a4a, -3px 3px 0 #3a1a4a; }
+  #trCap.trLogo { top: 30%; font-size: clamp(36px, 8vw, 88px); color: #ffe070; text-shadow: 0 6px 0 #c0306a, 0 0 24px rgba(255,120,200,.8), 4px 4px 0 #c0306a, -4px -4px 0 #c0306a; }
+  #trCap small { display: block; font-size: 45%; color: #ffe070; margin-top: 6px; } #trCap.trLogo small { color: #fff; font-size: 34%; text-shadow: 0 2px 6px #000; }
+  #trCap.show { animation: trIn .6s ease-out both; } @keyframes trIn { from { opacity: 0; transform: translateY(30px) scale(.9); } to { opacity: 1; transform: none; } }
+  #trFlash { position: fixed; inset: 0; z-index: 29; background: #fff; opacity: 0; pointer-events: none; } #trFlash.on { animation: trFl .45s ease-out; } @keyframes trFl { from { opacity: .7; } to { opacity: 0; } }
+  .trOv { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: rgba(30, 15, 60, .45); }
+  .trOv[hidden] { display: none; }
+  .trOv button, #trGo { font-size: clamp(18px, 4vw, 32px); padding: 14px 34px; border-radius: 999px; border: 0; background: linear-gradient(#ffe070, #ffb030); color: #3a2400; font-weight: 900; box-shadow: 0 6px 0 #c07a10; text-decoration: none; cursor: pointer; }
+  #trGo { background: linear-gradient(#ff9ad0, #e04a9a); color: #fff; box-shadow: 0 6px 0 #9a2a6a; }
+  body.trailer #fgP { background: rgba(20,12,40,.75); }
+  /* ワクワク演出 */
+  #hype { position: fixed; z-index: 35; left: 50%; top: 34%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; font-weight: 900; width: 94vw; }
+  #hype[hidden] { display: none; }
+  #hype b { display: block; font-size: clamp(28px, 6vw, 68px); white-space: normal; max-width: 94vw; text-shadow: 0 6px 0 #6a2a8a, 4px 4px 0 #6a2a8a, -4px -4px 0 #6a2a8a, 4px -4px 0 #6a2a8a, -4px 4px 0 #6a2a8a, 0 0 30px rgba(255,255,255,.8); }
+  #hype small { display: block; font-size: clamp(18px, 3.4vw, 38px); color: #fff; text-shadow: 0 3px 0 #6a2a8a, 2px 2px 0 #6a2a8a, -2px -2px 0 #6a2a8a; }
+  #hype.on { animation: hypeIn 1.9s cubic-bezier(.2,1.4,.4,1) both; }
+  @keyframes hypeIn { 0% { transform: translate(-50%, -50%) scale(.2) rotate(-12deg); opacity: 0; } 18% { transform: translate(-50%, -50%) scale(1.25) rotate(4deg); opacity: 1; } 30% { transform: translate(-50%, -50%) scale(1) rotate(-2deg); } 85% { transform: translate(-50%, -50%) scale(1.05) rotate(0); opacity: 1; } 100% { transform: translate(-50%, -60%) scale(1.1); opacity: 0; } }
+  #hypeFx { position: fixed; inset: 0; z-index: 34; pointer-events: none; overflow: hidden; }
+  .cf { position: absolute; width: 12px; height: 8px; border-radius: 2px; }
+  #trCap.beat small { animation: trBeat .35s ease-out; } @keyframes trBeat { 30% { transform: scale(1.12); } }
+  #trSpeed { position: fixed; inset: 0; z-index: 28; pointer-events: none; background: repeating-conic-gradient(from 0deg, rgba(255,255,255,.0) 0deg 4deg, rgba(255,255,255,.35) 4.5deg 5deg); -webkit-mask: radial-gradient(circle, transparent 38%, #000 72%); mask: radial-gradient(circle, transparent 38%, #000 72%); animation: trSp .12s steps(2) infinite; }
+  #trSpeed[hidden] { display: none; } @keyframes trSp { 50% { transform: rotate(2deg) scale(1.03); } }
+  #trPack { position: fixed; inset: 0; z-index: 27; display: flex; align-items: center; justify-content: center; gap: 3vw; background: radial-gradient(circle, rgba(120,60,200,.55), rgba(20,10,40,.85)); pointer-events: none; }
+  #trPack[hidden] { display: none; }
+  .trCard { width: 18vw; max-width: 220px; padding: 1vw; border-radius: 16px; border: 4px solid var(--c); background: rgba(255,255,255,.1); text-align: center; color: #fff; font-weight: 900; animation: trFlip .7s cubic-bezier(.2,1.4,.4,1) both; }
+  .trCard img { width: 100%; display: block; } .trCard b { display: block; color: var(--c); font-size: clamp(16px, 2.6vw, 30px); text-shadow: 0 0 6px #000; } .trCard span { font-size: clamp(11px, 1.4vw, 16px); }
+  .trCard.sun { transform-origin: center; animation: trFlip .7s cubic-bezier(.2,1.4,.4,1) both, trSun 1.2s linear 2.2s infinite; box-shadow: 0 0 40px #ffb000, 0 0 80px #ff5cff; }
+  @keyframes trFlip { from { transform: rotateY(90deg) scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes trSun { 0% { border-color: #ff5c7a; } 25% { border-color: #ffd84a; } 50% { border-color: #6bd66b; } 75% { border-color: #4ac0f0; } 100% { border-color: #ff5c7a; } }
+  .logoIcon { height: 1.15em; vertical-align: -0.22em; margin-right: .12em; filter: drop-shadow(0 3px 0 rgba(120,30,90,.6)); border-radius: 22%; }
 </style>
 <!-- 3D 表示の部品（Three.js）と、部屋コードで遊ぶための部品（PeerJS）。インターネットから読み込む -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -476,7 +514,11 @@
 <div id="tutBox" hidden><div id="tutStep"></div><div id="tutText"></div><button id="tutSkip" class="sub">スキップ</button></div>
 <div id="ateP" hidden></div>
 <div id="skHud" hidden></div>
-<div id="fgP" hidden><div id="fgBoard"><div class="fgSideLab op">🔴 あいてのチーム</div><div id="fgGrid"></div><div id="fgFx"></div><div class="fgSideLab me">🔵 じぶんのチーム</div></div><div id="fgSide"><div id="fgHead"></div><div id="fgInfo"></div><div id="fgBtns"><button id="fgUlt" class="pink">🔥 必殺技</button><button id="fgWait" class="sub">待機</button><button id="fgEnd">ターン終了</button><button id="fgMode" class="sub">🎮 手動</button><button id="fgQuit" class="pink">やめる</button></div></div></div>
+<div id="trCap"></div><div id="trFlash"></div><div id="trSpeed" hidden></div><div id="trPack" hidden></div>
+<div id="hype" hidden></div><div id="hypeFx"></div>
+<div id="trStart" class="trOv" hidden><button id="trPlay">▶ 紹介ムービーを見る</button><div class="small">ゲームを本当に動かして映すムービーだよ 🔊（約1分）</div></div>
+<div id="trEnd" class="trOv" hidden><button id="trAgain">🔁 もう一回見る</button><a id="trGo" href="./index.html" target="_top">🧸 いますぐ遊ぶ！</a></div>
+<div id="fgP" hidden><div id="fgBoard"><div class="fgSideLab op">🔴 あいてのチーム</div><div id="fgGrid"></div><div id="fgFx"></div><div class="fgSideLab me">🔵 じぶんのチーム</div></div><div id="fgSide"><div id="fgHead"></div><div id="fgInfo"></div><div id="fgBtns"><button id="fgCombo" class="fgForm">🤝 コンビ技</button><button id="fgTriple" class="fgForm">🔱 トリプル技</button><button id="fgV" class="fgForm">✌️ Vストライク</button><button id="fgUlt" class="pink">🔥 必殺技</button><button id="fgWait" class="sub">待機</button><button id="fgEnd">ターン終了</button><button id="fgMode" class="sub">🎮 手動</button><button id="fgQuit" class="pink">やめる</button></div></div></div>
 <div id="mbP" hidden><div id="mbL" class="mbBar"><div class="mbN"></div><div class="mbH"><div></div></div><div class="mbHt"></div></div><div id="mbR" class="mbBar"><div class="mbN"></div><div class="mbH"><div></div></div><div class="mbHt"></div></div><div id="mbLog"></div><div id="mbBtns"><button id="mbFast" class="sub">⏩ はやく</button><button id="mbSkip" class="sub">⏭ けっかまで</button><button id="mbClose">おわる</button></div></div>
 <div id="catchBar" hidden><div class="cbT"></div><div class="cbB"><div class="cbZ"></div><div class="cbP"></div><div class="cbM"></div></div></div>
 <div id="chatLog"></div>
@@ -693,6 +735,10 @@ if (touchMode && !isStandalone) {
 }
 if (!hasPeer) document.getElementById("libMsg").textContent = "※ マルチプレイ用の部品が読み込めなかったので、ひとりで遊ぶだけになります";
 
+// 紹介ムービーモード（?trailer=1）：見ている人のセーブデータは書きかえない
+const LOGO_ICON = "data:image/png;base64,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"; // ふにゃふにゃランドのマスコット
+const TRAILER = /[?&]trailer=1/.test(location.search);
+if (TRAILER) { try { Storage.prototype.setItem = function () {}; } catch (e) {} }
 const $ = (id) => document.getElementById(id);
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -7624,6 +7670,7 @@ function badUpdate(dt) {
 // =====================================================================
 function funTownUpdate(dt) {
   trailsUpdate(dt);
+  trUpdate(dt);
   fgUpdate(dt);
   mcUpdate(dt);
   carRaceUpdate(dt);
@@ -9890,7 +9937,7 @@ function buildMovie() {
   mvBox(1.4, 0.9, 1.0, 0xc8a070, 0, 0, 0, O.box);
   O.flapL = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.04, 1.0), toonMat(0xd8b080)); O.flapL.geometry.translate(0.35, 0, 0); O.flapL.position.set(-0.7, 0.9, 0); O.box.add(O.flapL);
   O.flapR = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.04, 1.0), toonMat(0xd8b080)); O.flapR.geometry.translate(-0.35, 0, 0); O.flapR.position.set(0.7, 0.9, 0); O.box.add(O.flapR);
-  const bl = makeLabel("🎁 きふ", "#c0304a", 0.8); bl.position.set(0, 0.5, 0.52); O.box.add(bl);
+  const bl = makeLabel("🎁 きふ", "#fff", 0.7, { bg: "#e0405a" }); bl.position.set(0, 0.5, 0.75); O.box.add(bl);
   // B：道とトラック（x=60）
   mvBox(76, 0.1, 30, 0x7cc85a, 60, -0.1, 0); mvBox(76, 0.12, 4, 0x777777, 60, -0.08, 0);
   for (let k = 0; k < 12; k++) { const x = 26 + k * 6, z = -rand(4, 11); mvBox(0.4, 1.4, 0.4, 0x7a5230, x, 0, z); const f = new THREE.Mesh(new THREE.ConeGeometry(1.2, 2.4, 10), toonMat(0x4fa548)); f.position.set(x, 2.6, z); movie.g.add(f); }
@@ -9898,18 +9945,22 @@ function buildMovie() {
   mvBox(2.4, 1.3, 1.7, 0xffffff, -0.6, 0.45, 0, O.truck); mvBox(1.1, 1.1, 1.6, 0x4cc9f0, 1.25, 0.45, 0, O.truck);
   const win = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.45, 1.3), new THREE.MeshLambertMaterial({ color: 0xbfe6ff })); win.position.set(1.81, 1.25, 0); O.truck.add(win);
   for (const [x, z] of [[-1.3, 0.85], [-1.3, -0.85], [1.2, 0.85], [1.2, -0.85]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.2, 14), toonMat(0x222222)); w.rotation.x = Math.PI / 2; w.position.set(x, 0.32, z); O.truck.add(w); }
-  const tl = makeLabel("🌷 ふにゃふにゃようちえん ゆき", "#fff", 0.6); tl.position.set(-0.6, 1.2, 0.87); O.truck.add(tl);
+  const tl = makeLabel("🌷 ふにゃふにゃようちえん ゆき", "#fff", 0.85, { bg: "#ff6aa8" }); tl.position.set(-0.6, 1.15, 0.95); O.truck.add(tl);
   // C：ようちえん（x=120）
   mvBox(40, 0.1, 30, 0x8ad86a, 120, -0.1, 0);
-  mvBox(10, 3, 4, 0xfff0dc, 120, 0, -6);
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(7, 2.2, 4), toonMat(0xff8ac0)); roof.rotation.y = Math.PI / 4; roof.scale.set(1, 1, 0.45); roof.position.set(120, 4.1, -6); movie.g.add(roof);
-  for (const x of [116.5, 120, 123.5]) mvBox(1.4, 1.1, 0.06, 0xbfe6ff, x, 1.2, -3.98);
-  O.win = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.1), new THREE.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0 })); O.win.position.set(120, 1.75, -3.92); movie.g.add(O.win);
-  mvLabel("🌷 ふにゃふにゃようちえん", "#ff5ca8", 1.6, 120, 6.2, -5.5);
+  mvBox(10, 3, 4, 0xf8e4c8, 120, 0, -6);
+  const roofGeo = new THREE.ConeGeometry(1, 2.2, 4); roofGeo.rotateY(Math.PI / 4);           // 底が建物と同じ向きの四角になる
+  const roof = new THREE.Mesh(roofGeo, toonMat(0xff8ac0)); roof.scale.set(11 / Math.SQRT2, 1, 5 / Math.SQRT2); roof.position.set(120, 4.1, -6); movie.g.add(roof);
+  mvBox(10.6, 0.25, 4.6, 0xe86aa8, 120, 2.95, -6);                                                // のき
+  mvBox(1.3, 2, 0.08, 0x8a5a3a, 120, 0, -3.96); mvBox(0.12, 0.12, 0.05, 0xffd84a, 120.4, 1, -3.9);  // とびら
+  for (const x of [116.3, 123.7]) { mvBox(1.8, 1.3, 0.05, 0xffffff, x, 1.1, -3.97); mvBox(1.6, 1.1, 0.07, 0x5aa8e0, x, 1.2, -3.96); mvBox(0.06, 1.1, 0.09, 0xffffff, x, 1.2, -3.95); }
+  O.win = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.1), new THREE.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0 })); O.win.position.set(116.3, 1.75, -3.92); O.win.scale.set(1.15, 1, 1); movie.g.add(O.win);
+  { const l = makeLabel("🌷 ふにゃふにゃようちえん", "#fff", 1.25, { bg: "#ff6aa8" }); l.position.set(120, 2.6, -3.8); movie.g.add(l); }
   mvBox(2, 0.3, 2, 0xe8d8a0, 113, 0, 1); // すなば
   const slide = mvBox(0.8, 0.12, 3, 0xff5c7a, 127, 0.8, 1); slide.rotation.x = 0.45; mvBox(0.8, 1.6, 0.6, 0x4cc9f0, 127, 0, -0.4);
   for (const x of [114, 126]) mvBox(0.12, 2.4, 0.12, 0xffffff, x, 0, 4); // ものほしざお
   O.rope = mvBox(12, 0.04, 0.04, 0xffffff, 120, 2.35, 4);
+  for (const dx of [-0.22, 0.22]) mvBox(0.07, 0.22, 0.07, pick([0xff5c7a, 0x4cc9f0]), 120 + dx, 2.18, 4); // せんたくばさみ
   O.kids = [0xff8a8a, 0x8ac8ff, 0xffd27a, 0xa0e080, 0xc8a0ff].map((c, i) => makeKid(c, pick([0x3a2a1a, 0x6a3a1a, 0x1a1a2a])));
   O.kids.forEach((K, i) => K.g.position.set(114 + i * 3, 0, 8));
   // 夜の空（月と星）・遠くの町の光
@@ -9969,12 +10020,17 @@ function movieUpdate(dt) {
       if (Math.floor(t * 3) !== Math.floor((t - dt) * 3) && t < 27) play("jump");
     } else if (t < 38) {
       // だっこ・なげる：子どもからとなりの子どもへ、ぽーんと投げる
-      const lt = (t - 30) % 1.6, from = Math.floor((t - 30) / 1.6) % kids.length, to = (from + 2) % kids.length;
+      const step2 = Math.floor((t - 30) / 1.6), lt = (t - 30) - step2 * 1.6, from = (step2 * 2) % kids.length, to = (from + 2) % kids.length;
       kids.forEach((K, i) => { const a = i / kids.length * Math.PI * 2; K.g.position.set(120 + Math.cos(a) * 2.6, Math.max(0, Math.sin((t + i) * 5)) * (i === to ? 0.35 : 0.15), 0.5 + Math.sin(a) * 2.6); K.g.rotation.y = Math.atan2(120 - K.g.position.x, 0.5 - K.g.position.z); for (const [j, A] of K.arms.entries()) A.rotation.z = (j ? -1 : 1) * (i === from && lt < 0.4 ? 2.6 : i === to ? 2.2 : 0.4); });
       const A = kids[from].g.position, B = kids[to].g.position, k = clamp((lt - 0.35) / 0.9, 0, 1);
-      hp = lerpV([A.x, 1.2, A.z], [B.x, 1.2, B.z], k); hp.y += Math.sin(k * Math.PI) * 2.4; air = k > 0 && k < 1;
+      // 子どものうでの先（むねの前）でもつ
+      const fa = Math.atan2(120 - A.x, 0.5 - A.z), fb = Math.atan2(120 - B.x, 0.5 - B.z);
+      const ax = A.x + Math.sin(fa) * 0.45, az = A.z + Math.cos(fa) * 0.45, bx2 = B.x + Math.sin(fb) * 0.45, bz2 = B.z + Math.cos(fb) * 0.45;
+      hp = lerpV([ax, 0.75 + A.y, az], [bx2, 0.75 + B.y, bz2], k); hp.y += Math.sin(k * Math.PI) * 2.2; air = k > 0 && k < 1;
+      if (t - 30 < 0.35) hp = lerpV([120, 0.3, 0.5], [ax, 0.75, az], (t - 30) / 0.35); // さいしょに、ひろい上げる
+      hry = air ? t * 6 : fa + Math.PI;
       if (lt < dt * 1.5) play("jump");
-      camera.position.set(120 + Math.sin(t * 0.25) * 7, 3.6, 0.5 + Math.cos(t * 0.25) * 7); camera.lookAt(120, 1.2, 0.5);
+      { const a = Math.sin((t - 30) * 0.35) * 0.55; camera.position.set(120 + Math.sin(a) * 7.5, 3.4, 0.5 + Math.cos(a) * 7.5); camera.lookAt(120, 1.4, 0.5); } // すべり台やすなばに入らないように、前からゆっくり
     } else if (t < 44) {
       // ものほしざおで、かわかしてもらう
       kids.forEach((K, i) => { K.g.position.set(116 + i * 2, 0, 6.5); K.g.rotation.y = Math.PI; for (const [j, A] of K.arms.entries()) A.rotation.z = (j ? -1 : 1) * (0.5 + Math.sin(t * 4 + i) * 0.3); });
@@ -10028,7 +10084,7 @@ $("bMovie").onclick = () => startMovie();
 // はじめて開いたときは、ムービーを見るかきく
 setTimeout(() => {
   let seen = false; try { seen = !!localStorage.getItem("funyaland_movieSeen"); } catch (e) {}
-  if (seen || mode || paintMode) return;
+  if (seen || mode || paintMode || TRAILER) return;
   showMsg("🎬 ようこそ！", "さいしょに、ぬいぐるみのお話（オープニングムービー・約1分）を見る？<br><span class='small'>あとからでも、タイトルの「🎬 ムービー」で見られるよ</span>", [
     { label: "▶ 見る！", fn: () => startMovie() },
     { label: "あとで", fn: () => { try { localStorage.setItem("funyaland_movieSeen", "1"); } catch (e) {} } },
@@ -10218,7 +10274,8 @@ function skUpdate(dt) {
       popText(me.pos.x, me.pos.y + 2, me.pos.z, "ずてーん！ " + why, "#ff8a8a");
     } else if (sk.combo.length) {
       const n = sk.combo.length, sum = sk.combo.reduce((a, t) => a + t.pts, 0), got = sum * n * (me.veh === "proskate" ? 2 : 1);
-      popText(me.pos.x, me.pos.y + 2.6, me.pos.z, n > 1 ? `${n}コンボ！ +${got}` : `ナイス！ +${got}`, "#ffd84a"); play(n > 1 ? "clear" : "item");
+      popText(me.pos.x, me.pos.y + 2.6, me.pos.z, n > 1 ? `${n}コンボ！ +${got}` : `ナイス！ +${got}`, "#ffd84a");
+      if (n >= 2 || got >= 600) hype(n > 1 ? `🔥 ${n}コンボ！！` : "✨ ナイス！", `+${got}点`, n >= 3 ? "#ff5c7a" : "#ffe070"); play(n > 1 ? "clear" : "item");
       if (sk.session) { sk.pts += got; sk.tricks += n; }
       sk.combo = [];
     }
@@ -10465,6 +10522,7 @@ function crFinish() {
   const rew = place === 1 ? 120 : place === 2 ? 60 : 25, isBest = !best || t < best;
   if (isBest) { townSave.carRaceBest = +t.toFixed(2); saveTown(true); }
   crEnd(null); play("clear");
+  if (place === 1) hype("🏆 1位！！", isBest ? "新記録！" : `${t.toFixed(2)}秒`);
   gotCoins(rew + (isBest ? 30 : 0), `🏁 ゴール！ ${place}位　${t.toFixed(2)}秒${isBest ? "<br>🏆 新記録！" : `<br>記録：${best}秒`}`);
 }
 function carRaceUpdate(dt) {
@@ -10962,6 +11020,7 @@ function mcCatch(w) {
   if (Math.random() < 0.7) {
     mcBox().push(w.mon); mcEnsureIds(); saveTown(true); mcRemoveWild(w);
     explodeFx(w.pos.clone().add(new V3(0, 0.6, 0)), 1.5, 0xffd84a); play("clear");
+    if (S.tier >= MC_RARE || w.mon.mut) hype(`🎉 ${S.name} ゲット！！`, w.mon.mut ? "突然変異！" : `【${MC_TIERS[S.tier].k}】`, MC_TIERS[S.tier].col);
     toast(`🎉 ${S.name} をつかまえた！ ${mcTierBadge(S.tier)} Lv.${w.mon.lv}${w.mon.mut ? `<br>✨突然変異（${MUTS[w.mon.mut]}）！` : ""}<br><span class="small">${touchMode ? "🐾" : "N キー"}で BOX を見よう</span>`, 3000);
     if (S.tier >= MC_RARE && net.online) netSend({ t: "chat", text: `🎉 ${myName} が【${MC_TIERS[S.tier].k}】${S.name} をつかまえた！！` });
   } else {
@@ -11349,7 +11408,7 @@ function openFigShop() {
   ], openFigShop);
 }
 function fgRules() {
-  showMsg("📖 フィギュア対戦のルール", `<div style="text-align:left;font-size:14px;line-height:1.6">・10×10のマスで、5体のパーティーで戦う（コストは合計${FG_COST_MAX}まで）<br>・自分の番に、1体ずつ「うごく → こうげき」できる<br>・<b>あいてのトーテム🗿をこわす</b>か、<b>全員たおす</b>と勝ち。自分のトーテムがこわされるか全員たおされると負け<br>・ときどき<b>💎進化の宝石</b>が出る。とると60%で進化（つよくなってスキルもふえる）<br>・SSS からスキル1つ、UR から2つ、SUN は3つ。スキルは決まった確率で発動<br>・どく☠️・まひ⚡・ねむり💤・やけど🔥・こおり🧊・のろい🌀 の状態異常がある<br>・まほうのスキル：ファイア・サンダー・メテオ・アイス・ウィンド・のろい・ホーリー・バリア（まほう使いは、まほうのスキルを使う）<br>・こうげきしたり、こうげきされると<b>必殺ゲージ</b>がたまる。満タン（✨）で<b>必殺技</b>！<br>・<b>宝石争奪戦</b>：宝石を5こ先にとったら勝ち<br>・<b>オート</b>：ぜんぶ自動　<b>半オート</b>：いどうは自動、ねらう相手と必殺技は自分</div>`, [{ label: "OK", fn: () => openFigShop() }]);
+  showMsg("📖 フィギュア対戦のルール", `<div style="text-align:left;font-size:14px;line-height:1.6">・10×10のマスで、5体のパーティーで戦う（コストは合計${FG_COST_MAX}まで）<br>・自分の番に、1体ずつ「うごく → こうげき」できる<br>・<b>あいてのトーテム🗿をこわす</b>か、<b>全員たおす</b>と勝ち。自分のトーテムがこわされるか全員たおされると負け<br>・ときどき<b>💎進化の宝石</b>が出る。とると60%で進化（つよくなってスキルもふえる）<br>・SSS からスキル1つ、UR から2つ、SUN は3つ。スキルは決まった確率で発動<br>・どく☠️・まひ⚡・ねむり💤・やけど🔥・こおり🧊・のろい🌀 の状態異常がある<br>・まほうのスキル：ファイア・サンダー・メテオ・アイス・ウィンド・のろい・ホーリー・バリア（まほう使いは、まほうのスキルを使う）<br>・こうげきしたり、こうげきされると<b>必殺ゲージ</b>がたまる。満タン（✨）で<b>必殺技</b>！<br>・<b>フォーメーション技</b>：🤝 2人がとなりにならぶと「コンビ技」、🔱 3人がまっすぐならぶと「トリプル技」（まっすぐビーム）、✌️ 5人で<b>V字</b>にならぶと「Vストライク」（敵ぜんいんに大ダメージ＋みんな回復。1回の対戦で1回だけ）。ならんでいる子は光るよ<br>・<b>宝石争奪戦</b>：宝石を5こ先にとったら勝ち<br>・<b>オート</b>：ぜんぶ自動　<b>半オート</b>：いどうは自動、ねらう相手と必殺技は自分</div>`, [{ label: "OK", fn: () => openFigShop() }]);
 }
 function fgOpenPack() {
   const got = [fgRoll(), fgRoll(), fgRoll()], O = fgOwned();
@@ -11357,6 +11416,7 @@ function fgOpenPack() {
   saveTown(true);
   const best = Math.max(...got.map((id) => FIGS[id].tier));
   play(best >= 9 ? "clear" : "item"); if (best >= 9) setTimeout(() => play("mutant"), 900);
+  if (best >= 6) setTimeout(() => hype(`🌟 ${MC_TIERS[best].k} 🌟`, best >= 11 ? "大大大当たり！！！" : best >= 9 ? "大当たり！！" : "当たり！", MC_TIERS[best].col), 1100);
   showMsg("🎁 フィギュアパック", `<div class="fgCards">${html}</div>`, [{ label: "もう1パック（50🪙）", fn: () => { if (pay(50)) fgOpenPack(); else openFigShop(); } }, { label: "もどる", fn: () => openFigShop() }]);
   if (best >= 11 && net.online) netSend({ t: "chat", text: `🧸 ${myName} がフィギュアパックで【${MC_TIERS[best].k}】をひいた！！` });
 }
@@ -11528,6 +11588,12 @@ function fgPickGem(u) {
 // 1体の行動（うごく → こうげき）。オンラインではこの形で送る
 function fgDoAct(a) {
   const B = fg.B; if (!B || B.over) return false;
+  if (a.form) {
+    if (!fgDoForm(a.form)) return false;
+    fgCheckEnd();
+    if (!B.over && fgAlive(B, B.turn).every((q) => q.acted)) setTimeout(() => fgEndTurn(), 600);
+    fgSync(); return true;
+  }
   const u = B.units.find((q) => q.uid === a.uid);
   if (!u || u.hp <= 0 || u.acted || u.team !== B.turn) return false;
   if (a.to && (a.to[0] !== u.r || a.to[1] !== u.c)) {
@@ -11594,6 +11660,7 @@ function fgUpdate(dt) {
   if (!fg.host && !mine) return;
   if (fg.phase === "semiPick") return;
   fg.aiT -= dt; if (fg.aiT > 0) return;
+  if (autoSide) { const fk = fgAiForm(B, team); if (fk) { fg.aiT = 1.1; fgSend({ form: fk }); fgRender(); return; } }
   const u = fgAlive(B, team).find((q) => !q.acted); if (!u) return;
   const plan = fgAiPlan(B, u, mine || B.diff !== "easy");
   fg.aiT = 0.55;
@@ -11643,6 +11710,10 @@ function fgRender() {
   $("fgUlt").hidden = !canUlt; $("fgUlt").classList.toggle("on", !!fg.ultArm);
   $("fgWait").hidden = !(sel && (fg.phase === "attack" || fg.phase === "semiPick" || fg.phase === "move"));
   $("fgEnd").hidden = !(mine && fg.ctrl === "manual" && !B.over);
+  const FM = mine && !B.over && fg.ctrl !== "auto" && fg.phase !== "attack" && fg.phase !== "semiPick" ? fgFormations(B, fg.myTeam) : { combo: [], triple: [], v: [] };
+  $("fgCombo").hidden = !FM.combo.length; $("fgTriple").hidden = !FM.triple.length; $("fgV").hidden = !FM.v.length;
+  const glow = FM.v[0] ? FM.v[0].g : FM.triple[0] ? FM.triple[0].g : FM.combo[0] ? FM.combo[0].g : [];
+  for (const u of glow) { const el = document.querySelector(`#fgGrid .fgC[data-r="${u.r}"][data-c="${u.c}"]`); if (el) el.classList.add(FM.v[0] ? "formV" : "formOn"); }
   $("fgMode").textContent = { manual: "🎮 手動", semi: "🤝 半オート", auto: "🤖 オート" }[fg.ctrl];
   $("fgQuit").textContent = B.over ? "おわる" : "やめる";
 }
@@ -11681,6 +11752,7 @@ function fgClose() {
 }
 $("fgGrid").addEventListener("click", (e) => { const el = e.target.closest(".fgC"); if (el) fgTap(+el.dataset.r, +el.dataset.c); });
 $("fgWait").onclick = () => { const B = fg.B, sel = B && B.units.find((q) => q.uid === fg.sel); if (!sel) return; fgSend({ uid: sel.uid, to: fg.semiFrom || fg.moveTo || [sel.r, sel.c], target: null }); fgClearSel(); };
+for (const [id, k] of [["fgCombo", "combo"], ["fgTriple", "triple"], ["fgV", "v"]]) $(id).onclick = () => { fgClearSel(); fgSend({ form: k }); };
 $("fgUlt").onclick = () => { fg.ultArm = !fg.ultArm; fgSay(fg.ultArm ? "🔥 必殺技！ 相手をタップ" : "👆 こうげきする相手をタップ"); fgRender(); };
 $("fgEnd").onclick = () => { fgClearSel(); fgEndTurn(); };
 $("fgMode").onclick = () => { fg.ctrl = fg.ctrl === "manual" ? "semi" : fg.ctrl === "semi" ? "auto" : "manual"; fgClearSel(); fg.aiT = 0.3; };
@@ -11801,7 +11873,7 @@ function fgMakeModel(fid, evo) {
   if (L.deco === "bear") for (const sx of [-1, 1]) { add(new THREE.SphereGeometry(0.1, 10, 8), M, sx * 0.25, top - 0.05, 0); add(new THREE.SphereGeometry(0.055, 8, 6), S2, sx * 0.25, top - 0.05, 0.05); }
   if (L.deco === "slime") { add(new THREE.CylinderGeometry(0.015, 0.015, 0.2, 6), M, 0, top + 0.06, 0); add(new THREE.SphereGeometry(0.06, 10, 8), S2, 0, top + 0.18, 0); }
   if (L.deco === "star") { const s = add(new THREE.OctahedronGeometry(0.12), gold, 0.15, top + 0.04, 0); s.scale.set(1, 1, 0.4); s.rotation.z = 0.4; }
-  if (L.deco === "bolt") { for (const sx of [-1, 1]) { const e = add(new THREE.ConeGeometry(0.07, 0.28, 4), M, sx * 0.2, top + 0.05, 0); e.rotation.z = -sx * 0.35; add(new THREE.ConeGeometry(0.035, 0.08, 4), black, sx * 0.24, top + 0.17, 0).rotation.z = -sx * 0.35; } }
+  if (L.deco === "bolt") { const bm = T(0xff8a1a); const z1 = add(new THREE.BoxGeometry(0.07, 0.16, 0.06), bm, 0.02, top + 0.05, 0); z1.rotation.z = -0.5; const z2 = add(new THREE.BoxGeometry(0.07, 0.16, 0.06), bm, -0.03, top + 0.16, 0); z2.rotation.z = 0.5; const z3 = add(new THREE.ConeGeometry(0.06, 0.14, 4), bm, 0.03, top + 0.28, 0); z3.rotation.z = -0.3; add(new THREE.TorusGeometry(0.33, 0.03, 6, 24), T(0xff8a1a), 0, 0.72, 0).rotation.x = Math.PI / 2; }
   if (L.deco === "flame") for (let k = 0; k < 3; k++) { const c = add(new THREE.ConeGeometry(0.07 - k * 0.012, 0.24 - k * 0.04, 8), k ? S2 : T(0xff5a2a), (k - 1) * 0.09, top + 0.05, 0); c.rotation.z = (1 - k) * 0.3; }
   if (L.deco === "ice") for (const sx of [-1, 1]) { const c = add(new THREE.OctahedronGeometry(0.08), T(0xe0f8ff, { transparent: true, opacity: 0.85 }), sx * 0.18, top + 0.04, 0); c.scale.y = 2.2; c.rotation.z = -sx * 0.3; }
   if (L.deco === "rock") { const h = add(new THREE.SphereGeometry(0.38, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.45), S2, 0, 1.06, -0.02); h.scale.set(1.1, 1, 1.05); }
@@ -11832,13 +11904,14 @@ function fgImg(fid, evo) {
   if (fgImgCache.has(key)) return fgImgCache.get(key);
   try {
     if (!fgRen) {
-      const cv = document.createElement("canvas"); cv.width = 180; cv.height = 220;
+      const cv = document.createElement("canvas"); cv.width = 250; cv.height = 220;
       const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setClearColor(0x000000, 0);
       const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x8a7aa8, 0.95)); const dl = new THREE.DirectionalLight(0xffffff, 0.75); dl.position.set(1.5, 3, 2.5); sc.add(dl);
-      const cam = new THREE.PerspectiveCamera(32, 180 / 220, 0.1, 20); cam.position.set(0.8, 1.35, 2.95); cam.lookAt(0, 0.82, 0);
+      const cam = new THREE.PerspectiveCamera(32, 250 / 220, 0.1, 20); cam.position.set(0.8, 1.35, 2.95); cam.lookAt(0, 0.82, 0);
       fgRen = { r, sc, cam, cv };
     }
     const m = fgMakeModel(fid, evo); m.rotation.y = -0.35;
+    m.traverse((o) => { if (o.isSprite) o.visible = false; }); // 光のスプライトは、絵にすると四角く見えるので消す
     fgRen.sc.add(m); fgRen.r.render(fgRen.sc, fgRen.cam); const url = fgRen.cv.toDataURL("image/png"); fgRen.sc.remove(m);
     m.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
     fgImgCache.set(key, url); return url;
@@ -11855,6 +11928,271 @@ function chatSafeCheck(text) {
 }
 function chatMode() { return townSave.chatMode || "all"; }
 function cycleChatMode() { townSave.chatMode = { all: "friends", friends: "off", off: "all" }[chatMode()]; saveTown(true); toast(`💬 チャット：${{ all: "みんなの文字を見る", friends: "フレンドだけ見る", off: "見ない（自分は送れる）" }[chatMode()]}`, 2000); }
+
+// =====================================================================
+//  38. フォーメーション技（2人・3人ならび・5人のV字）
+// =====================================================================
+function fgFormations(B, team) {
+  const us = fgAlive(B, team).filter((u) => !u.acted && !u.stun);
+  const at = (r, c) => us.find((u) => u.r === r && u.c === c);
+  const res = { combo: [], triple: [], v: [] };
+  for (const u of us) {
+    for (const [dr, dc] of [[0, 1], [1, 0]]) {
+      const b = at(u.r + dr, u.c + dc); if (!b) continue;
+      const tg = fgComboTarget(B, team, [u, b]); if (tg) res.combo.push({ g: [u, b], tg });
+      const c3 = at(u.r + 2 * dr, u.c + 2 * dc); if (c3) { const hits = fgTripleHits(B, team, [u, b, c3]); if (hits.length) res.triple.push({ g: [u, b, c3], hits }); }
+    }
+    for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const pr = dc, pc = dr;
+      const m = [[u.r + dr + pr, u.c + dc + pc], [u.r + 2 * dr + 2 * pr, u.c + 2 * dc + 2 * pc], [u.r + dr - pr, u.c + dc - pc], [u.r + 2 * dr - 2 * pr, u.c + 2 * dc - 2 * pc]].map(([r, c]) => at(r, c));
+      if (m.every(Boolean)) res.v.push({ g: [u, ...m] });
+    }
+  }
+  if (B.vUsed && B.vUsed[team]) res.v = [];
+  res.combo.sort((a, b) => b.g[0].atk + b.g[1].atk - a.g[0].atk - a.g[1].atk);
+  res.triple.sort((a, b) => b.hits.length - a.hits.length);
+  return res;
+}
+function fgComboTarget(B, team, g) {
+  let best = null, bs = -1;
+  const cand = fgAlive(B, 1 - team).map((e) => ({ r: e.r, c: e.c, hp: e.hp })), t = B.totems[1 - team];
+  if (t.hp > 0) cand.push({ r: t.r, c: t.c, hp: t.hp, totem: true });
+  for (const e of cand) {
+    const d = Math.min(...g.map((u) => Math.abs(u.r - e.r) + Math.abs(u.c - e.c)));
+    if (d > 3) continue;
+    const s = (e.totem ? 60 : 100) - e.hp * 0.2 - d * 5;
+    if (s > bs) { bs = s; best = e; }
+  }
+  return best;
+}
+function fgTripleHits(B, team, g) {
+  const fwd = team === 0 ? -1 : 1, hits = [];
+  const vertical = g[0].c === g[1].c;
+  const shooters = vertical ? [g.reduce((a, u) => (fwd < 0 ? (u.r < a.r ? u : a) : (u.r > a.r ? u : a)))] : g;
+  for (const u of shooters) for (let r = u.r + fwd; r >= 0 && r < FG_N; r += fwd) {
+    const e = fgUnitAt(B, r, u.c); if (e && e.team !== team) hits.push({ u, r, c: u.c, mult: vertical ? 2.2 : 1 });
+    const t = fgTotemAt(B, r, u.c); if (t && t.team !== team) hits.push({ u, r, c: u.c, mult: vertical ? 2.2 : 1, totem: true });
+  }
+  return hits;
+}
+function fgPseudo(g, mult) { return { atk: Math.round(g.reduce((a, u) => a + u.atk, 0) * mult), skills: g[0].skills, st: fgNoSt(), r: g[0].r, c: g[0].c }; }
+function fgDoForm(kind) {
+  const B = fg.B, team = B.turn, F = fgFormations(B, team);
+  const pick1 = F[kind] && F[kind][0]; if (!pick1) return false;
+  const g = pick1.g;
+  for (const u of g) fgPop(u.r, u.c, kind === "v" ? "✌️" : kind === "triple" ? "🔱" : "🤝", "#ffe040");
+  if (kind === "combo") {
+    const tg = pick1.tg, U = fgUnitAt(B, tg.r, tg.c), T = fgTotemAt(B, tg.r, tg.c);
+    fgDamage(fgPseudo(g, 0.95), U || T, T ? 0.6 : 1, !U);
+    fgSay(`🤝 コンビ技！ ${FIGS[g[0].fid].name} と ${FIGS[g[1].fid].name} の合体こうげき！`); play("punch");
+  } else if (kind === "triple") {
+    for (const h of pick1.hits) { const U = fgUnitAt(B, h.r, h.c), T = fgTotemAt(B, h.r, h.c); if (U || T) { fgPop(h.r, h.c, "🔱ビーム", "#9af0ff"); fgDamage(h.u, U || T, h.mult * (T ? 0.6 : 1), !U); } }
+    fgSay("🔱 トリプル技！ 3本のビームが、まっすぐ ふきぬける！"); play("boom");
+  } else {
+    const ps = fgPseudo(g, 0.35);
+    for (const e of fgAlive(B, 1 - team)) fgDamage(ps, e, 1, false);
+    const t = B.totems[1 - team]; if (t.hp > 0) fgDamage(fgPseudo(g, 0.5), t, 1, true);
+    for (const a of fgAlive(B, team)) { const h = Math.round(a.max * 0.2); a.hp = Math.min(a.max, a.hp + h); fgPop(a.r, a.c, `+${h}`, "#6bd66b"); }
+    B.vUsed = B.vUsed || [false, false]; B.vUsed[team] = true;
+    fgSay("✌️✌️ Vストライク！！！ 5人の力で 敵ぜんいんに大ダメージ！"); hype("✌️ Vストライク！！", "5人の力をひとつに！", "#ff8ae0"); play("clear"); flashScreen && flashScreen(); shake = Math.max(shake, 0.3);
+  }
+  for (const u of g) { u.acted = true; u.gauge = Math.min(100, u.gauge + 20); }
+  return true;
+}
+// CPU・オートが フォーメーションを使うか決める（1ターンに1回だけ考える）
+function fgAiForm(B, team) {
+  const key = B.round * 2 + team; if (fg.formKey === key) return null; fg.formKey = key;
+  const F = fgFormations(B, team);
+  if (F.v.length) return "v";
+  if (F.triple.length && F.triple[0].hits.length >= 2) return "triple";
+  if (F.combo.length && Math.random() < 0.5) return "combo";
+  return null;
+}
+
+// =====================================================================
+//  39. 紹介ムービー（ゲームを本当に動かして映す。index.html?trailer=1）
+// =====================================================================
+const tr = { on: false, t: 0, i: -1, lt: 0, cam: null, extra: [], cars: [] };
+function trLook(L) { Object.assign(myLook, L); refreshMyModel(); }
+function trClean() {
+  for (const o of tr.extra) world.remove(o.g || o);
+  tr.extra = [];
+  for (const m of tr.cars) world.remove(m);
+  tr.cars = [];
+  for (const k in keys) keys[k] = false;
+  if (town.traffic) for (const c of town.traffic.cars) c.taken = false;
+  if (me.veh) setVehicle(null);
+  me.stun = 0; me.ko = 0; me.flat = 0; me.hp = 100; me.limp = false;
+}
+const TR_SCENES = [
+  { dur: 4.5, logo: true, setup() { clk.my = 10.5; wx.cur = "clear"; me.pos.set(0, 0, 6); me.ry = 0; }, cam(lt) { const a = 0.6 + lt * 0.18; return [[Math.cos(a) * 24, 11 - lt, Math.sin(a) * 24], [0, 1.5, 0]]; } },
+  { dur: 4.5, cap: "ふにゃふにゃの ぬいぐるみになって", sub: "大きな町を 自由に走りまわろう", setup() { me.pos.set(1, 0, 16); camYaw = 0; me.ry = Math.PI; keys.KeyW = true; },
+    update() { camYaw = 0; }, cam() { return [[me.pos.x + 4.5, 1.9, me.pos.z + 1.5], [me.pos.x, 1.0, me.pos.z - 1]]; } },
+  { dur: 4.8, cap: "なぐって・ぶん投げて！", sub: "ふにゃふにゃの体で 大あばれ", setup() { me.pos.set(1, 0, 26); me.ry = Math.PI; camYaw = 0; tr.hit = 0; },
+    update(lt) {
+      const b = town.bots[(tr.hit % 3) + 1];
+      if (b && lt < 3.8 && tr.hit < 3 && lt > 0.5 + tr.hit * 1.2) { b.pos.set(me.pos.x + rand(-0.2, 0.2), 0, me.pos.z - 1.0); b.vel.set(0, 0, 0); if (b.model) { b.model.g.position.copy(b.pos); b.model.place(); } setTimeout(() => { me.ry = Math.PI; useTool(); }, 120); tr.hit++; }
+      me.ry = Math.PI;
+    }, cam(lt) { return [[me.pos.x + 3.6, 1.7, me.pos.z - 0.8], [me.pos.x - 0.3, 1.2, me.pos.z - 2.2]]; } },
+  { dur: 4.5, cap: "自分だけの ぬいぐるみを作ろう", sub: "しっぽ・かみがた・角・はね・まゆげ…", setup() {
+      me.pos.set(0, 0, 40);
+      const looks = [{ tail: "dragon", hair: "spiky", hairColor: "#4ac0f0", horn: "devil", wing: "bat", brow: "angry", hat: null, eye: "goro" }, { tail: "bunny", hair: "twin", hairColor: "#ffd84a", wing: "angel", cheek: "pink", hat: "ribbon", eye: "big" }, { tail: "fox", hair: "pony", hairColor: "#ff8a3a", horn: "unicorn", wing: "fairy", cheek: "star", eye: "star" }, { tail: "long", hair: "afro", hairColor: "#1a1a22", whisker: "cat", hat: "cap", eye: "heart", head: "big" }, { tail: "curl", hair: "mohawk", hairColor: "#ff5c7a", horn: "deer", wing: "butterfly", whisker: "mustache", eye: "sleepy" }];
+      const cols = ["#ff8ac0", "#8ac8ff", "#ffd84a", "#6bd66b", "#c08aff"];
+      looks.forEach((L, i) => { const cv = document.createElement("canvas"); cv.width = 256; cv.height = 128; randomPattern(cv.getContext("2d"), 256, 128); const m = makePlush(new THREE.CanvasTexture(cv), cols[i], null); m.setParts(L); m.setHat(L.hat || null, "#ff5c7a"); m.setFace(L.eye, "smile"); world.add(m.g); m.g.position.set(-4 + i * 2, 0, 20); m.place(); tr.extra.push(m); });
+    },
+    update(lt, dt) { tr.extra.forEach((m, i) => { m.g.position.set(-4 + i * 2, 0, 20); m.g.rotation.y = Math.sin(lt * 1.5 + i) * 0.5; m.animate(dt, { speed: 0, air: false, limp: false, punch: 0, stun: 0, t: lt + i, emote: "dance" }); }); },
+    cam(lt) { return [[Math.sin(lt * 0.3) * 1.5, 1.5, 26 - lt * 0.6], [0, 0.8, 20]]; } },
+  { dur: 7.5, cap: "スケボーで 技をきめろ！", sub: "コンボで点が どんどんふえる！", setup() { trClean(); tr.sk = null; tr.slow = 1; townSave.owned.skate = true; setVehicle("skate"); me.pos.set(38, 0, -70); me.vel.set(0, 0, 0); camYaw = -Math.PI / 2; keys.KeyW = true; }, end() { tr.slow = 1; },
+    update: trSkateUpdate, cam() { const air = !me.onGround; return [[me.pos.x - (air ? 0.5 : 2), Math.max(1.4, me.pos.y + (air ? 0.6 : 1.1)), me.pos.z + (air ? 4.2 : 6)], [me.pos.x + 0.5, me.pos.y + 0.7, me.pos.z]]; } },
+  { dur: 5, cap: "フィギュアパックで 大当たり！？", sub: "C〜SUN、シークレットまで！", setup() { trClean(); me.pos.set(0, 0, 6); trPackShow(); tr.hit = 0; },
+    update(lt) { if (lt > 2.55 && !tr.hit) { tr.hit = 1; hype("🌟 SUN 🌟", "大当たりーー！！", "#ffb000"); } }, cam(lt) { return [[Math.sin(lt * 0.4) * 6, 4, 12], [0, 1.5, 0]]; }, end() { $("trPack").hidden = true; } },
+  { dur: 4.8, cap: "カーレースで 1位をねらえ！", sub: "車を改造して ステッカーもはれる", setup() {
+      trClean(); if (town.traffic) for (const c of town.traffic.cars) c.taken = true;
+      townSave.owned.sports = true; townSave.carSticker = "flame"; townSave.vehColor = { ...(townSave.vehColor || {}), sports: 0xff4a4a };
+      setVehicle("sports"); me.pos.set(-36, 0, -42.5); me.ry = Math.PI / 2; me.carSpeed = 12; keys.KeyW = true; $("trSpeed").hidden = false; me.nitroT = 2.5;
+      for (const [col, off] of [[0x4ac0f0, -2.3], [0x6bd66b, 2.3]]) { const m = makeCarMesh(col, true); m.userData.off = off; m.userData.x = -38 + Math.random() * 3; tr.cars.push(m); }
+    },
+    update(lt, dt) { for (const m of tr.cars) { m.userData.x += (17 + Math.sin(lt * 2 + m.userData.off) * 2) * dt; m.position.set(m.userData.x, 0, -42.5 + m.userData.off); m.rotation.y = Math.PI / 2; } },
+    cam() { return [[me.pos.x + 7, 1.4, me.pos.z + 3.2], [me.pos.x - 1, 0.6, me.pos.z]]; }, end() { $("trSpeed").hidden = true; } },
+  { dur: 4.8, cap: "朝も 夜もある 大きな町", sub: "花火・流れ星・お店・ホテル・温泉…", setup() { trClean(); clk.my = 20.8; scene.background.copy(NIGHT_SKY); me.pos.set(0, 0, 30); me.ry = Math.PI; },
+    cam(lt) { return [[2, 1.6 + lt * 0.6, 34 - lt * 0.8], [0, 4 + lt * 1.6, 0]]; } },
+  { dur: 5.5, cap: "モンスター島で つかまえて", sub: "55しゅるい！ 激レアや 突然変異も…！", setup() {
+      trClean(); clk.my = 11; scene.background.setHex(WEATHERS.clear.sky); mcTravel(true); for (let i = 0; i < 12; i++) mcSpawn();
+      me.pos.set(MI.x - 6, 0.1, MI.z + 4);
+      mc.wild.slice(0, 10).forEach((w, i) => { const a = i / 10 * Math.PI * 2, d = 2.5 + (i % 3) * 1.5; w.pos.set(me.pos.x + Math.cos(a) * d, 0, me.pos.z + Math.sin(a) * d); w.pos.y = Math.max(0, groundAt({ x: w.pos.x, y: 5, z: w.pos.z }, 0.3)); w.goal = null; w.wait = rand(0, 1); });
+      tr.rare = false;
+    },
+    update(lt) {
+      if (lt > 2.4 && !tr.rare) {
+        tr.rare = true; const sp = MC_SPECIES.findIndex((q) => q.name === "ヌイドラ");
+        const g = mcMakeMesh(sp, 1, 1.4); g.position.set(me.pos.x + 2.5, 0, me.pos.z + 1.5); world.add(g); tr.extra.push(g); tr.mut = g;
+        mcBeacon(g.position.x, g.position.z, "#ffd84a", 20); mcSkyFlash("#ffd84a"); explodeFx(g.position.clone().add(new V3(0, 1, 0)), 3, 0xfff08a);
+        hype("✨ 突然変異！激レア！ ✨", "金色のヌイドラ…！？", "#ffd84a");
+      }
+      if (tr.mut) { mcAnimate(tr.mut, 1 / 60, false); tr.mut.rotation.y += 0.02; }
+    },
+    cam(lt) { if (tr.mut) { const a = 0.6 + lt * 0.25; return [[tr.mut.position.x + Math.cos(a) * 4.5, 1.8, tr.mut.position.z + Math.sin(a) * 4.5], [tr.mut.position.x, 1.0, tr.mut.position.z]]; } const a = lt * 0.35; return [[me.pos.x + Math.cos(a) * 8, 2.6, me.pos.z + Math.sin(a) * 8], [me.pos.x, 0.8, me.pos.z]]; } },
+  { dur: 6, cap: "育てて バトル！", sub: "CPU や 友だちと対戦（見るだけで楽しい）", setup() {
+      trClean(); for (const w of mc.wild.slice()) mcRemoveWild(w);
+      const A = mcNewMon(MC_SPECIES.findIndex((s) => s.name === "ヌイドラ"), 40, 0), B = mcNewMon(MC_SPECIES.findIndex((s) => s.name === "いるかすら"), 40, 0);
+      mbStart(A, B, 12345, "A", "cpu"); mbt.speed = 1.6;
+    }, cam() { return null; }, end() { if (mbt.on) mbClose(); } },
+  { dur: 6, cap: "フィギュアを 集めて戦う", sub: "70体！ 10×10のマスで 作戦バトル", setup() { mcTravel(false); trClean(); fgStart({ mode: "normal", diff: "normal", p0: fgCpuParty("normal"), p1: fgCpuParty("normal"), online: false }); fg.ctrl = "auto"; fg.aiT = 0.3; }, cam() { return null; }, end() { fgClose(); } },
+  { dur: 6.5, end: true, setup() { trClean(); clk.my = 17.6; me.pos.set(0, 0, 6); }, cam(lt) { const a = 2.2 + lt * 0.12; return [[Math.cos(a) * 20, 9, Math.sin(a) * 20], [0, 2, 0]]; } },
+];
+const TR_TOTAL = TR_SCENES.reduce((a, s) => a + s.dur, 0);
+// ---- 曲（その場で作る） ----
+function trMusic() {
+  if (!actx) return;
+  const ac = actx, out = ac.createGain(); out.gain.value = 0.2; out.connect(ac.destination); tr.out = out;
+  const now = ac.currentTime + 0.05, b = 60 / 128;
+  const note = (f, st, d, type, vol) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0.0001, st); g.gain.exponentialRampToValueAtTime(vol, st + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, st + d); o.connect(g); g.connect(out); o.start(st); o.stop(st + d + 0.05); };
+  const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  const chords = [[60, 64, 67], [57, 60, 64], [65, 69, 72], [67, 71, 74]];
+  const mel = [72, 74, 76, 79, 76, 74, 72, 74, 76, 76, 74, 72, 69, 72, 74, 72, 77, 76, 74, 72, 74, 76, 79, 81, 79, 76, 74, 76, 72, 74, 72, -1];
+  const bars = Math.ceil(TR_TOTAL / (b * 4));
+  for (let bar = 0; bar < bars; bar++) {
+    const ch = chords[bar % 4], st = now + bar * b * 4, last = bar === bars - 1;
+    note(hz(ch[0] - 24), st, b * 1.8, "triangle", 0.5); note(hz(ch[0] - 24), st + b * 2, b * 1.8, "triangle", 0.45);
+    for (let k = 0; k < 4; k++) for (const m of ch) note(hz(m), st + k * b, b * 0.5, "square", 0.035);
+    for (let k = 0; k < 8; k++) { const m = mel[(bar % 4) * 8 + k]; if (m > 0 && bar > 0 && !last) note(hz(m), st + k * b / 2, b * 0.45, "triangle", 0.15); }
+    if (last) for (const m of [72, 76, 79, 84]) note(hz(m), st, b * 4, "triangle", 0.12);
+  }
+}
+function trStart() {
+  initAudio(); $("trStart").hidden = true; $("trEnd").hidden = true;
+  tr.on = true; tr.t = 0; tr.i = -1; trMusic();
+}
+function trUpdate(dt) {
+  if (!tr.on) return;
+  dt = tr.rdt != null ? tr.rdt : dt;
+  tr.t += dt;
+  if (tr.t >= TR_TOTAL) { tr.on = false; tr.slow = 1; confetti(150, 50, 40); const S = TR_SCENES[tr.i]; if (S && S.end && typeof S.end === "function") S.end(); $("trEnd").hidden = false; return; }
+  let acc = 0, i = 0; while (i < TR_SCENES.length - 1 && tr.t >= acc + TR_SCENES[i].dur) { acc += TR_SCENES[i].dur; i++; }
+  if (i !== tr.i) {
+    const P = TR_SCENES[tr.i]; if (P && typeof P.end === "function") P.end();
+    tr.i = i; const S = TR_SCENES[i]; S.setup && S.setup();
+    const cap = $("trCap");
+    if (S.logo || S.end === true) { cap.className = "trLogo"; cap.innerHTML = S.logo ? `<img class="logoIcon" src="${LOGO_ICON}" alt="">ふにゃふにゃランド<small>ぬいぐるみたちの、ふにゃふにゃな毎日</small>` : `<img class="logoIcon" src="${LOGO_ICON}" alt="">ふにゃふにゃランド<small>友だちといっしょに遊べる！ 無料・アカウント登録なし<br>パソコンでも スマホでも</small>`; }
+    else { cap.className = "trSub"; cap.innerHTML = `${S.cap}<small>${S.sub}</small>`; }
+    void cap.offsetWidth; cap.classList.add("show");
+    $("trFlash").classList.remove("on"); void $("trFlash").offsetWidth; $("trFlash").classList.add("on");
+    if (i > 0) confetti(i === TR_SCENES.length - 1 ? 120 : 35, 50, 30);
+  }
+  const bar = Math.floor(tr.t / (60 / 128 * 4));
+  if (bar !== tr.bar) { tr.bar = bar; const c = $("trCap"); c.classList.remove("beat"); void c.offsetWidth; c.classList.add("beat"); }
+  tr.lt = tr.t - acc;
+  const S = TR_SCENES[i];
+  if (S.update) S.update(tr.lt, dt);
+  me.hp = 100; me.hunger = 100;
+}
+function trCamApply() {
+  if (!tr.on || tr.i < 0) return;
+  const S = TR_SCENES[tr.i], c = S.cam && S.cam(tr.lt);
+  if (!c) return;
+  camera.up.set(0, 1, 0); camera.position.set(...c[0]); camera.lookAt(...c[1]);
+}
+function trSkipScenes() {}
+function trBoot() {
+  document.body.classList.add("trailer");
+  try { randomPattern(); myTexture.needsUpdate = true; } catch (e) {}
+  trLook({ limb: "#6bd6c0", hat: "crown", hatColor: "#ffd84a", eye: "big", mouth: "smile", tail: "fox", wing: "angel", cheek: "pink", hair: "none", head: "round", horn: "none", brow: "normal", whisker: "none" });
+  $("titleP").hidden = true;
+  net.online = false; net.isHost = true; startMode("town");
+  controls = true;
+  $("trStart").hidden = false;
+}
+$("trPlay").onclick = trStart;
+$("trAgain").onclick = () => { trClean(); trStart(); };
+if (TRAILER) setTimeout(trBoot, 300);
+
+// =====================================================================
+//  40. ワクワク演出（大きい文字・紙ふぶき・フラッシュ）
+// =====================================================================
+const HYPE_COLS = ["#ff5c7a", "#ffd84a", "#6bd66b", "#4ac0f0", "#c08aff", "#ff9a3a", "#ffffff"];
+function confetti(n = 60, x = 50, y = 45) {
+  const box = $("hypeFx"); if (!box) return;
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement("i"); p.className = "cf";
+    p.style.background = HYPE_COLS[i % HYPE_COLS.length]; p.style.left = x + "%"; p.style.top = y + "%";
+    if (i % 3 === 0) p.style.borderRadius = "50%";
+    box.appendChild(p);
+    const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 380, dx = Math.cos(a) * d, dy = Math.sin(a) * d - 160;
+    p.animate([{ transform: "translate(0,0) rotate(0deg) scale(1)", opacity: 1 }, { transform: `translate(${dx}px, ${dy + 420}px) rotate(${Math.random() * 900}deg) scale(.6)`, opacity: 0 }], { duration: 1400 + Math.random() * 900, easing: "cubic-bezier(.2,.7,.4,1)", fill: "forwards" });
+    setTimeout(() => p.remove(), 2500);
+  }
+}
+let hypeTimer = 0;
+function hype(text, sub = "", col = "#ffe070") {
+  const el = $("hype"); if (!el) return;
+  el.innerHTML = `<b style="color:${col}">${text}</b>${sub ? `<small>${sub}</small>` : ""}`;
+  el.classList.remove("on"); void el.offsetWidth; el.classList.add("on"); el.hidden = false;
+  clearTimeout(hypeTimer); hypeTimer = setTimeout(() => (el.hidden = true), 1900);
+  confetti(70); flashScreen && flashScreen(); shake = Math.max(shake, 0.25);
+  play("clear"); setTimeout(() => play("mutant"), 180);
+}
+
+// ---- 紹介ムービー：スケボーをちゃんと技で見せる（スローモーション） ----
+const TR_SKATE_TRICKS = ["キックフリップ", "360スピン", "ふにゃふにゃフリップ", "360フリップ", "ぬいぐるみバックフリップ", "540スピン"];
+function trSkateUpdate(lt, dt) {
+  camYaw = -Math.PI / 2; me.stun = 0;
+  const S = tr.sk || (tr.sk = { air: false, k: 0, run: 0 });
+  if (!me.onGround) {
+    if (!S.air) { S.air = true; S.k = 0; if (me.pos.x > 48) { me.vel.y = 10.5; me.vel.x = 6.5; } tr.slow = 0.42; }
+    if (!sk.trick && me.vel.y > -7 && S.k < 3) {
+      const T = SK_TRICKS.find((q) => q.n === TR_SKATE_TRICKS[(S.run * 3 + S.k) % TR_SKATE_TRICKS.length]) || SK_TRICKS[0];
+      sk.trick = { T, t: 0, dur: 0.5 + (T.spin || 0) * 0.12, ry0: me.ry }; S.k++;
+      popText(me.pos.x, me.pos.y + 2.4, me.pos.z, T.n + "！", "#7cf0ff"); play("jump");
+    }
+  } else if (S.air) { S.air = false; tr.slow = 1; S.run++; if (sk.trick) { sk.combo.push(sk.trick.T); sk.trick = null; } }
+  if (me.pos.x > 66) { me.pos.set(38, 0, -70); me.vel.set(0, 0, 0); }
+}
+// ---- 紹介ムービー：フィギュアパックの大当たり ----
+function trPackShow() {
+  const ids = [FIGS.find((f) => f.tier === 1).id, FIGS.find((f) => f.tier === 6).id, FIGS.find((f) => f.tier === 11).id];
+  $("trPack").innerHTML = ids.map((id, i) => { const f = FIGS[id]; return `<div class="trCard ${i === 2 ? "sun" : ""}" style="animation-delay:${0.3 + i * 0.7}s;--c:${MC_TIERS[f.tier].col}"><img src="${fgImg(id, false)}" alt=""><b>[${MC_TIERS[f.tier].k}]</b><span>${f.name}</span></div>`; }).join("");
+  $("trPack").hidden = false;
+}
 
 // 町モードで届いたメッセージ（onNet から呼ばれる）
 function onNetTown(d, conn) {
@@ -12232,7 +12570,7 @@ function startMode(m, stage = 0) {
   else {
     playMusic("town");
     buildTown();
-    if (!townSave.tutDone) askTutorial(); else townIntro();
+    if (TRAILER) {} else if (!townSave.tutDone) askTutorial(); else townIntro();
   }
 }
 
@@ -12243,6 +12581,7 @@ const clock = new THREE.Clock();
 function loop() {
   let dt = Math.min(clock.getDelta(), 0.05);
   if (paused) dt = 0;
+  tr.rdt = dt; if (tr.on && tr.slow && tr.slow !== 1) dt *= tr.slow;
   gameTime += dt;
   try {
     if (movie.on) { movieUpdate(dt); } else if (paintMode || !mode) {
@@ -12266,6 +12605,7 @@ function loop() {
       if (mode === "town") townUpdate(dt);
       updateCamera(dt);
       mbBattleCam();
+      trCamApply();
       sun.position.set(me.pos.x + 14, me.pos.y + 36, me.pos.z - 22); sun.target.position.copy(me.pos); // 影が手前（カメラがわ）に落ちるように
       updateHud();
     }

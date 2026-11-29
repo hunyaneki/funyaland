@@ -1,8 +1,10 @@
-# 🧸 ふにゃふにゃランド
+# <img src="icon-192.png" width="44" align="top"> ふにゃふにゃランド
 
 ふにゃふにゃのぬいぐるみになって遊ぶ、おバカな3Dゲームです。
 
 **▶ 遊ぶ：https://hunyaneki.github.io/funyaland/**
+
+🏠 ホームページ・紹介ムービー：https://hunyaneki.github.io/funyaland/home.html
 
 アカウント登録なし・無料。パソコンでもスマホでも、ブラウザで開くだけで遊べます。
 
