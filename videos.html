@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ショート劇場 | ふにゃふにゃランド</title>
+<link rel="icon" href="icon-192.png">
+<style>
+  :root { --bg: #2a1f4a; --card: #3a2c63; --gold: #ffd84a; --pink: #ffb0d8; --text: #fff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: radial-gradient(circle at 50% 0, #4a3480, var(--bg) 60%); background-color: var(--bg); color: var(--text); font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Meiryo", sans-serif; }
+  header { text-align: center; padding: 22px 16px 6px; }
+  header img { width: 64px; height: 64px; border-radius: 16px; vertical-align: middle; }
+  h1 { margin: 8px 0 4px; color: var(--gold); font-size: clamp(24px, 6vw, 36px); text-shadow: 0 3px 0 #8a2a6a; }
+  .lead { margin: 0 auto; max-width: 560px; line-height: 1.7; opacity: .9; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+  .card { background: var(--card); border-radius: 20px; padding: 14px; box-shadow: 0 6px 0 rgba(0,0,0,.25); }
+  .card h2 { margin: 2px 0 10px; font-size: 19px; color: var(--pink); line-height: 1.4; }
+  video { width: 100%; aspect-ratio: 9 / 16; background: #000; border-radius: 14px; display: block; }
+  .dl { display: block; margin-top: 10px; text-align: center; padding: 10px; border-radius: 999px; background: linear-gradient(#ffe070, #ffb030); color: #3a2400; font-weight: 900; text-decoration: none; }
+  .note { max-width: 760px; margin: 6px auto 30px; padding: 0 16px; font-size: 14px; line-height: 1.8; opacity: .85; text-align: center; }
+  .back { color: var(--gold); }
+</style>
+</head>
+<body>
+<header>
+  <img src="icon-192.png" alt="">
+  <h1>ふにゃふにゃランド ショート劇場</h1>
+  <p class="lead">ぬいぐるみたちが演じる、ちょっとふしぎな3つのお話。<br>▶ をおすと声と音楽が出るよ。</p>
+</header>
+<main>
+  <section class="card"><h2>① 嘘をつくと、体の一部がガラスになる街</h2><video src="short1.webm" controls playsinline preload="metadata"></video><a class="dl" href="short1.webm" download="funyaland_short1.webm">⬇ ダウンロード</a></section>
+  <section class="card"><h2>② 記憶を質屋に預けられる世界</h2><video src="short2.webm" controls playsinline preload="metadata"></video><a class="dl" href="short2.webm" download="funyaland_short2.webm">⬇ ダウンロード</a></section>
+  <section class="card"><h2>③ 声に「重さ」がある世界</h2><video src="short3.webm" controls playsinline preload="metadata"></video><a class="dl" href="short3.webm" download="funyaland_short3.webm">⬇ ダウンロード</a></section>
+</main>
+<p class="note">うまく再生できないときは、Chrome（クローム）で開いてみてね。<br><a class="back" href="home.html">🏠 ホームページへ</a>　<a class="back" href="index.html">▶ ゲームで遊ぶ</a></p>
+</body>
+</html>
