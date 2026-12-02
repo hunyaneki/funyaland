@@ -630,7 +630,7 @@
     <button id="bUi" class="sub">🔀 ボタン配置：いまの</button>
     <button id="bWalk" class="pink">🚶 歩けフニャランド</button>
   </div>
-  <p class="small" style="opacity:.7;margin:2px 0">🆕 バージョン 12月3日-5（ネキラクもみんなで戦える）</p><p class="small" id="libMsg"></p>
+  <p class="small" style="opacity:.7;margin:2px 0">🆕 バージョン 12月3日-6（柱の上にもネキラクが飛んでくる）</p><p class="small" id="libMsg"></p>
   <p id="fsHint" hidden></p>
 </div>
 
@@ -16304,6 +16304,28 @@ ADV_UPD2.nkco = (dt, a) => {
 // 仲間の画面では、体力の回復はリーダーにまかせる
 const _nekiRegen45 = ADV_UPD2.nekiRegen;
 ADV_UPD2.nekiRegen = (dt, a) => { if (nk.f && nk.f.remoteLead) return; return _nekiRegen45(dt, a); };
+
+// =====================================================================
+//  46. 柱（塔）の上にずっといると、ネキラクが飛んできてたたく
+// =====================================================================
+const _nekiAI46 = nekiAI;
+nekiAI = function (f, dt) {
+  _nekiAI46(f, dt);
+  if (adv.cut) return;
+  const T = me.pos; // みんなで戦うときは、ねらっている仲間の位置になる
+  const high = me.ko <= 0 && T.y > NK.y + 3 && !(nk.waterT > 0) && !(nk.lightT > 0);
+  f.highT = high ? (f.highT || 0) + dt : 0;
+  if (f.highT > 1.2) {
+    if (!f.chase) { f.chase = true; f.hcd = 1.2; popText(f.pos.x, f.pos.y + 8, f.pos.z, "柱の上まで 飛んできた！", "#ff9af0"); play("roar"); }
+    f.fly = Math.max(f.fly || 0, 0.5);
+    const dx = T.x - f.pos.x, dz = T.z - f.pos.z, d = Math.hypot(dx, dz) || 1;
+    if (d > 5) { const mv = Math.min(10 * dt, d - 5); f.pos.x += dx / d * mv; f.pos.z += dz / d * mv; }
+    f.pos.y += (T.y + 2.2 - f.pos.y) * Math.min(1, dt * 4);
+    f.ry = Math.atan2(dx, dz);
+    f.hcd -= dt;
+    if (f.hcd <= 0 && d < 10) { f.hcd = 1.6; advAoe(T.x, T.y, T.z, 3, 0.8, 16, "柱の上で たたかれた！", 0xff5cff); }
+  } else f.chase = false;
+};
 
 // 町モードで届いたメッセージ（onNet から呼ばれる）
 function onNetTown(d, conn) {
