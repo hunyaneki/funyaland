@@ -630,7 +630,7 @@
     <button id="bUi" class="sub">🔀 ボタン配置：いまの</button>
     <button id="bWalk" class="pink">🚶 歩けフニャランド</button>
   </div>
-  <p class="small" style="opacity:.7;margin:2px 0">🆕 バージョン 12月3日-7（負けたら再戦かあきらめるをえらべる）</p><p class="small" id="libMsg"></p>
+  <p class="small" style="opacity:.7;margin:2px 0">🆕 バージョン 12月3日-8（あきらめるとおにぎり5こになる）</p><p class="small" id="libMsg"></p>
   <p id="fsHint" hidden></p>
 </div>
 
@@ -15294,7 +15294,7 @@ function nekiLose(why) {
     me.ko = 0; me.hp = Math.max(1, me.hp); me.stun = 0;
     advFade(false, 900);
     setTimeout(() => {
-      showMsg("🌈 ネキラクに負けてしまった……", `${why}<br><br><b>⚔️ 再戦する</b>：体力ぜんかい＋🍙おにぎり10こ で、すぐにもう一回！<br><b>🏳️ あきらめる</b>：体力はへったまま、🍙おにぎり5こ`, [
+      showMsg("🌈 ネキラクに負けてしまった……", `${why}<br><br><b>⚔️ 再戦する</b>：体力ぜんかい＋🍙おにぎり10こ で、すぐにもう一回！<br><b>🏳️ あきらめる</b>：体力はへったまま、🍙おにぎりは 5こだけ になる`, [
         { label: "⚔️ 再戦する！", fn: () => {
           controls = true; me.ko = 0; me.hp = 100; me.hunger = 100; me.stun = 0;
           for (let i = 0; i < 10; i++) foodBag().push("onigiri"); saveTown(true); ateShow();
@@ -15303,11 +15303,11 @@ function nekiLose(why) {
         } },
         { label: "🏳️ あきらめる", fn: () => {
           controls = true; me.ko = 0; me.hp = Math.max(me.hp, 20); me.stun = 0;
-          for (let i = 0; i < 5; i++) foodBag().push("onigiri"); saveTown(true);
+          { const bag = foodBag(); for (let i = bag.length - 1; i >= 0; i--) if (bag[i] === "onigiri") bag.splice(i, 1); for (let i = 0; i < 5; i++) bag.push("onigiri"); } saveTown(true); // おにぎりはちょうど5こになる
           advCut([
             { d: 2.6, cap: "……はっ！！", start: () => play("jump"), cam: () => advLook(me.pos.clone().add(new V3(0, 1, 0)), Math.PI, 3, 1.2) },
-            { d: 3, who: "⛏️ 番人たち", cap: "だいじょうぶか？ ずいぶんやられたようじゃな。<br>ほれ、<b>🍙 おにぎり5こ</b>じゃ。食べて元気をだすんじゃぞ。", cam: () => advLook(me.pos.clone().add(new V3(0, 0.6, 0)), Math.PI, 2.6, 0.4) },
-          ], () => { ateShow(); atoast("🍙 おにぎり×5 をストックに入れた！（Q / 🍙 で食べる）<br><span class=\"small\">タワーの番人に話すと、またネキラクにちょうせんできるよ</span>", 4000); });
+            { d: 3, who: "⛏️ 番人たち", cap: "だいじょうぶか？ ずいぶんやられたようじゃな。<br>おにぎりは <b>🍙 5こ</b> だけ残しておいたぞ。食べて元気をだすんじゃぞ。", cam: () => advLook(me.pos.clone().add(new V3(0, 0.6, 0)), Math.PI, 2.6, 0.4) },
+          ], () => { ateShow(); atoast("🍙 おにぎりが 5こ になった！（Q / 🍙 で食べる）<br><span class=\"small\">タワーの番人に話すと、またネキラクにちょうせんできるよ</span>", 4000); });
         } },
       ]);
     }, 700);
