@@ -630,7 +630,7 @@
     <button id="bUi" class="sub">🔀 ボタン配置：いまの</button>
     <button id="bWalk" class="pink">🚶 歩けフニャランド</button>
   </div>
-  <p class="small" style="opacity:.7;margin:2px 0">🆕 バージョン 12月3日-4（負けたら番人のとなりで起きる）</p><p class="small" id="libMsg"></p>
+  <p class="small" style="opacity:.7;margin:2px 0">🆕 バージョン 12月3日-5（ネキラクもみんなで戦える）</p><p class="small" id="libMsg"></p>
   <p id="fsHint" hidden></p>
 </div>
 
@@ -16127,6 +16127,183 @@ ADV_UPD2.nekiRegen = (dt) => {
   f.regT = (f.regT || 0) + (f.hp - before);
   if (f.regT > 50) { popText(f.pos.x + rand(-1, 1), f.pos.y + 7, f.pos.z, `+${Math.round(f.regT)} 回復`, "#7cff9a"); f.regT = 0; }
 };
+
+// =====================================================================
+//  45. ネキラクも、部屋のみんなといっしょに戦える
+//   リーダー（戦いを始めた人）の画面でネキラクが動き、仲間には位置・体力・技を送る
+// =====================================================================
+const nco = { lead: null, parts: new Set(), active: false, stT: 0, tgtT: 0, tgt: null, won: false, no: new Set(), invT: 0 };
+function ncoReset() { nco.no = new Set(); nco.invT = 0; nco.lead = null; nco.parts = new Set(); nco.active = false; nco.tgt = null; nco.tgtT = 0; nco.won = false; }
+function ncoIsLeader() { return nco.active && nco.lead === net.myId; }
+function ncoSendAll(msg) { for (const id of nco.parts) if (net.players[id]) sendTo(id, { ...msg, from: net.myId }); }
+function ncoLive() { return ncoIsLeader() && nco.parts.size && advArea() === "neki"; }
+// 技の「あとの効果」（どく・やけど・しびれ など）を、名前から作りなおす
+function ncoEff(why) {
+  return ({
+    "どくのビーム！": () => { adv.st.poison = 8; }, "どくのあわ！": () => { adv.st.poison = 6; },
+    "ほのお！": () => { adv.st2.burn = 7; }, "かみなり！": () => { adv.st2.para = 4; }, "なみだ！": () => { adv.st.sad = 6; },
+    "こおりの玉！": () => { me.stun = Math.max(me.stun, 2); popText(me.pos.x, me.pos.y + 1.8, me.pos.z, "🧊 こおりづけ！", "#bfefff"); },
+    "ねばねばの玉！": () => { adv.st2.slow = 6; }, "しびれる玉！": () => { adv.st2.para = 7; },
+  })[why] || null;
+}
+// ---- リーダー：始めたら部屋のみんなをさそう・ねらう相手を ときどき かえる ----
+const _nekiStart45 = nekiStart;
+nekiStart = function () {
+  _nekiStart45();
+  const f = nk.f; if (!f) return;
+  ncoReset(); nco.lead = net.myId; nco.active = true; nco.invT = 10;
+  const ai0 = f.ai;
+  f.ai = (q, dt) => {
+    nco.tgtT -= dt;
+    if (nco.tgtT <= 0) { nco.tgtT = rand(4, 7); const c = ncoCands(); nco.tgt = pick(c); }
+    let tgt = nco.tgt;
+    if (tgt && tgt !== "me") { const r = net.players[tgt]; if (!r || !r.pos || !nco.parts.has(tgt) || advArea(r.pos) !== "neki") tgt = nco.tgt = "me"; }
+    if (!tgt || tgt === "me") return ai0(q, dt);
+    const save = me.pos, g0 = getHit; me.pos = net.players[tgt].pos; getHit = () => {};
+    try { ai0(q, dt); } finally { me.pos = save; getHit = g0; }
+  };
+  const others = Object.keys(net.players || {});
+  if (net.online && others.length) {
+    for (const id of others) sendTo(id, { t: "nkInv", from: net.myId, name: myName });
+    atoast("📣 部屋のみんなを ネキラクとの戦いに さそった！", 2600);
+  }
+};
+function ncoCands() {
+  const c = me.ko > 0 ? [] : ["me"];
+  for (const id of nco.parts) { const r = net.players[id]; if (r && r.pos && !(r.state && r.state.limp) && advArea(r.pos) === "neki") c.push(id); }
+  return c.length ? c : ["me"];
+}
+// ---- 技のようすを、仲間の画面にも出す ----
+const _advAoe45 = advAoe, _advShot45 = advShot, _advLine45 = advLine;
+advAoe = function (x, y, z, r, delay, dmg, why, col, eff) { _advAoe45(x, y, z, r, delay, dmg, why, col, eff); if (ncoLive()) ncoSendAll({ t: "nkFx", f: "aoe", a: [x, y, z, r, delay, dmg, why, col] }); };
+advShot = function (from, to, col, dmg, sp, why, o) { _advShot45(from, to, col, dmg, sp, why, o); if (ncoLive()) ncoSendAll({ t: "nkFx", f: "shot", a: [from.toArray(), to.toArray(), col, dmg, sp, why, { r: (o && o.r) || 0.22, life: (o && o.life) || 3 }] }); };
+advLine = function (A, dir, len, w, delay, dmg, why, col, eff, o) { _advLine45(A, dir, len, w, delay, dmg, why, col, eff, o); if (ncoLive()) ncoSendAll({ t: "nkFx", f: "line", a: [A.toArray(), [dir.x, dir.y, dir.z], len, w, delay, dmg, why, col, { y: o && o.y, hand: o && o.hand }] }); };
+// 必殺技・光・ブラックホール・げんかく・ステージが動く も送る
+const _nkUlt45 = nkUltimate;
+nkUltimate = function (k, f) { _nkUlt45(k, f); if (ncoLive()) ncoSendAll({ t: "nkEv", k: "ult", u: k, water: nk.waterT > 0 ? nk.waterT : 0 }); };
+const _nkLight45 = nkDeathLight;
+nkDeathLight = function (f) { _nkLight45(f); if (ncoLive()) ncoSendAll({ t: "nkEv", k: "light" }); };
+const _nkBH45 = nkBlackHole;
+nkBlackHole = function () { _nkBH45(); if (ncoLive() && nk.bh) ncoSendAll({ t: "nkEv", k: "bh", p: nk.bh.p.toArray() }); };
+for (const k of ["illusion", "stageMove"]) { const m0 = NK_MOVES[k]; NK_MOVES[k] = function (f) { const r = m0(f); if (ncoLive()) ncoSendAll({ t: "nkEv", k }); return r; }; }
+// ---- 勝ち・負け ----
+const _nekiWin45 = nekiWin;
+nekiWin = function (f) { if (ncoIsLeader()) { nco.won = true; ncoSendAll({ t: "nkEnd", win: true }); } return _nekiWin45(f); };
+const _nekiLose45 = nekiLose;
+nekiLose = function (why) {
+  if (ncoIsLeader()) { ncoSendAll({ t: "nkEnd", win: false }); ncoReset(); }
+  else if (nco.active) { sendTo(nco.lead, { t: "nkLeave", from: net.myId }); ncoReset(); }
+  return _nekiLose45(why);
+};
+// ---- 仲間：さそいにのって、ネキラクの間へ ----
+function ncoJoin(lead) {
+  nekiCleanup(); adv.boss = null;
+  advWarp(NK.x + rand(-5, 5), NK.y + 0.3, NK.z + 30, 0, "🤝 みんなで ネキラクと戦う！");
+  ncoReset(); nco.lead = lead; nco.active = true;
+  const nid = MC_SPECIES.findIndex((s) => s.tier === 12);
+  const f = advFoe("nekiR", NK.x, NK.y, NK.z - 10, { boss: true, hp: 15000, name: "🌈 ネキラク（みんなで）", mesh: () => mcMakeNekiraku(nid, 0, 3), ai: null, size: 3.2 });
+  f.remoteLead = lead; f.noBob = true; f.y0 = NK.y;
+  nk.f = f; nk.on = true; nk.ults = {}; adv.boss = f;
+  sendTo(lead, { t: "nkJoin", from: net.myId, name: myName });
+  hype("🤝 みんなで戦え！", "🌈 ネキラク", "#ff9af0");
+}
+function ncoEndRemote(win) {
+  ncoReset();
+  if (win) {
+    const f = nk.f;
+    advClearShots(); advClearLines();
+    if (nk.bh) { world.remove(nk.bh.g); nk.bh = null; } nk.water.visible = false; nk.waterT = 0; nk.lightT = 0; nk.illT = 0; nk.moveT = 0;
+    document.body.classList.remove("nkIll", "nkLight"); $("nkGive").hidden = true;
+    if (f) f.inv = true;
+    nk.on = false;
+    advCut([
+      { d: 3, cap: "<b>みんなの力で、ネキラクが ひざをついた……！</b>", start: () => play("ko"), cam: () => advLook((f ? f.pos : me.pos).clone().add(new V3(0, 3, 0)), 0.4, 11, 1.5) },
+      { d: 1, start: () => advFade(true, 800) },
+    ], () => {
+      nekiCleanup(); adv.boss = null;
+      const s = advS(), first = !s.nekiDone; s.nekiDone = true; s.nekiWins = (s.nekiWins || 0) + 1; saveTown(true);
+      advToTown(-57.5, -49); advFade(false, 900);
+      const v = first ? 50000 : 2000;
+      setTimeout(() => { agotCoins(v, "🌈 みんなでネキラクに勝った！！"); giveTitle(T42 + 1); hype("🤝 みんなで裏ボス撃破！！", `+${v}コイン`, "#ff9af0");
+        if (first) setTimeout(() => atoast("🌈 キャラメイクで「ネキラクの杖」を持てるようになった！", 4500), 2500); }, 900);
+    });
+  } else {
+    _nekiLose45("リーダーが、やられてしまった……");
+  }
+}
+// ---- メッセージ ----
+function onNetNk(d) {
+  if (!d || typeof d.t !== "string") return false;
+  if (d.t === "nkInv") {
+    if (mode !== "town" || adv.cut || adv.boss || nk.on || mco.active) return true;
+    const who = String(d.name || "だれか").slice(0, 12), lead = d.from;
+    showMsg("🤝 いっしょに戦おう！", `${who} が <b>🌈 ネキラク</b> との戦いに<br>さそっているよ！<br><span class="small">（すごく強いよ！ やられたら夢落ちで、番人のとなりで起きるよ）</span>`, [{ label: "⚔️ いっしょに戦う！", fn: () => { controls = true; ncoJoin(lead); } }, { label: "やめておく", fn: () => { controls = true; sendTo(lead, { t: "nkNo", from: net.myId }); } }]);
+    return true;
+  }
+  if (d.t === "nkNo") { nco.no.add(d.from); return true; }
+  if (d.t === "nkJoin") {
+    if (ncoIsLeader() && nk.on) { nco.parts.add(d.from); atoast(`🤝 ${String(d.name || "仲間").slice(0, 12)} が ネキラク戦に参加した！`, 2200); }
+    else sendTo(d.from, { t: "nkEnd", win: false, from: net.myId });
+    return true;
+  }
+  if (d.t === "memHit" && ncoIsLeader() && nco.parts.has(d.from)) { const f = nk.f; if (f && f.hp > 0 && !f.inv) advHitFoe(f, Math.max(1, Math.min(200, +d.dmg || 0)), null); return true; }
+  if (d.t === "nkLeave") { nco.parts.delete(d.from); return true; }
+  if (!nco.active || d.from !== nco.lead || ncoIsLeader()) return d.t.startsWith("nk");
+  if (d.t === "nkSt") {
+    const f = nk.f; if (!f || !f.remoteLead) return true;
+    f.pos.set(+d.x || 0, +d.y || NK.y, +d.z || 0); f.ry = +d.ry || 0; f.hp = Math.max(1, +d.hp || 1); f.max = +d.max || f.max; f.moving = !!d.mv;
+    if (f.g) f.g.visible = !d.hid;
+    return true;
+  }
+  if (d.t === "nkFx") {
+    if (advArea() !== "neki" || !Array.isArray(d.a)) return true;
+    const a = d.a, why = String(a[6] != null && d.f !== "shot" ? a[6] : a[5] || "");
+    try {
+      if (d.f === "aoe") _advAoe44(+a[0], +a[1], +a[2], +a[3], +a[4], +a[5], why, +a[7], ncoEff(why));
+      if (d.f === "shot") { const o = { ...(a[6] || {}) }; const e = ncoEff(why); if (e) o.eff = e; _advShot44(new V3(...a[0]), new V3(...a[1]), +a[2], +a[3], +a[4], why, o); }
+      if (d.f === "line") _advLine44(new V3(...a[0]), new V3(...a[1]), +a[2], +a[3], +a[4], +a[5], why, +a[7], ncoEff(why), a[8] || {});
+    } catch (e) {}
+    return true;
+  }
+  if (d.t === "nkEv") {
+    if (advArea() !== "neki" || !nk.on) return true;
+    if (d.k === "ult") {
+      const k = d.u;
+      hype(k === "u1" ? "🌊 ステージが水でいっぱいに！" : k === "u2" ? "🕳️ ブラックホール＋分身！" : k === "u3" ? "✨ 見たらアウトの光！" : k === "u5" ? "🌊⚡ 水とかみなり！" : k === "u6" ? "🪞 コピーとげんかく！" : "💥 ぜんぶのせ！！", k === "u1" || k === "u5" ? "高い所に登れ！" : k === "u2" ? "すいこまれるな！" : k === "u3" ? "柱のうしろにかくれて！" : "がんばれ……！", "#ff9af0");
+      play("roar"); shake = 0.6;
+      if (+d.water > 0) { nk.waterT = +d.water; nk.water.visible = true; }
+    }
+    if (d.k === "light") _nkLight45(nk.f);
+    if (d.k === "bh" && Array.isArray(d.p)) { _nkBH45(); if (nk.bh) { nk.bh.p.set(...d.p); nk.bh.g.position.copy(nk.bh.p); } }
+    if (d.k === "illusion") { nk.illT = 8; document.body.classList.add("nkIll"); popText(nk.f.pos.x, nk.f.pos.y + 8, nk.f.pos.z, "げんかく……！？", "#ffd0ff"); }
+    if (d.k === "stageMove") { nk.moveT = 7; nk.moveDir = new V3(rand(-1, 1), 0, rand(-1, 1)).normalize(); shake = 0.3; }
+    return true;
+  }
+  if (d.t === "nkEnd") { ncoEndRemote(!!d.win); return true; }
+  return false;
+}
+const _onNetFun45 = onNetFun;
+onNetFun = function (d, conn) { if (onNetNk(d)) return true; return _onNetFun45(d, conn); };
+// ---- 毎フレーム ----
+ADV_UPD2.nkco = (dt, a) => {
+  if (!nco.active) return;
+  if (ncoIsLeader()) {
+    const f = nk.f;
+    if (!nk.on || !f) { if (!nco.won) ncoSendAll({ t: "nkEnd", win: false }); ncoReset(); return; }
+    nco.stT -= dt;
+    if (nco.stT <= 0 && nco.parts.size) { nco.stT = 0.1; ncoSendAll({ t: "nkSt", x: +f.pos.x.toFixed(2), y: +f.pos.y.toFixed(2), z: +f.pos.z.toFixed(2), ry: +f.ry.toFixed(2), hp: Math.max(1, Math.round(f.hp)), max: f.max, mv: f.moving ? 1 : 0, hid: f.hidden ? 1 : 0 }); }
+    if (nco.parts.size) adv.status = (adv.status ? adv.status + " " : "") + `🤝 なかま ${nco.parts.size}人`;
+    // 手がはなせなかった人・あとから部屋に来た人に、もう一度さそう（ことわった人には送らない）
+    nco.invT -= dt;
+    if (nco.invT <= 0 && net.online) { nco.invT = 10; for (const id of Object.keys(net.players || {})) if (!nco.parts.has(id) && !nco.no.has(id)) sendTo(id, { t: "nkInv", from: net.myId, name: myName }); }
+  } else {
+    if (!nk.on) { ncoReset(); return; }
+    if (!adv.status) adv.status = "🤝 みんなでネキラクと戦い中";
+  }
+};
+// 仲間の画面では、体力の回復はリーダーにまかせる
+const _nekiRegen45 = ADV_UPD2.nekiRegen;
+ADV_UPD2.nekiRegen = (dt, a) => { if (nk.f && nk.f.remoteLead) return; return _nekiRegen45(dt, a); };
 
 // 町モードで届いたメッセージ（onNet から呼ばれる）
 function onNetTown(d, conn) {
