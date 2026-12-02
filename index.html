@@ -469,6 +469,25 @@
   body.nkLight::before { content: ""; position: fixed; inset: 0; z-index: 8; pointer-events: none; background: radial-gradient(circle, #fff0 30%, #fffc 100%); animation: nkL .25s infinite alternate; } @keyframes nkL { to { opacity: .3; } }
   body.advBurn::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 8; box-shadow: inset 0 0 120px 30px #ff7a2a88; }
   body.advQuiet #wanted { display: none !important; }
+  #manGive { position: fixed; z-index: 12; right: 12px; top: 150px; font-size: 15px; padding: 8px 14px; border-radius: 999px; background: #6a6a7a; color: #fff; }
+  #manGive[hidden] { display: none; }
+  #mallowP, #instP { position: fixed; z-index: 28; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(720px, 96vw); background: rgba(20, 12, 36, .92); border: 2px solid #ffffff44; border-radius: 18px; padding: 10px; color: #fff; display: flex; flex-direction: column; gap: 8px; align-items: center; box-sizing: border-box; }
+  #mallowP[hidden], #instP[hidden] { display: none; }
+  #mallowCv { width: min(360px, 90vw); height: auto; background: #1a0e08; border-radius: 12px; }
+  .mlB, .inTop { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center; } .inTop b { color: #ffd84a; font-size: 18px; }
+  #instReal.on, #instAuto.on { outline: 3px solid #ffd84a; }
+  #instKeys { width: 100%; }
+  .pianoK { position: relative; display: flex; height: 150px; width: 100%; user-select: none; touch-action: none; }
+  .pianoK.small2 { height: 110px; margin-top: 6px; }
+  .pianoK .wk { flex: 1; background: #fff; color: #333; border: 1px solid #888; border-radius: 0 0 8px 8px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding: 0 0 6px; font-size: 13px; min-width: 0; }
+  .pianoK .bk { position: absolute; top: 0; width: 6.4%; height: 60%; background: #222; color: #ccc; border-radius: 0 0 6px 6px; font-size: 10px; padding: 0; z-index: 2; }
+  .pianoK small, .padK small { display: block; font-size: 10px; opacity: .6; }
+  .pianoK .hit { background: #ffe890 !important; }
+  .padK { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; } .padK button { font-size: 22px; padding: 16px 4px; touch-action: none; } .padK button.on { outline: 3px solid #ffd84a; }
+  .padK.drum button { background: radial-gradient(#fff6, #8a5ad8); color: #fff; border-radius: 50%; }
+  .instAutoMsg { text-align: center; font-size: 20px; padding: 24px; }
+  body.aktDark::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 7; background: radial-gradient(circle at 50% 55%, #0000 25%, #000c 85%); }
+  #wkMap { width: 100%; border-radius: 14px; }
   body.advSad canvas { filter: grayscale(.85) brightness(.85); }
   body.advPoison::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 8; box-shadow: inset 0 0 120px 30px #6aff3a88; }
   #walkP { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; gap: 8px; padding: calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom)); box-sizing: border-box; color: #fff; pointer-events: auto; background: linear-gradient(#2a1f4acc, #2a1f4a33 30%, #2a1f4a00 50%, #2a1f4a66 70%, #2a1f4aee); }
@@ -524,7 +543,7 @@
     <button id="tbJump" class="big ico" data-k="Space" title="ジャンプ">⬆️</button>
   </div>
   <div id="tTop" class="town">
-    <button data-k="KeyV">👁</button><button data-k="Tab">🗺️</button><button data-k="KeyP">📸</button><button data-k="KeyQ">🍙</button><button data-k="KeyZ">👋</button><button data-k="KeyX">💃</button><button data-k="KeyB" title="スライディング">🛝</button><button data-k="KeyR">🤝</button><button data-k="KeyC">📞</button><button data-k="KeyH">📖</button><button data-k="KeyT">💬</button><button data-k="KeyN" title="モンスターBOX">🐾</button><button data-k="KeyJ" id="tbHunt" style="display:none">🏹</button>
+    <button data-k="KeyV">👁</button><button data-k="Tab">🗺️</button><button data-k="KeyP">📸</button><button data-k="KeyQ">🍙</button><button data-k="KeyZ">👋</button><button data-k="KeyX">💃</button><button data-k="KeyI">🎸</button><button data-k="KeyB" title="スライディング">🛝</button><button data-k="KeyR">🤝</button><button data-k="KeyC">📞</button><button data-k="KeyH">📖</button><button data-k="KeyT">💬</button><button data-k="KeyN" title="モンスターBOX">🐾</button><button data-k="KeyJ" id="tbHunt" style="display:none">🏹</button>
   </div>
   <div id="tItems" class="story">
     <button data-k="Digit1">1</button><button data-k="Digit2">2</button><button data-k="Digit3">3</button><button data-k="Digit4">4</button><button data-k="KeyV">👁</button><button data-k="KeyP">📸</button><button data-k="KeyT">💬</button>
@@ -560,12 +579,15 @@
 <div id="advFade"></div>
 <div id="advHud" hidden></div>
 <button id="nkGive" hidden>😢 あきらめる</button>
+<button id="manGive" hidden>🏳️ あきらめる（外に出る）</button>
+<div id="mallowP" hidden><div class="mlT">🔥 マシュマロを焼こう！ くるくる回して、おもても うらも こんがり（緑のところ）にしよう</div><canvas id="mallowCv" width="360" height="220"></canvas><div class="mlB"><button id="mallowTurn">🔄 くるっと回す（スペース）</button><button id="mallowEat" class="pink">😋 食べる！（E）</button></div></div>
+<div id="instP" hidden><div class="inTop"><b id="instTitle"></b><button id="instReal">🎵 ほんとにひく</button><button id="instAuto">🤖 かってにひく</button><button id="instClose" class="sub">✖ やめる</button></div><div id="instKeys"></div></div>
 <div id="advMash" hidden><div id="advMashT"></div><div class="advBar big"><i id="advMashFill"></i></div><div id="advMashTime"></div><button id="advMashB">⚡ れんだ！</button></div>
 <div id="walkP" hidden>
   <div class="wkTop"><b>🚶 歩けフニャランド</b><span class="small">🪙 <span id="wkCoins">0</span></span><button id="wkClose" class="sub">✖ もどる</button></div>
   <div class="wkSafe">⚠️ <b>歩きスマホはあぶない！</b> 画面を見るときは止まってね。道路・駅・人ごみでは使わないで、<b>おうちの人といっしょに</b>遊ぼう。<br><span class="small">歩数はスマホの動きセンサーでかぞえるよ。GPSをえらんでも、場所はどこにも送らないよ</span></div>
   <div class="wkStats"><div><span id="wkSteps">0</span><small>いまの歩数</small></div><div><span id="wkDist">0</span><small>きょり(m)</small></div><div><span id="wkToday">0</span><small>今日の歩数</small></div><div><span id="wkTotal">0</span><small>ぜんぶの歩数</small></div></div>
-  <div class="wkMid"></div>
+  <canvas id="wkMap" class="wkMid"></canvas>
   <div class="wkNext"><div class="advBar"><i id="wkFill"></i></div><span id="wkNextT"></span></div>
   <div class="wkBtns"><button id="wkStart">▶ 歩きはじめる</button><label class="small"><input type="checkbox" id="wkGps"> 📍 GPSでもはかる</label><button id="wkDemo" class="sub">🧪 ためしに10歩（ごほうびなし）</button></div>
   <div class="small" id="wkSensor"></div>
@@ -1121,6 +1143,11 @@ function rdPose(n, c, phase) {
     if (n === "lHand") return [-0.46, 0.55 + Math.sin(c.t * 3) * 0.04, 0.05]; if (n === "rHand") return [0.46, 0.55 - Math.sin(c.t * 3) * 0.04, -0.05];
     if (n === "head" || n === "chest") oy -= 0.03;
   }
+  else if (c.sit) {
+    oy -= 0.3;
+    if (n.endsWith("Foot")) { oz += 0.34; oy += 0.05; } if (n.endsWith("Knee")) { oz += 0.3; oy += 0.12; }
+    if (n === "lHand") return [-0.2, 0.36, 0.22]; if (n === "rHand") return [0.2, 0.36, 0.22];
+  }
   else if (c.slide) {
     // スライディング：うしろにたおれて、足を前に
     oy -= 0.28;
@@ -1552,7 +1579,7 @@ function makePlush(texture, limbColor, label) {
       const last = st.last || { x, y, z };
       const k = 1 / Math.max(dt, 1e-3);
       const c = { x, y, z, ry, vx: (x - last.x) * k, vy: (y - last.y) * k, vz: (z - last.z) * k, speed: s.speed || 0, air: s.air, limp: s.limp, punch: s.punch > 0, aim: s.aim, car: isCarV(veh) || (veh && VEHICLES[veh] && VEHICLES[veh].fly), big: s.big,
-        small: s.small, skate: s.skate || veh === "skate" || veh === "proskate", bmx: veh === "bmx", slide: s.slide, climb: s.climb, ride: s.ride, balloon: s.balloon, emote: s.emote, t: s.t || 0, mountH, grab: s.grab, spin: s.spin };
+        small: s.small, skate: s.skate || veh === "skate" || veh === "proskate", bmx: veh === "bmx", slide: s.slide, sit: s.sit, climb: s.climb, ride: s.ride, balloon: s.balloon, emote: s.emote, t: s.t || 0, mountH, grab: s.grab, spin: s.spin };
       if (Math.abs(c.vy) > 30) c.vy = 0;
       st.last = { x, y, z };
       // ほかの人・ボットが気絶したら、ここでふっとばす
@@ -1938,7 +1965,7 @@ function updateMe(dt) {
   p.model.g.rotation.y = p.ry;
   p.model.g.visible = !(p.invis > 0 && Math.floor(p.t * 10) % 2 === 0);
   p.model.animate(dt, { speed: p.skate || p.fly ? 0 : Math.hypot(p.vel.x, p.vel.z), air: !p.onGround && !p.car && !p.fly && p.float <= 0, limp: p.limp || p.ko > 0, punch: p.punch, stun: p.stun, t: p.t,
-    big: p.buffs.big > 0, small: p.buffs.small > 0, veh: p.veh, carColor: p.carColor, vc: p.vehColor, stk: p.car && !p.stolen ? stickerKey() : "", slide: p.slideT > 0, climb: p.climbT > 0, weapon, flat: p.flat > 0 ? 1 : p.ko > 0 ? 0.65 : p.squashT > 0 ? p.squashT * 1.6 : 0, grab: !!p.grab || p.grabMiss > 0, spin: p.spin > 0, balloon: p.float > 0, emote: p.emote, aim: p.aimT > 0 });
+    big: p.buffs.big > 0, small: p.buffs.small > 0, veh: p.veh, carColor: p.carColor, vc: p.vehColor, stk: p.car && !p.stolen ? stickerKey() : "", slide: p.slideT > 0, climb: p.climbT > 0, sit: !!p.sitting, weapon, flat: p.flat > 0 ? 1 : p.ko > 0 ? 0.65 : p.squashT > 0 ? p.squashT * 1.6 : 0, grab: !!p.grab || p.grabMiss > 0, spin: p.spin > 0, balloon: p.float > 0, emote: p.emote, aim: p.aimT > 0 });
   // 体がくたっと倒れている間は、芯（ゲームの位置）が体についていく
   if (p.model.free()) {
     const pel = p.model.pelvis();
@@ -1967,9 +1994,10 @@ function updateCamera(dt) {
   // 一人称：自分の目の高さから見る（自分の体は見えなくする）
   if (firstPerson) {
     const ey = me.pos.y + (me.veh && VEHICLES[me.veh] ? (VEHICLES[me.veh].h || 0) + 1.0 : 0.85) * me.model.st.scale;
-    camera.position.set(tx - dir.x * 0.15, ey, tz - dir.z * 0.15);
+    camera.position.set(tx - dir.x * 0.15, ey + fpBobY(dt), tz - dir.z * 0.15);
     if (shake > 0) { camera.position.x += rand(-shake, shake) * 0.3; camera.position.y += rand(-shake, shake) * 0.3; shake = Math.max(0, shake - dt); }
     camera.lookAt(camera.position.x - dir.x, camera.position.y - dir.y, camera.position.z - dir.z);
+    fpCamExtra(dt);
     me.model.g.visible = false;
     camDist = 0.4;
     return;
@@ -3172,7 +3200,7 @@ function openShop(s) {
     return { name: `${ITEM_ICON[it.id] || ""} ${shopItemName(it)}`, desc: it.desc + (state ? "　/　" + state : ""), btn: owned ? "買った" : free ? (it.kind === "hat" ? "かぶる" : it.kind === "cloth" ? "着る" : "えらぶ") : `${it.price}🪙で買う`, disabled: owned, fn: () => { if (it.kind === "vcolor") { openVehColor(); return false; } if (it.kind === "garage") { openGarage(); return false; } return buyItem(s, it); } };
   });
   const hasFood = s.items.some((it) => it.kind === "food");
-  openPanel(s.name, `持っているコイン：<b style="color:#ffd84a">${wallet}</b>まい${hasFood ? `　📦 ストック ${foodBag().length}/${FOOD_BAG_MAX}（${touchMode ? "🍙ボタン" : "Q"}で食べる）` : ""}`, rows, () => openShop(s));
+  openPanel(s.name, `持っているコイン：<b style="color:#ffd84a">${wallet}</b>まい${hasFood ? `　📦 ストック ${foodBag().length}/${foodBagMax()}（${touchMode ? "🍙ボタン" : "Q"}で食べる）` : ""}`, rows, () => openShop(s));
   if (hasFood) wireFoodButtons(s);
 }
 function buyItem(s, it) {
@@ -10476,7 +10504,7 @@ function foodName(id) { for (const s of SHOPS) for (const it of s.items || []) i
 function wireFoodButtons(s) {
   document.querySelectorAll("#shopP .fbuy").forEach((b) => b.onclick = () => {
     const it = s.items.find((x) => x.id === b.dataset.id); if (!it) return;
-    if (b.dataset.act === "stock" && foodBag().length >= FOOD_BAG_MAX) { toast(`ストックは${FOOD_BAG_MAX}こまで`, 1200); return; }
+    if (b.dataset.act === "stock" && foodBag().length >= foodBagMax()) { toast(`ストックは${foodBagMax()}こまで`, 1200); return; }
     if (!pay(it.price)) return;
     play("item");
     if (b.dataset.act === "stock") { foodBag().push(it.id); toast(`📦 ${shopItemName(it)}をストックした！（${touchMode ? "🍙ボタン" : "Q キー"}で食べる）`, 1600); }
@@ -10897,10 +10925,10 @@ function mcMakeMesh(spId, mut, sc = 1) {
   const M = T(col, S.special === "slime" || S.special === "nekiraku" ? { transparent: true, opacity: S.special === "nekiraku" ? 0.55 : 0.82 } : {});
   const add = (geo, m, x, y, z, p = body) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); p.add(o); return o; };
   const SH = { round: [1, 0.92, 1], tall: [0.82, 1.2, 0.82], flat: [1.22, 0.72, 1.1], blob: [1.12, 0.8, 1.12] }[S.shape];
-  const b = add(new THREE.SphereGeometry(0.42, 16, 12), M, 0, 0.42 * SH[1], 0); b.scale.set(SH[0], SH[1], SH[2]);
+  const b = add(new THREE.SphereGeometry(0.42, 16, 12), M, 0, 0.42 * SH[1], 0); b.scale.set(SH[0], SH[1], SH[2]); if (typeof outline === "function") outline(b, 1.06);
   const top = 0.84 * SH[1], fz = 0.4 * SH[2];
   const white = T(0xffffff), black = T(0x111111), gold = T(0xffd84a);
-  for (const sx of [-1, 1]) { add(new THREE.SphereGeometry(0.085, 10, 8), white, sx * 0.14, top * 0.6, fz * 0.9); add(new THREE.SphereGeometry(0.045, 8, 6), black, sx * 0.14, top * 0.6, fz * 0.9 + 0.06); }
+  advCuteFace(body, top * 0.6, fz * 0.93, { sx: 0.14, r: 0.075, iris: S.tier >= 5 ? new THREE.Color(MC_TIERS[S.tier].col).getHex() : null, mouth: ["smile", "o", "fang", "smile"][S.id % 4], cheek: S.special === "neki" ? 0xffb0c0 : undefined });
   if (S.ears === "cat") for (const sx of [-1, 1]) { const e = add(new THREE.ConeGeometry(0.1, 0.2, 4), M, sx * 0.2, top * 0.95, 0); e.rotation.z = -sx * 0.3; }
   if (S.ears === "bunny") for (const sx of [-1, 1]) { const e = add(new THREE.SphereGeometry(0.06, 8, 6), M, sx * 0.12, top + 0.15, 0); e.scale.set(1, 3, 0.7); }
   if (S.ears === "round") for (const sx of [-1, 1]) add(new THREE.SphereGeometry(0.09, 8, 6), M, sx * 0.25, top * 0.92, 0);
@@ -10910,6 +10938,7 @@ function mcMakeMesh(spId, mut, sc = 1) {
   if (S.tail === "ball") add(new THREE.SphereGeometry(0.1, 8, 6), M, 0, 0.25, -fz);
   if (S.tail === "cone") { const t = add(new THREE.ConeGeometry(0.09, 0.35, 6), M, 0, 0.28, -fz - 0.1); t.rotation.x = -1.2; }
   if (S.tail === "long") for (let k = 0; k < 4; k++) add(new THREE.SphereGeometry(0.06 - k * 0.008, 6, 5), M, 0, 0.22 + k * k * 0.03, -fz - k * 0.08);
+  mcExtraLook(S, body, M, col, top, fz, SH, mut);
   // 有名なモンスターの特別な形
   if (S.special === "dolphin") { const f = add(new THREE.ConeGeometry(0.1, 0.3, 4), M, 0, top + 0.05, -0.05); f.rotation.x = -0.5; add(new THREE.SphereGeometry(0.25, 10, 8), white, 0, 0.3, 0.12).scale.set(1, 0.8, 0.6); const tf = add(new THREE.ConeGeometry(0.14, 0.18, 4), M, 0, 0.3, -0.5); tf.rotation.x = -Math.PI / 2; }
   if (S.special === "neki") for (const sx of [-1, 1]) for (const k of [-1, 1]) { const w = add(new THREE.CylinderGeometry(0.006, 0.006, 0.25, 4), black, sx * 0.25, top * 0.45 + k * 0.03, fz * 0.85); w.rotation.z = Math.PI / 2; }
@@ -10996,6 +11025,7 @@ function mcPickSpawn(biome) {
 function mcSpawn() {
   for (let tries = 0; tries < 8; tries++) {
     const x = MI.x + rand(-MI.h + 4, MI.h - 4), z = MI.z + rand(-MI.h + 4, MI.h - 4);
+    if (MIT.mask && !miLand(x, z)) continue;
     if (Math.abs(x - MI.x) < 22 && z > MI.z + MI.h - 26) continue;               // 船着き場・会場のまわりには出ない
     if (Math.hypot(x - me.pos.x, z - me.pos.z) < 10) continue;
     const y = groundAt({ x, y: 30, z }, 0.3); if (y < -0.5) continue;
@@ -11032,10 +11062,8 @@ SFX.mutant = (t) => { [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(t
 function buildMonIsland() {
   mc.wild = []; mc.fol = null; mc.rfol = new Map(); mc.beacons = []; mbt.on = false;
   const { x: X, z: Z, h: H } = MI;
-  addBox(X, -0.48, Z, H * 2, 0.5, H * 2, 0x8ac060);                                   // 島の地面
+  miBuildTerrain(X, Z, H);                                   // 島の地面
   const plate = (cx, cz, w, d, c) => addBox(cx, -0.45, cz, w, 0.5, d, c, { collide: false });
-  plate(X - H / 2, Z + H / 2, H, H, 0xf0d890); plate(X + H / 2, Z + H / 2, H, H, 0x5aa850);
-  plate(X - H / 2, Z - H / 2, H, H, 0x9a8a78); plate(X + H / 2, Z - H / 2, H, H, 0xf4f8ff);
   // 砂漠：サボテンと砂の丘
   for (let i = 0; i < 9; i++) { const cx = X - rand(8, H - 6), cz = Z + rand(6, H - 26); addBox(cx, 0, cz, 0.5, 2.2, 0.5, 0x4a9a4a); addBox(cx + 0.45, 0.9, cz, 0.6, 0.35, 0.35, 0x4a9a4a, { collide: false }); addBox(cx + 0.6, 0.9, cz, 0.3, 0.9, 0.3, 0x4a9a4a, { collide: false }); }
   slope(X - 30, Z + 14, 1, 0, 6, 1.2, 8, 0xe8c880); slope(X - 18, Z + 14, -1, 0, 6, 1.2, 8, 0xe8c880);
@@ -12273,7 +12301,7 @@ const AR = {
   yuru:    { minX: 900, maxX: 1300, minZ: -40, maxZ: 40, minY: -6, maxY: 60, name: "ゆるっと島" },
   neki:    { minX: 548, maxX: 652, minZ: 1048, maxZ: 1152, minY: 380, maxY: 440, name: "ネキラクの間" },
   memory:  { minX: 560, maxX: 640, minZ: 860, maxZ: 940, minY: 150, maxY: 290, name: "思い出の戦い" },
-  mansion: { minX: 193, maxX: 237, minZ: 98, maxZ: 142, minY: -6, maxY: 30, name: "赤田の館の島" },
+  mansion: { minX: 177, maxX: 253, minZ: 85, maxZ: 156, minY: -6, maxY: 30, name: "赤田の館の島" },
   room:    { minX: -30, maxX: 30, minZ: 670, maxZ: 730, minY: -6, maxY: 14, name: "マイルーム" },
 };
 function advArea(p = me.pos) {
@@ -12798,7 +12826,7 @@ function advAreaLook(a, dt) {
   hemi.intensity = L.hemi; sun.intensity = L.sun;
   if (town.sky) { town.sky.mat.uniforms.top.value.setHex(L.bg); town.sky.mat.uniforms.bottom.value.setHex(L.fog[0]); }
 }
-function advMansionInside() { return typeof MAN !== "undefined" && Math.abs(me.pos.x - MAN.x) < MAN.hw && Math.abs(me.pos.z - MAN.z) < MAN.hd; }
+function advMansionInside() { return typeof MAN !== "undefined" && me.pos.x > 186 && me.pos.x < 244 && me.pos.z > 96 && me.pos.z < 129 && me.pos.y < 6; }
 
 // 新しい世界でたおれても、コインは落とさない（ふっかつは、その世界のはじめ・チェックポイントから）
 const _koMe41 = koMe;
@@ -13684,10 +13712,10 @@ function akWarubeAI(f, dt) {
   f.pos.x = clamp(f.pos.x, A.x - A.w / 2 + 3, A.x + A.w / 2 - 3); f.pos.z = clamp(f.pos.z, A.z - A.d / 2 + 3, A.z + A.d / 2 - 3);
   f.cd -= dt;
   if (f.cd <= 0 && me.ko <= 0) {
-    f.cd = rand(2.6, 3.6); f.atk = 0.7; const r = Math.random();
-    if (r < 0.45) { for (let k = 0; k < 3; k++) advAoe(me.pos.x + rand(-2.5, 2.5), A.top, me.pos.z + rand(-2.5, 2.5), 2.6, 1.1 + k * 0.25, 14, "ワルユメのいん石！", 0xff2a6a); popText(f.pos.x, f.pos.y + 6, f.pos.z, "ワルユメ・メテオ！", "#ff6a9a"); }
-    else if (r < 0.8 || d < 6) { advAoe(f.pos.x, A.top, f.pos.z, 6.5, 1.2, 12, "ワルユメの波動！", 0xb02aff); popText(f.pos.x, f.pos.y + 6, f.pos.z, "ワルユメ・ウェーブ！", "#d08aff"); }
-    else if (adv.foes.filter((q) => q.kind === "akumun" && q.area === "akumu" && Math.abs(q.pos.z - A.z) < A.d).length < 4) { for (let k = 0; k < 2; k++) advFoe("akumun", f.pos.x + rand(-3, 3), A.top, f.pos.z + rand(-3, 3), { hp: 40, dmg: 8, spd: 2.6, aggro: 20, leash: 9, coins: 3, name: "😈 アクムン", why: "アクムンにかまれた！" }); popText(f.pos.x, f.pos.y + 6, f.pos.z, "出てこい、アクムン！", "#ff6a9a"); }
+    f.cd = rand(3.6, 4.8); f.atk = 0.7; const r = Math.random();
+    if (r < 0.45) { for (let k = 0; k < 3; k++) advAoe(me.pos.x + rand(-2.5, 2.5), A.top, me.pos.z + rand(-2.5, 2.5), 2.4, 1.4 + k * 0.25, 8, "ワルユメのいん石！", 0xff2a6a); popText(f.pos.x, f.pos.y + 6, f.pos.z, "ワルユメ・メテオ！", "#ff6a9a"); }
+    else if (r < 0.8 || d < 6) { advAoe(f.pos.x, A.top, f.pos.z, 6, 1.5, 7, "ワルユメの波動！", 0xb02aff); popText(f.pos.x, f.pos.y + 6, f.pos.z, "ワルユメ・ウェーブ！", "#d08aff"); }
+    else if (adv.foes.filter((q) => q.kind === "akumun" && q.area === "akumu" && Math.abs(q.pos.z - A.z) < A.d).length < 2) { for (let k = 0; k < 1; k++) advFoe("akumun", f.pos.x + rand(-3, 3), A.top, f.pos.z + rand(-3, 3), { hp: 40, dmg: 8, spd: 2.6, aggro: 20, leash: 9, coins: 3, name: "😈 アクムン", why: "アクムンにかまれた！" }); popText(f.pos.x, f.pos.y + 6, f.pos.z, "出てこい、アクムン！", "#ff6a9a"); }
   }
 }
 function akBoss(kind, A, o) {
@@ -13729,17 +13757,17 @@ function akBossHp(f) {
 // ---- ワルベ ----
 function akWarubeIntro() {
   const A = ak.arenas.a3; akWalls("a3", true);
-  const w = akBoss("warube", A, { hp: 2400, name: "👑 ワルベ【ワルユメ属性】", mesh: akMakeWarube, ai: akWarubeAI, size: 3.2, onHp: akWarubeHp });
+  const w = akBoss("warube", A, { hp: 1500, name: "👑 ワルベ【ワルユメ属性】", mesh: akMakeWarube, ai: akWarubeAI, size: 3.2, onHp: akWarubeHp });
   w.inv = true; w.pos.set(A.x, A.top, A.z + 6);
-  const k1 = akBoss("boss2", A, { hp: 150, name: "☠️ クルシン（よわっている）", mesh: akMakeKurushin, ai: akKurushinAI, slow: 0.6 }); k1.boss = false; k1.pos.set(A.x - 5, A.top, A.z + 3); k1.inv = true;
-  const k2 = akBoss("boss2", A, { hp: 150, name: "💧 カナシン（よわっている）", mesh: akMakeKanashin, ai: akKanashinAI, slow: 0.6 }); k2.boss = false; k2.pos.set(A.x + 5, A.top, A.z + 3); k2.inv = true;
+  const k1 = akBoss("boss2", A, { hp: 80, name: "☠️ クルシン（よわっている）", mesh: akMakeKurushin, ai: akKurushinAI, slow: 0.6 }); k1.boss = false; k1.pos.set(A.x - 5, A.top, A.z + 3); k1.inv = true;
+  const k2 = akBoss("boss2", A, { hp: 80, name: "💧 カナシン（よわっている）", mesh: akMakeKanashin, ai: akKanashinAI, slow: 0.6 }); k2.boss = false; k2.pos.set(A.x + 5, A.top, A.z + 3); k2.inv = true;
   for (const q of [k1, k2]) { q.lab = makeLabel("", "#ff8a8a", 0.8); world.add(q.lab); q.shownHp = -1; }
   ak.mini = [k1, k2];
   advCut([
     { d: 3, who: "ワルベ", cap: "フハハハ……よくここまで来たな。<b>わしが悪夢の創造主、ワルベだ。</b>", start: () => play("roar"), cam: () => advLook(w.pos.clone().add(new V3(0, 4, 0)), 0, 10, 0.5) },
     { d: 2.6, who: "クルシン・カナシン", cap: "ク、クルシイけど……　カ、カナシイけど……　まだ戦える！", cam: () => advLook(new V3(A.x, A.top + 2, A.z + 3), 0, 13, 3) },
     { d: 2.4, cap: "<b>ワルベとの最後の戦い！</b><br><span class=\"small\">まずはクルシンとカナシンをたおそう</span>", cam: () => advLook(new V3(A.x, A.top + 3, A.z), Math.PI, 16, 6) },
-  ], () => { w.inv = false; k1.inv = false; k2.inv = false; adv.boss = w; });
+  ], () => { w.inv = false; k1.inv = false; k2.inv = false; adv.boss = w; me.hp = 100; atoast("💗 わたが まんたんになった！ がんばれ！", 2000); });
 }
 function akWarubeHp(f) {
   if (f.rematch) { if (f.hp <= 0 && !f.inv) { /* ふつうにたおれる */ } return; }
@@ -13787,7 +13815,6 @@ function akTakeStaff() {
   const w = adv.boss;
   if (!ak.looking) {
     toast("👀 ワルベに見られている！ 人質を見ているスキに取ろう！", 2000);
-    if (w) { advAoe(me.pos.x, ak.arenas.a3.top, me.pos.z, 2.2, 0.5, 8, "ワルベににらまれた！", 0xff2a6a); }
     return;
   }
   world.remove(ak.staff.g); world.remove(ak.staff.glow); ak.staff.spot.r = 0; ak.staff = null; adv.holdStaff = true; play("rare");
@@ -13831,7 +13858,7 @@ function akEnergyScene() {
   ], () => akMash());
 }
 function akMash() {
-  advMashStart({ title: "⚡ ボタンを れんだ して、ぬいの元気をためろ！", btn: touchMode ? "⚡ れんだ！" : "⚡ れんだ！（スペース・クリック）", time: 12, add: 4, decay: 5,
+  advMashStart({ title: "⚡ ボタンを れんだ して、ぬいの元気をためろ！", btn: touchMode ? "⚡ れんだ！" : "⚡ れんだ！（スペース・クリック）", time: 15, add: 6, decay: 3,
     done: () => akFinalBeam(),
     fail: () => { toast("あと少し……！ もう一回！", 1600); setTimeout(akMash, 1200); } });
 }
@@ -13865,7 +13892,7 @@ function akPhaseUpdate(dt) {
   const w = adv.boss;
   if (ak.phase === "hostage" && w && !adv.cut) {
     ak.lookT -= dt;
-    if (ak.lookT <= 0) { ak.looking = !ak.looking; ak.lookT = ak.looking ? rand(2.5, 3.5) : rand(2.5, 4); if (ak.looking) popText(w.pos.x, w.pos.y + 6.5, w.pos.z, "👀 人質を見ている！ 今だ！", "#7cf0ff"); }
+    if (ak.lookT <= 0) { ak.looking = !ak.looking; ak.lookT = ak.looking ? rand(4.5, 6) : rand(1.5, 2.5); if (ak.looking) popText(w.pos.x, w.pos.y + 6.5, w.pos.z, "👀 人質を見ている！ 今だ！", "#7cf0ff"); }
     const tx = ak.looking ? ak.cages[0].x * 0.5 + ak.cages[1].x * 0.5 : me.pos.x, tz = ak.looking ? ak.cages[0].z : me.pos.z;
     w.ry = lerpAngle(w.ry, Math.atan2(tx - w.pos.x, tz - w.pos.z), Math.min(1, dt * 4));
     adv.status = ak.looking ? "👀 ワルベが人質を見ている！ 今のうちに杖を取ろう！" : "😠 ワルベに見られている……　ようすを見よう";
@@ -13910,7 +13937,7 @@ ADV_ENTER.memory = (inn) => { if (!inn) { if (adv.boss && adv.boss.rematch) advR
 // =====================================================================
 //  41-5. 赤田の館（謎の洋館の島）：謎ときをして、赤田から脱出！
 // =====================================================================
-const MAN = { x: 215, z: 118, hw: 15, hd: 11, wallH: 4, dock: { x: 215, z: 140 }, townDock: { x: 83, z: 74 } };
+const MAN = { x: 215, z: 118, hw: 15, hd: 11, wallH: 4, dock: { x: 215, z: 150 }, townDock: { x: 83, z: 74 } };
 const man = { on: false, gears: 0, shards: 0, keyBed: false, exitKey: false, piano: false, safe: false, chest: false, clock: false, hide: null, akata: null, doorCol: null, bedCol: null, objs: [] };
 // 赤田の見た目：白い体・包丁（血がついている）・口や服にも
 function manMakeAkata() {
@@ -13934,8 +13961,8 @@ function manMakeAkata() {
 }
 function advBuildMansion() {
   const X = MAN.x, Z = MAN.z, H = MAN.wallH;
-  addBox(X, -1, 120, 44, 1, 44, 0x6a7a4a);
-  for (let i = 0; i < 10; i++) { const x = X + rand(-20, 20), z = 120 + rand(-20, 20); if (Math.abs(x - X) < 17 && Math.abs(z - Z) < 13) continue; addBox(x, 0, z, 0.4, 3, 0.4, 0x3a2a1a); for (let k = 0; k < 3; k++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 1.4, 5), advMat(0x3a2a1a)); b.position.set(x + rand(-0.6, 0.6), 2.6 + k * 0.3, z); b.rotation.z = rand(-1.2, 1.2); world.add(b); } }
+  addBox(X, -1, 120, 70, 1, 64, 0x6a7a4a);
+  for (let i = 0; i < 10; i++) { const x = X + rand(-33, 33), z = 120 + rand(-30, 30); if (x > 184 && x < 246 && z > 94 && z < 131) continue; addBox(x, 0, z, 0.4, 3, 0.4, 0x3a2a1a); for (let k = 0; k < 3; k++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 1.4, 5), advMat(0x3a2a1a)); b.position.set(x + rand(-0.6, 0.6), 2.6 + k * 0.3, z); b.rotation.z = rand(-1.2, 1.2); world.add(b); } }
   // 船着き場
   addBox(MAN.dock.x, -0.4, MAN.dock.z + 2, 3, 0.4, 6, 0x7a5a3a);
   addSpot(MAN.dock.x, MAN.dock.z, () => "[E] ⛴️ 町へもどる", () => manLeave(), 2.2);
@@ -13943,7 +13970,7 @@ function advBuildMansion() {
   addBox(tx + 4, -0.4, tz, 8, 0.4, 2.4, 0x7a5a3a);
   addSpot(tx, tz, () => "[E] ⛴️ 謎の洋館の島へ行く（赤田の館）", () => manTravel(), 2.4);
   const tl = makeLabel("⛴️ 謎の洋館の島行き", "#fff", 1.4, { bg: "#6a1a2a" }); tl.position.set(tx, 3.6, tz); world.add(tl);
-  town.mapRects.push({ x: X, z: 120, w: 44, d: 44, color: 0x6a7a4a, label: "洋館の島", flat: true });
+  town.mapRects.push({ x: X, z: 120, w: 70, d: 64, color: 0x6a7a4a, label: "洋館の島", flat: true });
   // 洋館の外がわ
   const wallC = 0x5a4a5a, inC = 0x7a6070;
   const seg = (x1, z1, x2, z2, gaps = [], col = inC) => {
@@ -13952,14 +13979,17 @@ function advBuildMansion() {
     const cuts = [a0, ...gaps.flat(), a1];
     for (let i = 0; i < cuts.length; i += 2) { const s = cuts[i], e = cuts[i + 1]; if (e - s < 0.05) continue; const m = (s + e) / 2, L = e - s; if (vert) addBox(x1, 0, m, 0.4, H, L, col); else addBox(m, 0, z1, L, H, 0.4, col); }
   };
-  addBox(X, -0.02, Z, 30, 0.04, 22, 0x4a2a2a, { collide: false }); // じゅうたん
-  seg(200, 129, 230, 129, [[214, 216]], wallC); seg(200, 107, 230, 107, [], wallC); seg(200, 107, 200, 129, [], wallC); seg(230, 107, 230, 129, [], wallC);
+  addBox(215, -0.02, 112.5, 58, 0.04, 33, 0x4a2a2a, { collide: false }); // じゅうたん
+  seg(186, 129, 244, 129, [[214, 216]], wallC); seg(186, 96, 244, 96, [], wallC); seg(186, 96, 186, 129, [], wallC); seg(244, 96, 244, 129, [], wallC);
+  seg(186, 107, 244, 107, [[192, 194], [204, 206], [236, 238]]);
+  seg(200, 107, 200, 129, [[111, 113], [122, 124]]); seg(230, 107, 230, 129, [[122, 124]]);
+  seg(186, 118, 200, 118, [[192, 194]]); seg(230, 118, 244, 118, [[236, 238]]);
   seg(200, 118, 230, 118, [[204, 206], [214, 216]]);
   seg(210, 107, 210, 129, [[111, 113], [122, 124]]);
   seg(220, 107, 220, 129, [[111, 113], [122, 124]]);
-  const ceil = addBox(X, H, Z, 30.4, 0.4, 22.4, 0x2a1a2a, { collide: false }); ceil.castShadow = false;
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(21, 6, 4), advMat(0x2a1a2a)); roof.rotation.y = Math.PI / 4; roof.scale.z = 0.72; roof.position.set(X, H + 3.2, Z); world.add(roof);
-  for (const [x, z] of [[201, 108], [229, 108]]) { const tw = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 9, 10), advMat(wallC)); tw.position.set(x, 4.5, z); world.add(tw); const cn = new THREE.Mesh(new THREE.ConeGeometry(1.8, 3, 10), advMat(0x2a1a2a)); cn.position.set(x, 10.5, z); world.add(cn); }
+  const ceil = addBox(215, H, 112.5, 58.4, 0.4, 33.4, 0x2a1a2a, { collide: false }); ceil.castShadow = false;
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(41, 7, 4), advMat(0x2a1a2a)); roof.rotation.y = Math.PI / 4; roof.scale.z = 0.57; roof.position.set(215, H + 3.6, 112.5); world.add(roof);
+  for (const [x, z] of [[187, 97], [243, 97], [187, 128], [243, 128]]) { const tw = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 9, 10), advMat(wallC)); tw.position.set(x, 4.5, z); world.add(tw); const cn = new THREE.Mesh(new THREE.ConeGeometry(1.8, 3, 10), advMat(0x2a1a2a)); cn.position.set(x, 10.5, z); world.add(cn); }
   for (let k = 0; k < 6; k++) { const w = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 0.1), new THREE.MeshBasicMaterial({ color: k === 2 ? 0xff3030 : 0xffd070 })); w.position.set(203 + k * 4.8, 2.4, 129.25); world.add(w); }
   const sign = makeLabel("赤田の館", "#ff4a4a", 2.4, { bg: "#1a0a0a" }); sign.position.set(X, 5.4, 129.6); world.add(sign);
   // 正面のとびら（入ると閉まる）
@@ -13969,6 +13999,8 @@ function advBuildMansion() {
   // ---- へやの中 ----
   const lamp = (x, z) => { const l = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffb050 })); l.position.set(x, 2.6, z); world.add(l); man.objs.push(l); addBox(x, 2.0, z, 0.08, 0.5, 0.08, 0x3a2a1a, { collide: false }); };
   lamp(201, 123); lamp(229, 123); lamp(215, 119); lamp(205, 108); lamp(225, 108); lamp(215, 108);
+  lamp(193, 112); lamp(193, 123); lamp(237, 112); lamp(237, 123); lamp(195, 101); lamp(215, 101); lamp(235, 101);
+  manBuildWings();
   // ホール：絵（赤の4）・植木ばち（かけら1）・クローゼット
   const pic = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1), new THREE.MeshBasicMaterial({ color: 0x5a3a2a })); pic.position.set(212, 2.2, 118.25); world.add(pic);
   addSpot(212, 119.4, () => man.on ? "[E] 🖼️ 絵を見る" : "", () => manNote("🖼️ 古い絵", "女の人の絵……。よく見ると、すみに<b style=\"color:#ff4a4a;font-size:26px\">赤い 4</b> と書いてある。"), 1.4);
@@ -13982,13 +14014,13 @@ function advBuildMansion() {
   addSpot(201.3, 125, () => man.on ? "[E] 🎼 かべの楽ふを読む" : "", () => manNote("🎼 かべの楽ふ", "『🎵 ド → ミ → ソ → ド』<br>と書いてある。<br>すみっこに、小さく<b style=\"color:#4a8aff;font-size:26px\">青い 7</b>。"), 1.4);
   manWardrobe(201, 119.4, 1);
   // 図書室：本だな（かけら2）・金庫・ヒント
-  for (let k = 0; k < 3; k++) addBox(229, 0, 120 + k * 2.6, 0.8, 3.2, 2.2, 0x5a3a2a);
-  for (let k = 0; k < 3; k++) for (let j = 0; j < 4; j++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.6, 1.9), advMat([0xa03a3a, 0x3a6aa0, 0x3a8a4a, 0xc8a040][(k + j) % 4])); b.position.set(228.55, 0.5 + j * 0.75, 120 + k * 2.6); world.add(b); }
+  for (let k = 0; k < 3; k++) addBox(222 + k * 2.7, 0, 118.6, 2.2, 3.2, 0.8, 0x5a3a2a);
+  for (let k = 0; k < 3; k++) for (let j = 0; j < 4; j++) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.6, 0.1), advMat([0xa03a3a, 0x3a6aa0, 0x3a8a4a, 0xc8a040][(k + j) % 4])); b.position.set(222 + k * 2.7, 0.5 + j * 0.75, 119.05); world.add(b); }
   addBox(222, 0, 127.6, 1.2, 1.2, 1, 0x3a3a44);
   addSpot(222, 126.4, () => man.on ? (man.safe ? "[E] 🔐 金庫（もうあけた）" : "[E] 🔐 金庫に番号を入れる") : "", manSafe, 1.4);
   const memo = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.5), new THREE.MeshBasicMaterial({ color: 0xf0e8d0 })); memo.position.set(225, 2, 128.75); memo.rotation.y = Math.PI; world.add(memo);
   addSpot(225, 127.8, () => man.on ? "[E] 📝 メモを読む" : "", () => manNote("📝 メモ", "『金庫の番号は、<b style=\"color:#ff4a4a\">赤</b> → <b style=\"color:#4a8aff\">青</b> → <b style=\"color:#4ac06a\">緑</b> の数字の順番』"), 1.4);
-  manWardrobe(221, 119.4, 1);
+  manWardrobe(228.6, 128.2, -1);
   // 食堂：テーブル・お皿（緑の2）・クローゼット
   addBox(205, 0, 112, 5, 1, 2.4, 0x6a4a2a);
   for (const [x, z] of [[202.2, 112], [207.8, 112]]) addBox(x, 0, z, 0.6, 0.6, 0.6, 0x5a3a2a);
@@ -13999,7 +14031,7 @@ function advBuildMansion() {
   addBox(215, 0, 108, 1.6, 3.6, 0.9, 0x4a2a1a);
   const face = new THREE.Mesh(new THREE.CircleGeometry(0.55, 24), new THREE.MeshBasicMaterial({ color: 0xf0e0b0 })); face.position.set(215, 2.8, 108.5); world.add(face); man.clockFace = face;
   const hand = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.45, 0.02), new THREE.MeshBasicMaterial({ color: 0x1a1a1a })); hand.position.set(215, 2.95, 108.52); world.add(hand); man.clockHand = hand;
-  addSpot(215, 109.8, () => man.on ? (man.clock ? "[E] 🕰️ 時計（うしろに出口の鍵が……）" : `[E] 🕰️ 大きな時計に 金の歯車をはめる（${man.gears}/3）`) : "", manClock, 1.6);
+  addSpot(215, 109.8, () => man.on ? (man.clock ? "[E] 🕰️ 時計（うしろに出口の鍵が……）" : `[E] 🕰️ 大きな時計に 金の歯車をはめる（${man.gears}/4）`) : "", manClock, 1.6);
   // 寝室（鍵がかかっている）：宝箱（歯車3）
   man.bedDoor = addBox(220, 0, 112, 0.3, H - 0.6, 2, 0x6a2a2a); man.bedCol = colliders[colliders.length - 1];
   addSpot(219, 112, () => man.on && !man.keyBed ? "[E] 🚪 寝室（鍵がかかっている）" : "", () => { play("hmm"); toast(`🚪 寝室には鍵がかかっている……<br><span class="small">赤い鍵のかけらを3つ集めると、鍵になるかも（いま ${man.shards}/3）</span>`, 2600); }, 1.3);
@@ -14021,14 +14053,14 @@ function manWardrobe(x, z, dz) {
     else { man.hide = w; adv.hidden = true; me.model.g.visible = false; play("place"); toast("🚪 クローゼットにかくれた……　赤田が通りすぎるのを待とう（E で出る）", 2600); }
   }, 1.4);
 }
-const MAN_PATH = [[215, 124], [210, 123], [205, 123], [205, 118], [205, 115.2], [208.8, 115.2], [208.8, 112], [211.5, 112], [214, 112], [215, 118], [215, 124], [220, 123], [225, 123], [225, 126], [220, 123]];
+const MAN_PATH = [[215, 124], [215, 118], [214, 112], [215, 118], [215, 124], [210, 123], [205, 123], [200, 123], [193, 123], [193, 118], [193, 113], [193, 107], [193, 101], [205, 101], [215, 101], [237, 101], [237, 107], [237, 112], [237, 118], [237, 123], [230, 123], [225, 123], [220, 123]];
 function manTravel() {
   if (me.veh && !me.fly) setVehicle(null);
   advWarp(MAN.dock.x, 0.2, MAN.dock.z - 1, 0, "⛴️ 謎の洋館の島に着いた……。<br><span class=\"small\">なんだか、いやな感じがする……</span>");
   manReset();
 }
 function manReset() {
-  Object.assign(man, { on: false, gears: 0, shards: 0, keyBed: false, exitKey: false, piano: false, safe: false, chest: false, clock: false, hide: null });
+  Object.assign(man, { on: false, gears: 0, shards: 0, keyBed: false, exitKey: false, piano: false, safe: false, chest: false, clock: false, hide: null, ing: 0, cooked: false });
   adv.hidden = false; if (me.model) me.model.g.visible = true;
   if (man.door) { man.door.visible = false; const i = colliders.indexOf(man.doorCol); if (i >= 0) colliders.splice(i, 1); }
   if (man.bedDoor) { man.bedDoor.visible = true; if (!colliders.includes(man.bedCol)) colliders.push(man.bedCol); }
@@ -14047,7 +14079,9 @@ function manStart() {
   if (man.door) { man.door.visible = true; if (!colliders.includes(man.doorCol)) colliders.push(man.doorCol); }
   // 赤いかけら3つ
   const shard = () => { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), new THREE.MeshBasicMaterial({ color: 0xff2a3a })); return m; };
-  for (const [x, z] of [[218.5, 126.2], [205, 110.6], [227.8, 122.2]]) { const p = advPickup(x, 0, z, 0, { mesh: shard(), fn: () => manShard() }); p.man = true; }
+  for (const [x, z] of [[218.5, 126.2], [205, 110.6], [240.5, 110]]) { const p = advPickup(x, 0, z, 0, { mesh: shard(), fn: () => manShard() }); p.man = true; }
+  manSpawnIngredients();
+  if (me.veh) setVehicle(null);
   man.akata = { pos: new V3(215, 0, 112), ry: 0, pi: 6, mode: "patrol", last: null, t: 0, wait: 0 };
   man.akataG.visible = true; man.akataLab.visible = true;
   advCut([
@@ -14055,7 +14089,7 @@ function manStart() {
     { d: 2.6, cap: "とびらが閉まった……！ <b>閉じこめられた！</b>", cam: () => advLook(me.pos.clone().add(new V3(0, 1, 0)), 0, 3, 0.5) },
     { d: 3.4, who: "？？？", cap: "<b style=\"color:#ff3a3a\">ア……カ……ダ……</b>", start: () => { man.akata.pos.set(215, 0, 116); man.akata.ry = 0; play("roar"); }, upd: (t) => { const A = man.akata; man.akataG.position.copy(A.pos); man.akataG.rotation.y = 0; man.akataG.userData.arm.rotation.x = -Math.min(2.4, t * 1.2); }, cam: () => advLook(new V3(215, 1.4, 116), 0, 4, 0.2) },
     { d: 3.6, cap: "白い体に、<b style=\"color:#ff3a3a\">血のついた包丁</b>……　<b>赤田</b>だ！<br><span class=\"small\">つかまらないように、謎をといて「出口の鍵」を見つけて脱出しよう！ あぶないときはクローゼットにかくれよう</span>", cam: () => advLook(new V3(215, 1.4, 118), 0.4, 7, 1.2) },
-  ], () => { man.akata.pos.set(208.8, 0, 115.2); man.akata.pi = 6; toast("🔎 部屋を調べよう（E）。赤田に見つかったら、にげるかクローゼットへ！", 3500); });
+  ], () => { man.akata.pos.set(215, 0, 101); man.akata.pi = 15; toast("🔎 部屋を調べよう（E）。赤田に見つかったら、にげるかクローゼットへ！", 3500); });
 }
 function manShard() {
   man.shards++; play("coin"); popText(me.pos.x, me.pos.y + 1.6, me.pos.z, `🔴 赤い鍵のかけら ${man.shards}/3`, "#ff6a6a");
@@ -14063,8 +14097,8 @@ function manShard() {
   else toast(`🔴 赤い鍵のかけらを見つけた！（${man.shards}/3）`, 1800);
 }
 function manGear(from) {
-  man.gears++; play("clear"); hype("⚙️ 金の歯車！", `${man.gears}/3`, "#ffd84a");
-  toast(`⚙️ ${from}で <b>金の歯車</b> を手に入れた！（${man.gears}/3）<br><span class="small">3つあつめて、時計の部屋の大きな時計にはめよう</span>`, 3000);
+  man.gears++; play("clear"); hype("⚙️ 金の歯車！", `${man.gears}/4`, "#ffd84a");
+  toast(`⚙️ ${from}で <b>金の歯車</b> を手に入れた！（${man.gears}/4）<br><span class="small">4つあつめて、時計の部屋の大きな時計にはめよう</span>`, 3000);
 }
 function manPiano() {
   if (!man.on || man.piano) return;
@@ -14094,10 +14128,10 @@ function manNoise() { const A = man.akata; if (!A) return; A.mode = "hunt"; A.la
 function manClock() {
   if (!man.on) return;
   if (man.clock) return;
-  if (man.gears < 3) { play("hmm"); toast(`🕰️ 歯車をはめる所が3つある……（いま ${man.gears}/3）`, 2000); return; }
+  if (man.gears < 4) { play("hmm"); toast(`🕰️ 歯車をはめる所が4つある……（いま ${man.gears}/4）`, 2000); return; }
   man.clock = true;
   advCut([
-    { d: 2.4, cap: "金の歯車を3つ、はめこんだ……", cam: () => advLook(new V3(215, 2.6, 108.6), 0, 3.4, 0.3) },
+    { d: 2.4, cap: "金の歯車を4つ、はめこんだ……", cam: () => advLook(new V3(215, 2.6, 108.6), 0, 3.4, 0.3) },
     { d: 2.8, cap: "<b>ボーン……ボーン……ボーン……</b>", start: () => play("rare"), upd: (t) => { man.clockHand.rotation.z = -t * 4; shake = Math.max(shake, 0.05); }, cam: () => advLook(new V3(215, 2.6, 108.6), 0.3, 4, 0.5) },
     { d: 2.6, cap: "時計のよこの かべが動いて……<b>出口の鍵</b>が出てきた！", start: () => {
         const k = new THREE.Group(); const ring = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.04, 6, 14), advMat(0xffd84a)); k.add(ring); const bar = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.4, 0.05), advMat(0xffd84a)); bar.position.y = -0.25; k.add(bar);
@@ -14127,7 +14161,7 @@ function manCaught() {
   advCut([
     { d: 1.6, cap: "<b style=\"color:#ff3a3a\">つかまった……！！</b>", start: () => { play("roar"); shake = 0.5; }, upd: (t) => { man.akataG.userData.arm.rotation.x = -2.4 + Math.min(2.2, t * 6); }, cam: () => advLook(A.pos.clone().add(new V3(0, 1.4, 0)), A.ry, 2.2, 0.2) },
     { d: 1.2, start: () => { const f = $("advFade"); f.style.background = "#8a0010"; advFade(true, 200); } },
-    { d: 1.6, cap: "……気がつくと、ホールでたおれていた。（持ち物はそのまま）", start: () => { spawnMe(215, 0.2, 125, 0); A.pos.set(208.8, 0, 115.2); A.pi = 6; me.hp = Math.max(30, me.hp - 20); advFade(false, 600); setTimeout(() => ($("advFade").style.background = "#000"), 700); }, cam: () => advLook(me.pos.clone().add(new V3(0, 1, 0)), 0.5, 4, 1.5) },
+    { d: 1.6, cap: "……気がつくと、ホールでたおれていた。（持ち物はそのまま）", start: () => { spawnMe(215, 0.2, 125, 0); A.pos.set(237, 0, 101); A.pi = 16; me.hp = Math.max(30, me.hp - 20); advFade(false, 600); setTimeout(() => ($("advFade").style.background = "#000"), 700); }, cam: () => advLook(me.pos.clone().add(new V3(0, 1, 0)), 0.5, 4, 1.5) },
   ]);
 }
 function manAkataUpdate(dt) {
@@ -14168,9 +14202,51 @@ ADV_UPD.mansion = (dt, a) => {
   if (!man.on && inside && Math.abs(me.pos.z - 125) < 3.5 && Math.abs(me.pos.x - 215) < 4 && !adv.cut) manStart();
   if (man.hide) { me.pos.set(man.hide.x, me.pos.y, man.hide.z + man.hide.dz); me.vel.set(0, me.vel.y, 0); }
   if (man.on && !adv.cut) manAkataUpdate(dt);
-  if (man.on) adv.timers.man = { show: () => `🏚️ 赤田の館　⚙️ 歯車 ${man.gears}/3　🔴 かけら ${man.shards}/3　${man.exitKey ? "🔑 出口の鍵あり！" : ""}` };
+  if (man.on) adv.timers.man = { show: () => `🏚️ 赤田の館　⚙️ 歯車 ${man.gears}/4　🔴 かけら ${man.shards}/3　🍲 材料 ${man.ing || 0}/3　${man.exitKey ? "🔑 出口の鍵あり！" : ""}` };
   else delete adv.timers.man;
 };
+// ---- 大きくなった洋館：台所・お風呂・子ども部屋・物置・長いろうか ----
+function manBuildWings() {
+  // 台所（なべ：材料3つで歯車）
+  addBox(188, 0, 110, 1.2, 1, 5, 0x9a9aa4); addBox(197.2, 0, 108.4, 4.6, 1, 1.2, 0x9a9aa4);
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.4, 0.5, 14), advMat(0x3a3a44)); pot.position.set(188, 1.25, 111); world.add(pot);
+  addSpot(189.4, 111, () => man.on ? (man.cooked ? "[E] 🍲 なべ（もう作った）" : `[E] 🍲 なべで料理する（材料 ${man.ing || 0}/3）`) : "", () => {
+    if (!man.on || man.cooked) return;
+    if ((man.ing || 0) < 3) { play("hmm"); atoast(`🍲 「りんご・たまご・にんじん」を入れると、なにかが起きそう……（いま ${man.ing || 0}/3）`, 2400); return; }
+    man.cooked = true; play("boom"); explodeFx(new V3(188, 1.6, 111), 1.2, 0xffd84a); manGear("なべの中");
+  }, 1.4);
+  const kl = makeLabel("🍳 台所", "#ffd8a0", 0.9); kl.position.set(193, 3.4, 108); world.add(kl);
+  // お風呂（かがみのメッセージ）
+  addBox(190, 0, 126, 4, 0.8, 2.4, 0xf4f4ff);
+  const water = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.05, 2), new THREE.MeshBasicMaterial({ color: 0x6aa8c8 })); water.position.set(190, 0.75, 126); world.add(water);
+  const mir = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.4), new THREE.MeshBasicMaterial({ color: 0x9ab0c0 })); mir.position.set(186.25, 1.8, 121.5); mir.rotation.y = Math.PI / 2; world.add(mir);
+  addSpot(187.4, 121.5, () => man.on ? "[E] 🪞 くもったかがみを見る" : "", () => manNote("🪞 かがみ", "くもったかがみに、指でなにか書いてある……<br><br><b style=\"color:#ff4a4a;font-size:20px\">『あかだは ろうかを まわっている』</b><br><span class=\"small\">（台所のなべに、りんご・たまご・にんじんを入れると…？）</span>"), 1.4);
+  const bl = makeLabel("🛁 お風呂", "#bfe8ff", 0.9); bl.position.set(193, 3.4, 119); world.add(bl);
+  // 子ども部屋（おもちゃ）
+  addBox(241, 0, 115, 2, 0.7, 3, 0xff9ac8);
+  for (let k = 0; k < 6; k++) { const t = new THREE.Mesh(new THREE.SphereGeometry(rand(0.15, 0.3), 10, 8), advMat(pick([0xffd84a, 0x7ad0ff, 0xff8a8a, 0xa0e080]))); t.position.set(233 + rand(0, 6), 0.25, 109 + rand(0, 6)); world.add(t); }
+  const horse = new THREE.Group(); horse.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.5, 1.1), advMat(0xd8a070)), 0, 0.7, 0)); horse.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.45, 0.4), advMat(0xd8a070)), 0, 1.1, 0.5)); horse.position.set(234, 0, 114); world.add(horse);
+  const nl = makeLabel("🧸 子ども部屋", "#ffd0f0", 0.9); nl.position.set(237, 3.4, 108); world.add(nl);
+  // 物置
+  for (let k = 0; k < 7; k++) addBox(232 + (k % 4) * 3, 0, 127 - Math.floor(k / 4) * 2.2, 1.2, rand(0.8, 1.6), 1.2, 0x7a5a3a);
+  const sl = makeLabel("📦 物置", "#e8d0a0", 0.9); sl.position.set(237, 3.4, 119); world.add(sl);
+  // 長いろうか（絵・クローゼット）
+  for (let k = 0; k < 7; k++) { const p = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1), new THREE.MeshBasicMaterial({ color: pick([0x5a3a2a, 0x3a2a4a, 0x2a3a3a]) })); p.position.set(190 + k * 8, 2.2, 96.25); world.add(p); }
+  const gl = makeLabel("🖼️ 長いろうか", "#d8c8ff", 0.9); gl.position.set(215, 3.4, 97); world.add(gl);
+  manWardrobe(199, 97.4, 1); manWardrobe(229, 97.4, 1); manWardrobe(242.4, 125, -1);
+}
+function manSpawnIngredients() {
+  const mk = (c) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), advMat(c)); return m; };
+  for (const [x, z, c, n] of [[221, 99, 0xff3a3a, "りんご"], [190, 120.6, 0xfff6e0, "たまご"], [242.5, 120.5, 0xff8a2a, "にんじん"]]) {
+    const p = advPickup(x, 0, z, 0, { mesh: mk(c), fn: () => { man.ing = (man.ing || 0) + 1; play("coin"); atoast(`🍲 ${n}を見つけた！（材料 ${man.ing}/3）<br><span class="small">台所のなべに入れよう</span>`, 2200); } }); p.man = true;
+  }
+}
+// あきらめる（外に出る）
+function manGiveUp() {
+  if (!man.on || adv.cut) return;
+  manReset(); spawnMe(MAN.dock.x, 0.2, MAN.dock.z - 3, 0);
+  atoast("🏳️ あきらめて、洋館の外に出た……（また入ると、さいしょからちょうせんできるよ）", 3200);
+}
 
 // =====================================================================
 //  41-6. マイルーム（自分の家の中を広くする・家具を置く）
@@ -14384,15 +14460,14 @@ function walkStep(n, demo) {
   const D = walkData();
   walk.steps += n; walk.anim = 1.2;
   if (!demo) { D.total += n; D.today += n; if (!$("wkGps").checked) walk.dist += n * 0.6; D.egg = D.egg > 0 ? D.egg : 0; if (D.eggOn) { D.egg += n; if (D.egg >= 500) walkHatch(); } }
-  walk.next -= n;
-  if (walk.next <= 0) { walk.next = 100; walkEvent(demo); }
+  wmapStep(n, demo);
   if (!demo && !D.m1000 && D.total >= 1000) { D.m1000 = true; wallet += 200; saveWallet(); giveTitle(T41 + 6); walkLog("🏅 1000歩たっせい！ 称号「歩くぬいぐるみ」と 200コイン！", true); }
   if (!demo && !D.m5000 && D.total >= 5000) { D.m5000 = true; wallet += 1000; saveWallet(); walkLog("🏆 5000歩たっせい！ 1000コイン！", true); }
   walkRender();
 }
 const WALK_EV = [
   { w: 34, f: () => { const v = Math.floor(rand(5, 31)); return { t: `🪙 道ばたでコインを見つけた！ +${v}`, v }; } },
-  { w: 14, f: () => { const k = pick(["onigiri", "burger", "cake", "banana", "ramen"]); if (foodBag().length < FOOD_BAG_MAX) { foodBag().push(k); return { t: `🍙 おいしそうな${shopItemName(SHOPS.find((s) => s.id === "food").items.find((i) => i.id === k))}をもらった！（ストックに入れた）` }; } return { t: "🍙 おいしそうなにおい……（ストックがいっぱいだった）" }; } },
+  { w: 14, f: () => { const k = pick(["onigiri", "burger", "cake", "banana", "ramen"]); if (foodBag().length < foodBagMax()) { foodBag().push(k); return { t: `🍙 おいしそうな${shopItemName(SHOPS.find((s) => s.id === "food").items.find((i) => i.id === k))}をもらった！（ストックに入れた）` }; } return { t: "🍙 おいしそうなにおい……（ストックがいっぱいだった）" }; } },
   { w: 10, f: () => ({ t: "🧸 ぬいの友だちに会った！ いっしょに歩いた　+10", v: 10 }) },
   { w: 12, f: () => walkMonster() },
   { w: 5, f: () => ({ t: "📦 宝箱を見つけた！！ +100", v: 100, big: true }) },
@@ -14430,7 +14505,7 @@ function walkRender() {
   if ($("walkP").hidden) return;
   const D = walkData();
   $("wkSteps").textContent = walk.steps; $("wkDist").textContent = Math.round(walk.dist); $("wkToday").textContent = D.today; $("wkTotal").textContent = D.total;
-  $("wkFill").style.width = (100 - walk.next) + "%"; $("wkNextT").textContent = `つぎのできごとまで あと ${walk.next}歩${D.eggOn ? `　🥚 タマゴ ${D.egg}/500` : ""}`;
+  $("wkFill").style.width = Math.max(0, 100 - walk.next) + "%"; $("wkNextT").textContent = `いちばん近い物まで あと ${walk.next}歩くらい${D.eggOn ? `　🥚 タマゴ ${D.egg}/500` : ""}`;
   $("wkLog").innerHTML = walk.log.map((l) => `<div class="${l.big ? "big" : ""}"><span>${l.time}</span>${l.t}</div>`).join("") || `<div class="small">歩くと、ここにできごとが出るよ</div>`;
   $("wkCoins").textContent = wallet;
 }
@@ -14750,7 +14825,7 @@ function yuMakeAnimal(A) {
 }
 // ---- ステージを作る ----
 function advBuildYuru() {
-  yu.animals = []; yu.gates = []; yu.fires = []; yu.sea = null; yu.wasNight = false;
+  yu.animals = []; yu.gates = []; yu.fires = []; yu.sea = null; yu.wasNight = false; yu.hills = [];
   const H = YU.half;
   for (const [i, S] of YU.stages.entries()) {
     const X = S.x;
@@ -14816,6 +14891,7 @@ function yuDecorate(S) {
     const ice = new THREE.Mesh(new THREE.CircleGeometry(6, 28), new THREE.MeshBasicMaterial({ color: 0xbfe8ff })); ice.rotation.x = -Math.PI / 2; ice.position.set(X + 8, 0.04, 12); world.add(ice);
     for (let i = 0; i < 4; i++) { const sm = new THREE.Group(); sm.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 10), advMat(0xffffff)), 0, 0.5, 0)); sm.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 10), advMat(0xffffff)), 0, 1.2, 0)); const n = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.25, 6), advMat(0xff8a2a)); n.rotation.x = Math.PI / 2; n.position.set(0, 1.2, 0.38); sm.add(n); const [x, z] = R(); sm.position.set(x, 0, z); world.add(sm); }
   }
+  yuHills(S);
   // 動物
   const list = YU_ANIMALS.filter((A) => A.st === S.id);
   for (const A of list) { if (A.rare && Math.random() > A.rare) continue; const n = A.tiny ? 4 : A.rare ? 1 : A.big ? 2 : 3; for (let k = 0; k < n; k++) yuSpawnAnimal(A, S); }
@@ -14823,6 +14899,7 @@ function yuDecorate(S) {
 function yuSpawnAnimal(A, S) {
   const H = YU.half;
   let x = S.x + rand(-H + 4, H - 4), z = rand(-H + 4, H - 4);
+  for (let t = 0; t < 15 && !A.fly && yuInHill(x, z, 6); t++) { x = S.x + rand(-H + 4, H - 4); z = rand(-H + 4, H - 4); }
   if (A.swim && yu.sea) z = rand(yu.sea.z0 + 4, yu.sea.z1 - 3);
   else if (S.id === "beach" && yu.sea) z = Math.min(z, yu.sea.z0 - 1);
   if (A.id === "duck") { x = S.x - 8 + rand(-3, 3); z = -14 + rand(-3, 3); }
@@ -14868,13 +14945,13 @@ function yuCamp(x, z) {
   for (let k = 0; k < 6; k++) { const s = new THREE.Mesh(new THREE.DodecahedronGeometry(0.18, 0), advMat(0x8a8a8a)); s.position.set(fx + Math.cos(k) * 0.45, 0.1, fz + Math.sin(k) * 0.45); world.add(s); }
   const fire = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.6, 8), new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0.85 })); fire.position.set(fx, 0.35, fz); world.add(fire); fire.visible = false;
   yu.fires.push(fire);
-  for (const [lx, lz, r] of [[fx - 1.4, fz, 0], [fx + 1.4, fz, 0], [fx, fz + 1.4, Math.PI / 2]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 1.2, 8), advMat(0x8a5a3a)); l.rotation.z = Math.PI / 2; l.rotation.y = r; l.position.set(lx, 0.18, lz); world.add(l); }
+  for (const [lx, lz, r] of [[fx - 1.4, fz, Math.PI / 2], [fx + 1.4, fz, Math.PI / 2], [fx, fz + 1.4, 0]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 1.2, 8), advMat(0x8a5a3a)); l.rotation.z = Math.PI / 2; l.rotation.y = r; l.position.set(lx, 0.18, lz); world.add(l); const face = Math.atan2(fx - lx, fz - lz); addSpot(lx + (fx - lx) * 0.15, lz + (fz - lz) * 0.15, () => me.sitting ? "" : "[E] 🪵 丸太にすわる", () => sitDown(lx, 0.62, lz, face), 0.9); }
   addSpot(fx, fz + 1.6, () => "[E] ⛺ キャンプする（たき火・ねる・星を見る）", () => yuCampMenu(fire), 1.8);
 }
 function yuCampMenu(fire) {
   const night = typeof dayF !== "undefined" && dayF < 0.35;
   showMsg("⛺ キャンプ", night ? "夜のキャンプ。星がきれい……" : "のんびりキャンプしよう！", [
-    { label: "🔥 たき火でマシュマロ", fn: () => { controls = true; fire.visible = true; yu.fireT = 60; me.hp = Math.min(100, me.hp + 40); me.hunger = Math.min(100, (me.hunger || 0) + 20); ateShow(); atoast("🔥 マシュマロ、とろ〜り……！ わた +40・おなか +20", 2200); } },
+    { label: "🔥 たき火でマシュマロを焼く", fn: () => { fire.visible = true; yu.fireT = 60; mallowStart(); } },
     { label: "🌙 夜まで休む", fn: () => { controls = true; if (net.online && !net.isHost) { atoast("部屋のホストしか時間は進められないよ", 1600); return; } if (typeof clk !== "undefined") clk.my = 20.5; atoast("🌙 のんびりしていたら、夜になった……", 2000); } },
     { label: "😴 朝までねる", fn: () => { controls = true; restAt("キャンプ", () => { me.buffs.fluffy = 60; }); } },
     { label: "🌌 星を見る", fn: () => { controls = true; yuStarGaze(); } },
@@ -14964,8 +15041,10 @@ ADV_UPD2.yuru = (dt, a) => {
     else if (an.wait > 0) { an.wait -= dt; if (dme < 4) an.ry = lerpAngle(an.ry, Math.atan2(me.pos.x - an.pos.x, me.pos.z - an.pos.z), Math.min(1, dt * 2)); }
     else {
       if (!an.goal) { const r = A.fly ? 6 : A.swim ? 8 : 5; an.goal = new V3(an.home.x + rand(-r, r), 0, an.home.z + rand(-r, r)); if (A.swim && yu.sea) an.goal.z = clamp(an.goal.z, yu.sea.z0 + 3, yu.sea.z1 - 2); if (A.id === "duck") { an.goal.x = clamp(an.goal.x, YU.stages[0].x - 11, YU.stages[0].x - 5); an.goal.z = clamp(an.goal.z, -17, -11); } }
-      const dx = an.goal.x - an.pos.x, dz = an.goal.z - an.pos.z, d = Math.hypot(dx, dz);
-      if (d < 0.3) { an.goal = null; an.wait = rand(1, 4); }
+      if (!A.fly && !A.swim && yuInHill(an.goal.x, an.goal.z, 1)) an.goal = null;
+      const dx = an.goal ? an.goal.x - an.pos.x : 0, dz = an.goal ? an.goal.z - an.pos.z : 0, d = an.goal ? Math.hypot(dx, dz) : 0;
+      if (!an.goal) an.wait = 0.3;
+      else if (d < 0.3) { an.goal = null; an.wait = rand(1, 4); }
       else { const sp = (A.tiny ? 1.1 : 1.4) * (A.fly ? 1.4 : 1); an.pos.x += dx / d * sp * dt; an.pos.z += dz / d * sp * dt; an.ry = lerpAngle(an.ry, Math.atan2(dx, dz), Math.min(1, dt * 4)); }
     }
     const H = YU.half, S = an.S; an.pos.x = clamp(an.pos.x, S.x - H + 1.5, S.x + H - 1.5); an.pos.z = clamp(an.pos.z, -H + 1.5, H - 1.5);
@@ -15227,6 +15306,661 @@ function nekiWin(f) {
       if (first) setTimeout(() => atoast("🌈 キャラメイクで「ネキラクの杖」を持てるようになった！", 4500), 2500); }, 900);
   });
 }
+
+// =====================================================================
+//  43. いろいろ追加（バッグ・乗り物の制限・すわる・マシュマロ・1人称・物を置く）
+// =====================================================================
+// ---- バッグ：ご飯のストックがふえる ----
+const BAGS = [
+  { id: "boro", name: "👝 ぼろいバッグ", max: 15, price: 80 },
+  { id: "normal", name: "🎒 ふつうのバッグ", max: 22, price: 250 },
+  { id: "good", name: "💼 いいバッグ", max: 32, price: 700 },
+  { id: "big", name: "🧳 おおきいバッグ", max: 50, price: 1600 },
+];
+function foodBagMax() { const b = BAGS.find((x) => x.id === townSave.bag); return b ? b.max : 10; }
+function openBagShop() {
+  const cur = BAGS.findIndex((x) => x.id === townSave.bag);
+  const rows = BAGS.map((B, i) => ({ name: B.name, desc: `ご飯のストックが <b>${B.max}こ</b> まで入る${i <= cur ? "　/　持っている" : ""}`, btn: i <= cur ? "持っている" : `${B.price}🪙で買う`, disabled: i <= cur, fn: () => { if (!pay(B.price)) return; townSave.bag = B.id; saveTown(); play("clear"); hype(`${B.name}！`, `ストック ${B.max}こ`, "#ffb050"); } }));
+  openPanel("👜 かばん屋さん", `いまのバッグ：<b>${cur >= 0 ? BAGS[cur].name : "なし（10こまで）"}</b>　コイン <b style="color:#ffd84a">${wallet}</b>`, rows, openBagShop);
+}
+// ---- 乗り物に乗れない場所（洋館・赤田が町に来ているとき） ----
+function vehBlocked() { return advArea() === "mansion" || (typeof akt !== "undefined" && akt.on); }
+const _setVehicle43 = setVehicle;
+setVehicle = function (v) {
+  if (v && vehBlocked()) { if (!(adv.vehWarn > 0)) { atoast(advArea() === "mansion" ? "🚫 洋館の島では、乗り物に乗れない！" : "🚫 赤田が来ているあいだは、乗り物に乗れない！", 1800); adv.vehWarn = 2; } return _setVehicle43(null); }
+  return _setVehicle43(v);
+};
+// ---- 赤田に見つかったときの BGM ----
+SONGS.chase = { bpm: 168, play(s, t, spb) {
+  const bar = Math.floor(stepI / 16) % 2, r = [45, 46][bar];
+  if (s % 4 === 0) mKick(t, 0.5); if (s % 8 === 4) mSnare(t, 0.25); if (s % 2 === 1) mHat(t, 0.06);
+  tone(t, mtof(r - 12 + (s % 2 ? 1 : 0)), spb * 0.9, "sawtooth", 0.1, musicBus);
+  if (s % 4 === 0) tone(t, mtof(r + 13), spb * 1.5, "square", 0.05, musicBus, mtof(r + 12));
+  if (s === 0 || s === 8) tone(t, mtof(r + 18), spb * 3, "sawtooth", 0.04, musicBus);
+} };
+function akataChasing() {
+  if (typeof man !== "undefined" && man.on && man.akata && man.akata.mode === "chase") return true;
+  if (typeof akt !== "undefined" && akt.on && akt.mode === "chase") return true;
+  return false;
+}
+const _musicPick43 = advMusicPick;
+advMusicPick = function () { if (akataChasing()) return "chase"; if (typeof akt !== "undefined" && akt.on && !adv.area) return "mansion"; return _musicPick43(); };
+// 洋館の「あきらめる」ボタン
+ADV_UPD2.manGive = () => { const b = $("manGive"); const show = typeof man !== "undefined" && man.on && !adv.cut; if (b.hidden === show) b.hidden = !show; if (adv.vehWarn > 0) adv.vehWarn -= 1 / 60; };
+$("manGive").onclick = () => manGiveUp();
+
+// ---- すわる（ゆるっと島の丸太など） ----
+function sitDown(x, y, z, ry) {
+  if (me.veh) setVehicle(null);
+  me.sitting = { x, y, z, ry }; me.pos.set(x, y, z); me.vel.set(0, 0, 0); me.ry = ry;
+  atoast("🪵 すわった。のんびり〜（動くと立ち上がるよ）", 1800);
+}
+ADV_UPD2.sit = () => {
+  const S = me.sitting; if (!S) return;
+  const moving = controls && (keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD || keys.ArrowUp || keys.ArrowDown || keys.ArrowLeft || keys.ArrowRight || keys.Space || (typeof joy !== "undefined" && joy.id != null && Math.hypot(joy.x, joy.y) > 0.3));
+  if (moving || me.ko > 0 || me.stun > 0.5) { me.sitting = null; return; }
+  me.pos.set(S.x, S.y, S.z); me.vel.set(0, 0, 0); me.ry = S.ry;
+};
+// ---- マシュマロを焼く（くるくる回して、両面をこんがり） ----
+const mallow = { on: false, sides: [0, 0], face: 0, rot: 0, t: 0 };
+function mallowStart() {
+  if (mallow.on) return;
+  Object.assign(mallow, { on: true, sides: [0, 0], face: 0, rot: 0, rotTarget: 0, t: 0 });
+  $("mallowP").hidden = false; controls = false; if (document.exitPointerLock) document.exitPointerLock();
+  mallowDraw();
+}
+function mallowTurn() { if (!mallow.on) return; mallow.face = 1 - mallow.face; mallow.rotTarget += Math.PI; play("item"); }
+function mallowEat() {
+  if (!mallow.on) return;
+  mallow.on = false; $("mallowP").hidden = true; controls = true; lockPointer();
+  const [a, b] = mallow.sides, good = (v) => v >= 55 && v <= 80, burnt = (v) => v > 92, raw = (v) => v < 30;
+  let msg, hp = 20;
+  if (good(a) && good(b)) { msg = "🌟 りょうめん こんがり！ 最高のマシュマロ！！"; hp = 70; hype("🌟 パーフェクト！", "こんがりマシュマロ", "#ffb050"); agotCoins(5, ""); }
+  else if (burnt(a) || burnt(b)) { msg = "💥 まっくろこげ…… にがい！"; hp = 5; }
+  else if (raw(a) || raw(b)) { msg = "😅 まだ生っぽい……"; hp = 15; }
+  else { msg = "🍡 まあまあ、おいしい！"; hp = 40; }
+  me.hp = Math.min(100, me.hp + hp); me.hunger = Math.min(100, (me.hunger || 0) + 15); ateShow();
+  atoast(`${msg}<br><span class="small">わた +${hp}・おなか +15</span>`, 2600);
+}
+function mallowUpdate(dt) {
+  if (!mallow.on) return;
+  mallow.t += dt;
+  mallow.rot += (mallow.rotTarget - mallow.rot) * Math.min(1, dt * 10);
+  // 火に向いている面だけ焼ける（くるくる回すと、もう片方も焼ける）
+  const heat = 22 * dt;
+  mallow.sides[mallow.face] = Math.min(110, mallow.sides[mallow.face] + heat);
+  mallowDraw();
+}
+function mallowDraw() {
+  const cv = $("mallowCv"), c = cv.getContext("2d"), W = cv.width, H = cv.height;
+  c.clearRect(0, 0, W, H);
+  // たき火
+  for (let k = 0; k < 7; k++) { const x = W / 2 + Math.sin(mallow.t * 7 + k) * 24 + (k - 3) * 12, h = 50 + Math.sin(mallow.t * 11 + k * 2) * 18; const g = c.createLinearGradient(0, H, 0, H - h - 30); g.addColorStop(0, "#ff5a1a"); g.addColorStop(0.6, "#ffb02a"); g.addColorStop(1, "#fff6a000"); c.fillStyle = g; c.beginPath(); c.moveTo(x - 14, H - 10); c.quadraticCurveTo(x, H - h - 40, x + 14, H - 10); c.fill(); }
+  c.fillStyle = "#6a4a2a"; c.fillRect(W / 2 - 70, H - 14, 140, 10);
+  // 串
+  c.strokeStyle = "#c8a070"; c.lineWidth = 5; c.beginPath(); c.moveTo(20, 40); c.lineTo(W / 2 + 10, H / 2 + 10); c.stroke();
+  // マシュマロ（回ると、見えている面がかわる）
+  const col = (v) => { const k = Math.min(1, v / 100); const r = 255 - 120 * k - (v > 92 ? 90 : 0), g2 = 250 - 170 * k - (v > 92 ? 60 : 0), b = 240 - 210 * k - (v > 92 ? 20 : 0); return `rgb(${Math.max(20, r | 0)},${Math.max(15, g2 | 0)},${Math.max(10, b | 0)})`; };
+  const cx = W / 2 + 10, cy = H / 2 + 10, sq = Math.abs(Math.cos(mallow.rot)), showBottom = Math.cos(mallow.rot) < 0;
+  const front = showBottom ? mallow.sides[1] : mallow.sides[0], back = showBottom ? mallow.sides[0] : mallow.sides[1];
+  c.save(); c.translate(cx, cy);
+  c.fillStyle = col(back); c.beginPath(); c.ellipse(0, -6, 34, 26, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = col(front); c.beginPath(); c.ellipse(0, 6 * sq, 34, 26 * (0.6 + 0.4 * sq), 0, 0, Math.PI * 2); c.fill();
+  c.restore();
+  // メーター
+  const bar = (i, x) => { const v = mallow.sides[i]; c.fillStyle = "#0006"; c.fillRect(x, 12, 100, 12); c.fillStyle = "#6ad86a55"; c.fillRect(x + 55, 12, 25, 12); c.fillStyle = v > 92 ? "#3a2a1a" : v >= 55 ? "#d88a3a" : "#ffe8c8"; c.fillRect(x, 12, Math.min(100, v), 12); c.fillStyle = "#fff"; c.font = "bold 12px sans-serif"; c.fillText(i ? "うら" : "おもて", x, 38); if (mallow.face === i) c.fillText("🔥", x + 82, 38); };
+  bar(0, W - 230); bar(1, W - 115);
+}
+$("mallowTurn").onclick = mallowTurn; $("mallowEat").onclick = mallowEat;
+addEventListener("keydown", (e) => { if (!mallow.on) return; if (e.code === "Space" || e.code === "KeyR") { e.preventDefault(); mallowTurn(); } if (e.code === "Enter" || e.code === "KeyE") mallowEat(); });
+ADV_UPD2.mallow = (dt) => mallowUpdate(dt);
+
+// ---- 1人称をもっと気持ちよく（ゆれ・はやさで広がる視野・かたむき・着地） ----
+const fp43 = { bob: 0, land: 0, wasGround: true, fov: 60, roll: 0 };
+function fpBobY(dt) {
+  if (!firstPerson || !me) return 0;
+  const sp = Math.hypot(me.vel.x, me.vel.z);
+  if (me.onGround && !me.wasGround43) fp43.land = Math.min(0.18, Math.abs(me.lastVy43 || 4) * 0.025);
+  me.wasGround43 = me.onGround; me.lastVy43 = me.vel.y;
+  fp43.land = Math.max(0, fp43.land - dt * 0.8);
+  if (me.onGround && sp > 0.8 && !me.veh) fp43.bob += dt * (6 + sp * 1.6); else fp43.bob += dt * 1.5;
+  const amp = me.onGround && sp > 0.8 && !me.veh ? Math.min(0.06, sp * 0.009) : 0.006;
+  return Math.abs(Math.sin(fp43.bob)) * amp - fp43.land;
+}
+function fpCamExtra(dt) {
+  const sp = Math.hypot(me.vel.x, me.vel.z) + (me.car ? Math.abs(me.carSpeed || 0) * 0.5 : 0);
+  const want = 60 + Math.min(18, Math.max(0, sp - 3) * 1.6) + (me.nitroT > 0 ? 10 : 0);
+  fp43.fov += (want - fp43.fov) * Math.min(1, dt * 4);
+  if (Math.abs(camera.fov - fp43.fov) > 0.05) { camera.fov = fp43.fov; camera.updateProjectionMatrix(); }
+  const side = controls ? ((keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0)) : 0;
+  fp43.roll += (-side * 0.035 - fp43.roll) * Math.min(1, dt * 6);
+  camera.rotateZ(fp43.roll + Math.sin(fp43.bob * 0.5) * 0.004);
+  const ch = $("crosshair"); if (ch && mode === "town" && ch.hidden) ch.hidden = false;
+}
+function fpResetFov() { if (camera.fov !== 60 && !firstPerson) { camera.fov = 60; camera.updateProjectionMatrix(); fp43.fov = 60; } }
+ADV_UPD2.fpfov = () => fpResetFov();
+// 1人称で見える新しい武器・杖
+const _fpHeld43 = fpHeldMesh;
+fpHeldMesh = function (k) {
+  const g0 = _fpHeld43(k); if (g0) return g0;
+  if (!["ironsw", "goldsw", "diasw", "ugun"].includes(k)) return null;
+  const g = new THREE.Group(), M = (c) => fpMat(c);
+  const box = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(c)); m.position.set(x, y, z); g.add(m); return m; };
+  if (k === "ugun") { box(0.07, 0.09, 0.28, 0x6a5040, 0, 0.05, -0.13); box(0.05, 0.12, 0.06, 0x3a2a20, 0, -0.03, 0); box(0.04, 0.04, 0.04, 0xffa040, 0, 0.11, -0.24); }
+  else { const col = { ironsw: 0xc8ccd8, goldsw: 0xffd84a, diasw: 0x7cf0ff }[k]; box(0.04, 0.06, 0.18, 0x5a3a1a, 0, 0, -0.02); box(0.2, 0.03, 0.06, 0x8a6a3a, 0, 0, -0.12); box(0.03, 0.1, 0.72, col, 0, 0, -0.5); }
+  g.traverse((o) => { o.renderOrder = 21; o.frustumCulled = false; });
+  return g;
+};
+
+// ---- 物を置く（町・島に、家具やブロックを置ける） ----
+const PLACE_EXTRA = {
+  crate:  { name: "📦 木のはこ", price: 20, w: 1.2, d: 1.2 },
+  bench:  { name: "🪑 ベンチ", price: 60, w: 2, d: 0.7 },
+  flag:   { name: "🚩 はた", price: 40, w: 0.4, d: 0.4 },
+  fountain: { name: "⛲ ふんすい", price: 500, w: 3, d: 3 },
+  tramp:  { name: "🤸 トランポリン", price: 300, w: 2, d: 2, flat: true },
+  slamp:  { name: "💡 がいとう", price: 90, w: 0.4, d: 0.4 },
+  snowman: { name: "⛄ ゆきだるま", price: 80, w: 1, d: 1 },
+  statue: { name: "🗿 じぶんの銅像", price: 1500, w: 1.2, d: 1.2 },
+};
+function placeKinds() { return { ...FURN, ...PLACE_EXTRA }; }
+function placeMesh(k) {
+  if (FURN[k]) return rmFurnMesh(k);
+  const g = new THREE.Group();
+  const b = (w, h, d, c, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), advMat(c)); m.position.set(x, y + h / 2, z); g.add(m); return m; };
+  if (k === "crate") { b(1.2, 1.2, 1.2, 0xb88a4a); b(1.25, 0.12, 1.25, 0x8a5a2a, 0, 0.55); }
+  if (k === "bench") { b(2, 0.1, 0.6, 0xb88a5a, 0, 0.45); b(2, 0.5, 0.08, 0xb88a5a, 0, 0.55, -0.28); for (const x of [-0.85, 0.85]) b(0.1, 0.45, 0.5, 0x3a3a3a, x, 0); }
+  if (k === "flag") { b(0.08, 3, 0.08, 0xdddddd); const f = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.7), new THREE.MeshBasicMaterial({ color: pick([0xff4a4a, 0x4a8aff, 0xffd84a, 0x6ad86a]), side: THREE.DoubleSide })); f.position.set(0.55, 2.6, 0); g.add(f); }
+  if (k === "fountain") { const p = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.6, 0.6, 20), advMat(0xd8d8e0)); p.position.y = 0.3; g.add(p); const w = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 0.05, 20), new THREE.MeshBasicMaterial({ color: 0x6ac8f0 })); w.position.y = 0.6; g.add(w); b(0.3, 1.4, 0.3, 0xd8d8e0, 0, 0.6); const s = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), new THREE.MeshBasicMaterial({ color: 0xbfefff, transparent: true, opacity: 0.7 })); s.position.y = 2.1; g.add(s); }
+  if (k === "tramp") { const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.08, 20), advMat(0x3a3a4a)); m.position.y = 0.45; g.add(m); const r = new THREE.Mesh(new THREE.TorusGeometry(1, 0.08, 6, 24), advMat(0x4ab0ff)); r.rotation.x = Math.PI / 2; r.position.y = 0.48; g.add(r); for (let k2 = 0; k2 < 4; k2++) b(0.06, 0.45, 0.06, 0x888888, Math.cos(k2 * 1.57) * 0.9, 0, Math.sin(k2 * 1.57) * 0.9); }
+  if (k === "slamp") { b(0.12, 3.6, 0.12, 0x444444); const l = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff2a0 })); l.position.y = 3.7; g.add(l); }
+  if (k === "snowman") { const a = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 10), advMat(0xffffff)); a.position.y = 0.5; g.add(a); const h = new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 10), advMat(0xffffff)); h.position.y = 1.2; g.add(h); const n = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.25, 6), advMat(0xff8a2a)); n.rotation.x = Math.PI / 2; n.position.set(0, 1.2, 0.38); g.add(n); }
+  if (k === "statue") { b(1.2, 0.8, 1.2, 0x9a9a9a); const S = advMat(0xb8b8b0); const bd = new THREE.Mesh(new THREE.SphereGeometry(0.45, 14, 12), S); bd.scale.set(1, 1.1, 0.9); bd.position.y = 1.35; g.add(bd); const hd = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 12), S); hd.position.y = 2.15; g.add(hd); for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), advMat(0x6a6a66)); e.position.set(sx * 0.17, 2.2, 0.45); g.add(e); const a = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), S); a.position.set(sx * 0.5, 1.4, 0.1); g.add(a); } const pl2 = makeLabel(`${myName}の像`, "#fff", 0.7); pl2.position.y = 3; g.add(pl2); }
+  toonify(g);
+  return g;
+}
+const pl = { list: [], near: null, spot: null };
+function placedData() { return (townSave.placed = townSave.placed || []); }
+function placeAreaOk() { const a = advArea(); return !a || a === "yuru"; }
+function placeBuildAll() {
+  for (const p of pl.list) { world.remove(p.g); if (p.col) { const i = colliders.indexOf(p.col); if (i >= 0) colliders.splice(i, 1); } }
+  pl.list = [];
+  for (const it of placedData()) placeOne(it);
+}
+function placeOne(it) {
+  const K = placeKinds()[it.k]; if (!K) return;
+  const g = placeMesh(it.k); g.position.set(it.x, it.y || 0, it.z); g.rotation.y = (it.ry || 0) * Math.PI / 2; world.add(g);
+  const rot = (it.ry || 0) % 2 === 1, w = rot ? K.d : K.w, d = rot ? K.w : K.d;
+  let col = null;
+  if (!K.flat && it.k !== "rug") { col = { minX: it.x - w / 2, maxX: it.x + w / 2, minY: it.y || 0, maxY: (it.y || 0) + (it.k === "crate" ? 1.2 : 0.9), minZ: it.z - d / 2, maxZ: it.z + d / 2, hide: true }; colliders.push(col); }
+  pl.list.push({ it, g, col });
+}
+function openPlaceShop() {
+  const K = placeKinds();
+  const rows = Object.entries(K).map(([k, F]) => ({ name: F.name, desc: `${F.price}🪙　買うと、自分の前に置かれるよ（町・島・ゆるっと島）`, btn: `${F.price}🪙で置く`, fn: () => {
+    if (!placeAreaOk()) { toast("ここには置けないよ", 1400); return; }
+    if (placedData().length >= 80) { toast("置ける物は80こまでだよ", 1600); return; }
+    if (!pay(F.price)) return;
+    const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw);
+    const it = { k, x: +(me.pos.x + fx * 2).toFixed(2), y: Math.max(0, +groundAt({ x: me.pos.x + fx * 2, y: me.pos.y + 1, z: me.pos.z + fz * 2 }, 0.3).toFixed(2)), z: +(me.pos.z + fz * 2).toFixed(2), ry: 0 };
+    placedData().push(it); saveTown(); placeOne(it); play("place");
+    toast(`${F.name}を置いた！ 近くで E をおすと、回したり動かしたりできるよ`, 2200);
+    closeShop(); return false;
+  } }));
+  openPanel("🧰 ホームセンター（物を置く）", `コイン <b style="color:#ffd84a">${wallet}</b>　置いている物 ${placedData().length}/80`, rows, openPlaceShop);
+}
+function openPlaceEdit(p) {
+  const it = p.it, F = placeKinds()[it.k];
+  showMsg(F.name, "どうする？", [
+    { label: "🔄 回す", fn: () => { controls = true; it.ry = ((it.ry || 0) + 1) % 4; saveTown(true); placeBuildAll(); } },
+    { label: "📍 自分の前に動かす", fn: () => { controls = true; const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw); it.x = +(me.pos.x + fx * 2).toFixed(2); it.z = +(me.pos.z + fz * 2).toFixed(2); it.y = Math.max(0, +groundAt({ x: it.x, y: me.pos.y + 1, z: it.z }, 0.3).toFixed(2)); saveTown(true); placeBuildAll(); } },
+    { label: `📦 しまう（${Math.floor(F.price / 2)}🪙もどる）`, fn: () => { controls = true; townSave.placed = placedData().filter((q) => q !== it); saveTown(); gotCoins(Math.floor(F.price / 2)); placeBuildAll(); } },
+    { label: "やめる", fn: () => { controls = true; } },
+  ]);
+}
+ADV_UPD2.place = (dt) => {
+  if (!pl.spot) return;
+  let best = null, bd = 1.8;
+  for (const p of pl.list) {
+    const d = Math.hypot(p.g.position.x - me.pos.x, p.g.position.z - me.pos.z) - 0.6;
+    if (d < bd && Math.abs(p.g.position.y - me.pos.y) < 2.5) { bd = d; best = p; }
+    if (p.it.k === "tramp" && Math.hypot(p.g.position.x - me.pos.x, p.g.position.z - me.pos.z) < 1 && me.pos.y < p.g.position.y + 0.9 && me.pos.y > p.g.position.y + 0.3 && me.vel.y <= 0) { me.vel.y = 13; me.onGround = false; play("jump"); }
+    if (p.g.userData.statue && !p.g.userData.posed) p.g.userData.posed = true;
+  }
+  pl.near = best;
+  if (best && !(typeof rm !== "undefined" && rm.near) && !(typeof yu !== "undefined" && yu.near)) { pl.spot.x = me.pos.x; pl.spot.z = me.pos.z; pl.spot.y = me.pos.y; pl.spot.r = 0.5; } else pl.spot.r = 0;
+};
+function placeInit() {
+  pl.spot = addSpot(0, 0, () => pl.near ? `[E] ${placeKinds()[pl.near.it.k].name}（回す・動かす・しまう）` : "", () => { if (pl.near) openPlaceEdit(pl.near); }, 0);
+  if (pl.spot.ring) pl.spot.ring.visible = false;
+  pl.list = []; placeBuildAll();
+}
+
+// =====================================================================
+//  43-2. たまに町が停電して、赤田がやって来る
+// =====================================================================
+const akt = { on: false, timer: rand(900, 1500), t: 0, mode: "patrol", pos: new V3(), ry: 0, g: null, lab: null, goal: null, last: null, lost: 0, cd: 0, caught: 0 };
+function aktSpot(minD) {
+  for (let i = 0; i < 40; i++) { const x = rand(-72, 72), z = rand(-72, 72); if (Math.hypot(x - me.pos.x, z - me.pos.z) < minD || pointBlocked(x, 1.2, z, 0.6) || isSafe(new V3(x, 0.5, z))) continue; return new V3(x, 0, z); }
+  return new V3(0, 0, 40);
+}
+function aktStart() {
+  if (akt.on || adv.area || mode !== "town") return;
+  akt.on = true; akt.t = 150; akt.mode = "patrol"; akt.caught = 0; akt.cd = 0;
+  if (!akt.g || !akt.g.parent) { akt.g = manMakeAkata(); world.add(akt.g); akt.lab = makeLabel("赤田", "#ff3a3a", 0.9); world.add(akt.lab); }
+  akt.g.visible = akt.lab.visible = true;
+  akt.pos.copy(aktSpot(35)); akt.goal = null;
+  if (me.veh) setVehicle(null);
+  play("roar"); shake = 0.3;
+  const fl = $("advFade"); fl.style.background = "#000"; advFade(true, 150); setTimeout(() => advFade(false, 900), 300);
+  atoast("⚡ 停電……！ 町がまっくらになった……<br><b style=\"color:#ff4a4a\">なにかが、来る……</b><br><span class=\"small\">赤田に見つからないように！ 建物の中は安全・乗り物には乗れない</span>", 5000);
+  document.body.classList.add("aktDark");
+}
+function aktEnd(silent) {
+  akt.on = false; akt.timer = rand(900, 1500);
+  if (akt.g) { akt.g.visible = false; akt.lab.visible = false; }
+  document.body.classList.remove("aktDark");
+  if (!silent) { play("clear"); atoast(akt.caught ? "💡 電気がもどった……！ 赤田は、どこかへ消えた……" : "💡 電気がもどった！ 一度もつかまらなかった！ +100コイン", 3500); if (!akt.caught) agotCoins(100, ""); }
+}
+function aktCaught() {
+  akt.caught++; akt.cd = 6; akt.mode = "patrol"; akt.last = null;
+  const fl = $("advFade"); fl.style.background = "#8a0010"; advFade(true, 120); setTimeout(() => { advFade(false, 700); setTimeout(() => (fl.style.background = "#000"), 750); }, 250);
+  play("roar"); shake = 0.6;
+  getHit({ dx: Math.sin(akt.ry), dz: Math.cos(akt.ry), dmg: 25, pow: 2, why: "赤田につかまった！" });
+  akt.pos.copy(aktSpot(30));
+}
+ADV_UPD2.akataTown = (dt, a) => {
+  if (mode !== "town") return;
+  if (!akt.on) { if (!a && !adv.cut && !(typeof ev !== "undefined" && ev.kind) && !(typeof carRace !== "undefined" && carRace.on)) { akt.timer -= dt; if (akt.timer <= 0) aktStart(); } return; }
+  akt.t -= dt; if (akt.t <= 0) { aktEnd(); return; }
+  if (!a) {
+    // くらやみ：街灯・ビルの電気が消える
+    for (const m of winMats.values()) if (m.emissive) m.emissive.setScalar(0);
+    try { LAMP_GLOW.opacity = 0; LAMP_POOL.opacity = 0; LAMP_BULB.color.setHex(0x222222); } catch (e) {}
+    scene.background.setHex(0x0a0a16); if (scene.fog) { scene.fog.color.copy(scene.background); scene.fog.near = 12; scene.fog.far = 75; adv.fogSet = true; }
+    hemi.intensity = 0.28; sun.intensity = 0.06;
+    if (town.sky) { town.sky.mat.uniforms.top.value.copy(scene.background); town.sky.mat.uniforms.bottom.value.copy(scene.background); }
+  }
+  // 赤田のうごき
+  const A = akt; A.cd = Math.max(0, A.cd - dt);
+  const d = Math.hypot(me.pos.x - A.pos.x, me.pos.z - A.pos.z);
+  const safe = isSafe(me.pos) || !!a || me.ko > 0;
+  const sees = !safe && d < 16 && lineClear(A.pos.clone().add(new V3(0, 1.5, 0)), me.pos.clone().add(new V3(0, 0.6, 0)));
+  if (sees && A.cd <= 0) { if (A.mode !== "chase") { play("roar"); popText(A.pos.x, 2.6, A.pos.z, "！！", "#ff3a3a"); } A.mode = "chase"; A.last = me.pos.clone(); A.lost = 0; }
+  else if (A.mode === "chase") { A.lost += dt; if (A.lost > 4 || safe) { A.mode = "patrol"; A.goal = null; } }
+  let goal = A.mode === "chase" ? A.last : A.goal;
+  if (!goal || (A.mode === "patrol" && Math.hypot(goal.x - A.pos.x, goal.z - A.pos.z) < 1)) { A.goal = aktSpot(0); goal = A.goal; }
+  const dx = goal.x - A.pos.x, dz = goal.z - A.pos.z, L = Math.hypot(dx, dz) || 1, sp = A.mode === "chase" ? 4.0 : 1.8;
+  const nx = A.pos.x + dx / L * sp * dt, nz = A.pos.z + dz / L * sp * dt;
+  if (!pointBlocked(nx, 0.8, nz, 0.3) && !isSafe(new V3(nx, 0.5, nz))) { A.pos.x = nx; A.pos.z = nz; } else { A.goal = aktSpot(0); if (A.mode === "chase") A.mode = "patrol"; }
+  A.ry = lerpAngle(A.ry, Math.atan2(dx, dz), Math.min(1, dt * 6));
+  A.g.position.set(A.pos.x, groundAt({ x: A.pos.x, y: 5, z: A.pos.z }, 0.3) > -50 ? Math.max(0, groundAt({ x: A.pos.x, y: 5, z: A.pos.z }, 0.3)) : 0, A.pos.z);
+  A.g.position.y += Math.abs(Math.sin(gameTime * 7)) * 0.05; A.g.rotation.y = A.ry;
+  A.g.userData.arm.rotation.x = A.mode === "chase" ? -2.3 + Math.sin(gameTime * 9) * 0.3 : -0.4;
+  A.lab.position.set(A.pos.x, A.g.position.y + 2.4, A.pos.z); A.g.visible = A.lab.visible = !a;
+  if (A.mode === "chase" && d < 1.1 && A.cd <= 0 && !safe) aktCaught();
+  adv.status = (adv.status ? adv.status + " " : "") + (a ? "" : A.mode === "chase" ? "🔪 赤田に見つかった！ 建物の中へにげて！" : `🌑 停電中…… 赤田がうろついている（あと ${Math.ceil(akt.t)}秒）`);
+};
+
+// =====================================================================
+//  43-3. 町を広く（ニュータウン）・ストリートピアノ・楽器屋さん（ほんとにひく／かってにひく）
+// =====================================================================
+const NT = { x0: 80, x1: 140, z0: -64, z1: 64, cx: 110 };
+const STAGE = { x: 126, z: 34 };
+const _onLand43c = onLand;
+onLand = function (x, z) { if (x > NT.x0 - 1 && x < NT.x1 && z > NT.z0 && z < NT.z1) return true; return _onLand43c(x, z); };
+function advBuildNewTown() {
+  const { x0, x1, z0, z1, cx } = NT, W = x1 - x0, D = z1 - z0;
+  addBox((x0 + x1) / 2, -1, 0, W, 1.02, D, 0x8ad070);
+  addBox(cx, -0.47, 0, 8, 0.5, D - 4, 0x777777, { collide: false });
+  addBox(87, -0.47, 0, 34, 0.5, 8, 0x777777, { collide: false });
+  for (let z = z0 + 4; z < z1 - 4; z += 6) addBox(cx, -0.2, z, 0.3, 0.02, 2.4, 0xffffff, { collide: false });
+  for (let z = z0 + 6; z < z1 - 6; z += 12) { lamp(cx - 5, z); lamp(cx + 5, z + 6); }
+  const ent = makeLabel("🏙️ ふにゃふにゃニュータウン", "#fff", 2.2, { bg: "#4a7ad8" }); ent.position.set(86, 6, 0); world.add(ent);
+  town.mapRects.push({ x: (x0 + x1) / 2, z: 0, w: W, d: D, color: 0x8ad070, label: "ニュータウン", flat: true });
+  // お店
+  const shop = (x, z, fx, name, color, short, fn, label) => { const b = building(x, z, fx, 0, name, color, { short, size: [9, 8], clerkName: "店員さん" }); addSpot(b.sx, b.sz, () => `[E] ${label}`, fn, 1.6); return b; };
+  shop(98, -44, 1, "🎸 楽器屋さん ドレミ", 0xd85aa0, "楽器屋", openInstShop, "🎸 楽器を買う・ひく");
+  shop(98, -24, 1, "👜 かばん屋さん", 0xc08a4a, "かばん屋", openBagShop, "👜 バッグを買う（ご飯のストックがふえる）");
+  shop(98, 22, 1, "🧰 ホームセンター", 0xe0a03a, "ホームセンター", openPlaceShop, "🧰 置き物を買って置く");
+  // マンション（夜は窓が光る）
+  for (const [x, z, h, c] of [[124, -50, 22, 0xd8c8b0], [124, -6, 16, 0xb8c8d8], [98, 46, 18, 0xd0b8c8], [124, 54, 12, 0xc8d8b8]]) tower(x, z, 10, 10, h, c);
+  // 公園
+  for (let i = 0; i < 10; i++) tree(rand(116, 136), rand(-34, -16), rand(0.8, 1.1));
+  const pond = new THREE.Mesh(new THREE.CircleGeometry(4, 24), new THREE.MeshBasicMaterial({ color: 0x6ac8f0 })); pond.rotation.x = -Math.PI / 2; pond.position.set(126, 0.05, -25); world.add(pond); town.waters.push({ x: 126, z: -25, r: 3.6 });
+  const pk = makeLabel("🌳 ニュータウン公園", "#fff", 1.4, { bg: "#4a9a4a" }); pk.position.set(126, 4, -16); world.add(pk);
+  // ライブステージ
+  addBox(STAGE.x, 0, STAGE.z, 10, 0.8, 7, 0x3a2a4a);
+  for (const s of [-1, 1]) { addBox(STAGE.x + s * 4.4, 0.8, STAGE.z - 2.6, 1.2, 2.2, 1, 0x1a1a1a); const sp = new THREE.Mesh(new THREE.CircleGeometry(0.35, 16), new THREE.MeshBasicMaterial({ color: 0x5a5a5a })); sp.position.set(STAGE.x + s * 4.4, 2.2, STAGE.z - 2.09); world.add(sp); }
+  addBox(STAGE.x, 4.8, STAGE.z - 3.4, 10, 0.4, 0.4, 0x888888, { collide: false });
+  for (let k = 0; k < 5; k++) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), new THREE.MeshBasicMaterial({ color: [0xff5c7a, 0xffd84a, 0x6ad86a, 0x4ab0ff, 0xb06aff][k] })); l.position.set(STAGE.x - 4 + k * 2, 4.5, STAGE.z - 3.4); world.add(l); }
+  const sl = makeLabel("🎤 ライブステージ（おひねり2倍！）", "#fff", 1.4, { bg: "#b04ac0" }); sl.position.set(STAGE.x, 6.2, STAGE.z - 3.4); world.add(sl);
+  addSpot(STAGE.x, STAGE.z, () => "[E] 🎤 ステージで演奏する", () => instChooser(true), 3, 0.8);
+  // 広場のストリートピアノ
+  const P = PIANO_POS;
+  addBox(P.x, 0, P.z, 2.2, 1.0, 0.9, 0x1a1a1a); addBox(P.x, 1.0, P.z - 0.3, 2.2, 0.9, 0.3, 0x1a1a1a);
+  const keysM = new THREE.Mesh(new THREE.BoxGeometry(2, 0.05, 0.3), advMat(0xffffff)); keysM.position.set(P.x, 1.03, P.z + 0.25); world.add(keysM);
+  const pl2 = makeLabel("🎹 ストリートピアノ（だれでもひける）", "#fff", 1.1, { bg: "#3a3a5a" }); pl2.position.set(P.x, 2.9, P.z); world.add(pl2);
+  addSpot(P.x, P.z + 1.4, () => "[E] 🎹 ストリートピアノをひく", () => instOpen("piano"), 1.6);
+}
+const PIANO_POS = { x: 5, z: 6.5 };
+// ---- 楽器 ----
+const INST = {
+  piano:    { name: "🎹 ストリートピアノ", price: 0 },
+  keyboard: { name: "🎹 キーボード", price: 250 },
+  guitar:   { name: "🎸 ギター", price: 200 },
+  drums:    { name: "🥁 ドラム", price: 300 },
+  mic:      { name: "🎤 マイク", price: 150 },
+};
+const inst = { on: false, kind: null, auto: false, step: 0, nextT: 0, notes: 0, vowel: 0, stage: false };
+function instOwned() { return (townSave.inst = townSave.inst || {}); }
+function openInstShop() {
+  const O = instOwned();
+  const rows = Object.entries(INST).filter(([k]) => k !== "piano").map(([k, I]) => ({ name: I.name, desc: `「ほんとにひく」モードと「かってにひく」モードがあるよ${O[k] ? "　/　持っている" : ""}`, btn: O[k] ? "🎵 ひく" : `${I.price}🪙で買う`, fn: () => { if (O[k]) { closeShop(); instOpen(k); return false; } if (!pay(I.price)) return; O[k] = true; saveTown(); play("clear"); toast(`${I.name}を買った！ ${touchMode ? "🎸ボタン" : "I キー"}でいつでもひけるよ`, 2600); } }));
+  openPanel("🎸 楽器屋さん ドレミ", `コイン <b style="color:#ffd84a">${wallet}</b>　／　広場やライブステージでひくと、おひねりがもらえるかも！`, rows, openInstShop);
+}
+function instChooser(stage) {
+  const O = instOwned(), near = Math.hypot(me.pos.x - PIANO_POS.x, me.pos.z - PIANO_POS.z) < 4;
+  const list = Object.keys(INST).filter((k) => (k === "piano" ? near : O[k]));
+  if (!list.length) { toast("楽器を持っていない……（ニュータウンの楽器屋さんで買えるよ）", 2200); return; }
+  showMsg("🎵 どの楽器をひく？", stage ? "ステージで演奏するとおひねりが2倍！" : "", list.map((k) => ({ label: INST[k].name, fn: () => { controls = true; instOpen(k, stage); } })).concat([{ label: "やめる", fn: () => { controls = true; } }]));
+}
+function instOpen(kind, stage) {
+  if (me.veh) setVehicle(null);
+  Object.assign(inst, { on: true, kind, auto: false, step: 0, nextT: 0, notes: 0, stage: !!stage });
+  $("instP").hidden = false; controls = false; if (document.exitPointerLock) document.exitPointerLock();
+  instRender();
+}
+function instClose() { inst.on = false; inst.auto = false; $("instP").hidden = true; controls = true; lockPointer(); }
+const NOTE_NAMES = ["ド", "レ", "ミ", "ファ", "ソ", "ラ", "シ", "ド", "レ", "ミ", "ファ", "ソ"];
+const WHITE = [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79], BLACK = [[61, 0], [63, 1], [66, 3], [68, 4], [70, 5], [73, 7], [75, 8], [78, 10]];
+const PC_WHITE = ["KeyA", "KeyS", "KeyD", "KeyF", "KeyG", "KeyH", "KeyJ", "KeyK", "KeyL", "Semicolon", "Quote", "Backslash"], PC_BLACK = ["KeyW", "KeyE", "KeyT", "KeyY", "KeyU", "KeyO", "KeyP", "BracketRight"];
+const CHORDS = { C: [48, 55, 60, 64, 67], G: [43, 50, 55, 59, 62, 67], Am: [45, 52, 57, 60, 64], F: [41, 48, 53, 57, 60], Dm: [50, 57, 62, 65], Em: [40, 47, 52, 55, 59, 64] };
+const DRUMS = [["kick", "ドン", "KeyJ"], ["snare", "タン", "KeyF"], ["hat", "チッ", "KeyK"], ["tom", "トン", "KeyD"], ["crash", "シャーン", "KeyL"], ["clap", "パン", "KeyS"]];
+const VOWELS = [["あ", [800, 1200]], ["い", [300, 2300]], ["う", [350, 1300]], ["え", [500, 1900]], ["お", [500, 900]]];
+function instRender() {
+  const k = inst.kind, el = $("instKeys");
+  $("instTitle").textContent = INST[k].name + (inst.stage ? "（ステージ）" : "");
+  $("instReal").classList.toggle("on", !inst.auto); $("instAuto").classList.toggle("on", inst.auto);
+  let h = "";
+  if (k === "piano" || k === "keyboard") {
+    h = `<div class="pianoK">${WHITE.map((m, i) => `<button class="wk" data-n="${m}">${NOTE_NAMES[i]}<small>${touchMode ? "" : PC_WHITE[i].replace("Key", "").replace("Semicolon", ";").replace("Quote", "'").replace("Backslash", "\\")}</small></button>`).join("")}${BLACK.map(([m, i]) => `<button class="bk" data-n="${m}" style="left:calc(${(i + 1) * (100 / 12)}% - 3.2%)">${touchMode ? "" : PC_BLACK[BLACK.findIndex((b) => b[0] === m)].replace("Key", "").replace("BracketRight", "]")}</button>`).join("")}</div>`;
+  } else if (k === "guitar") h = `<div class="padK">${Object.keys(CHORDS).map((c, i) => `<button data-c="${c}">${c}<small>${touchMode ? "" : i + 1}</small></button>`).join("")}</div><div class="small">コードをおすとジャラーン！</div>`;
+  else if (k === "drums") h = `<div class="padK drum">${DRUMS.map(([d, n, key]) => `<button data-d="${d}">${n}<small>${touchMode ? "" : key.replace("Key", "")}</small></button>`).join("")}</div>`;
+  else if (k === "mic") h = `<div class="padK">${VOWELS.map(([v], i) => `<button data-v="${i}" class="${inst.vowel === i ? "on" : ""}">${v}<small>${touchMode ? "" : i + 1}</small></button>`).join("")}</div><div class="pianoK small2">${WHITE.slice(0, 8).map((m, i) => `<button class="wk" data-n="${m}">${NOTE_NAMES[i]}<small>${touchMode ? "" : PC_WHITE[i].replace("Key", "")}</small></button>`).join("")}</div>`;
+  el.innerHTML = inst.auto ? `<div class="instAutoMsg">🤖 かってにひいているよ〜♪<br><span class="small">「ほんとにひく」をおすと、自分でひけるよ</span></div>` : h;
+  el.querySelectorAll("[data-n]").forEach((b) => b.onpointerdown = (e) => { e.preventDefault(); instNote(+b.dataset.n); b.classList.add("hit"); setTimeout(() => b.classList.remove("hit"), 120); });
+  el.querySelectorAll("[data-c]").forEach((b) => b.onpointerdown = (e) => { e.preventDefault(); instChord(b.dataset.c); });
+  el.querySelectorAll("[data-d]").forEach((b) => b.onpointerdown = (e) => { e.preventDefault(); instDrum(b.dataset.d); });
+  el.querySelectorAll("[data-v]").forEach((b) => b.onpointerdown = (e) => { e.preventDefault(); inst.vowel = +b.dataset.v; instRender(); instVoice(67, inst.vowel); });
+}
+function instT() { initAudio(); return actx ? actx.currentTime + 0.01 : 0; }
+function instNote(m, auto) {
+  if (!actx) initAudio(); if (!actx) return;
+  const t = instT(), f = mtof(m);
+  if (inst.kind === "piano") { tone(t, f, 1.4, "triangle", 0.2, sfxBus); tone(t, f * 2, 0.7, "sine", 0.06, sfxBus); tone(t, f * 3, 0.25, "sine", 0.02, sfxBus); }
+  else if (inst.kind === "keyboard") { tone(t, f, 0.6, "square", 0.06, sfxBus); tone(t, f * 1.005, 0.6, "sawtooth", 0.04, sfxBus); }
+  else if (inst.kind === "mic") instVoice(m, inst.vowel);
+  instCount(m);
+}
+function instChord(c) { const t = instT(); if (!actx) return; CHORDS[c].forEach((m, i) => { tone(t + i * 0.022, mtof(m), 1.3, "triangle", 0.09, sfxBus); tone(t + i * 0.022, mtof(m) * 2.01, 0.5, "sawtooth", 0.018, sfxBus); }); instCount(60); }
+function instDrum(d) {
+  const t = instT(); if (!actx) return;
+  if (d === "kick") tone(t, 140, 0.25, "sine", 0.7, sfxBus, 40);
+  if (d === "snare") { noise(t, 0.18, 0.35, sfxBus, "highpass", 1300); tone(t, 200, 0.08, "triangle", 0.15, sfxBus); }
+  if (d === "hat") noise(t, 0.05, 0.15, sfxBus, "highpass", 7500);
+  if (d === "tom") tone(t, 220, 0.3, "sine", 0.4, sfxBus, 110);
+  if (d === "crash") noise(t, 1.2, 0.2, sfxBus, "highpass", 4000);
+  if (d === "clap") { for (let k = 0; k < 3; k++) noise(t + k * 0.012, 0.06, 0.2, sfxBus, "bandpass", 1500); }
+  instCount(60);
+}
+// 声（あいうえお）：のこぎり波を2つのフィルターで声っぽくする
+function instVoice(m, vi) {
+  if (!actx) return;
+  const t = instT(), o = actx.createOscillator(), g = actx.createGain(), f1 = actx.createBiquadFilter(), f2 = actx.createBiquadFilter(), mix = actx.createGain();
+  o.type = "sawtooth"; o.frequency.setValueAtTime(mtof(m), t);
+  const vib = actx.createOscillator(), vg = actx.createGain(); vib.frequency.value = 5.5; vg.gain.value = mtof(m) * 0.012; vib.connect(vg); vg.connect(o.frequency);
+  const [F1, F2] = VOWELS[vi][1];
+  f1.type = f2.type = "bandpass"; f1.frequency.value = F1; f2.frequency.value = F2; f1.Q.value = 8; f2.Q.value = 10;
+  o.connect(f1); o.connect(f2); f1.connect(mix); f2.connect(mix); mix.connect(g); g.connect(sfxBus);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.9, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+  o.start(t); vib.start(t); o.stop(t + 0.75); vib.stop(t + 0.75);
+}
+// おひねり（広場・ステージでひくと）
+function instCount(m) {
+  inst.notes++;
+  if (me.model && me.model.hands) popText(me.pos.x + rand(-0.5, 0.5), me.pos.y + 2, me.pos.z, pick(["♪", "♫", "🎵"]), "#ffe8ff");
+  const plaza = Math.hypot(me.pos.x, me.pos.z) < 16, stage = Math.hypot(me.pos.x - STAGE.x, me.pos.z - STAGE.z) < 7;
+  if ((plaza || stage) && inst.notes % (stage ? 6 : 10) === 0) {
+    const d = todayKey41(); if (townSave.tipDay !== d) { townSave.tipDay = d; townSave.tipToday = 0; }
+    if (townSave.tipToday < 150) { const v = stage ? 2 : 1; townSave.tipToday += v; wallet += v; saveWallet(); popText(me.pos.x, me.pos.y + 2.6, me.pos.z, `👏 おひねり +${v}`, "#ffd84a"); play("coin"); if (townSave.tipToday % 20 === 0) saveTown(true); }
+  }
+}
+// かってにひくモード
+const TWINKLE = [60, 60, 67, 67, 69, 69, 67, -1, 65, 65, 64, 64, 62, 62, 60, -1, 67, 67, 65, 65, 64, 64, 62, -1, 67, 67, 65, 65, 64, 64, 62, -1, 60, 60, 67, 67, 69, 69, 67, -1, 65, 65, 64, 64, 62, 62, 60, -1];
+const PROG = ["C", "G", "Am", "F", "C", "G", "F", "C"];
+ADV_UPD2.inst = (dt) => {
+  if (!inst.on) return;
+  if (inst.auto) {
+    inst.nextT -= dt;
+    if (inst.nextT <= 0) {
+      const k = inst.kind, s = inst.step++;
+      if (k === "piano" || k === "keyboard" || k === "mic") { const m = TWINKLE[s % TWINKLE.length]; inst.nextT = 0.42; if (m > 0) instNote(m + (k === "mic" ? 0 : 12)); if (k !== "mic" && s % 4 === 0) { const c = CHORDS[PROG[Math.floor(s / 8) % PROG.length]]; tone(instT(), mtof(c[0]), 1.2, "triangle", 0.08, sfxBus); } if (k === "mic") inst.vowel = [0, 0, 4, 4, 0, 0, 4, 0, 1, 1, 3, 3, 2, 2, 0, 0][s % 16]; }
+      else if (k === "guitar") { inst.nextT = 0.26; const c = PROG[Math.floor(s / 8) % PROG.length]; if ([0, 3, 6].includes(s % 8)) instChord(c); }
+      else if (k === "drums") { inst.nextT = 0.15; const p = s % 16; if (p % 8 === 0 || p === 10) instDrum("kick"); if (p % 8 === 4) instDrum("snare"); if (p % 2 === 0) instDrum("hat"); if (p === 0 && s % 64 === 0) instDrum("crash"); }
+    }
+  }
+  if (me.model && me.model.hands) instHeld();
+};
+function instHeld() {
+  const H = me.model.hands.rHand; if (!H) return;
+  if (!H.userData.inst) {
+    const g = new THREE.Group(); H.add(g); H.userData.inst = g;
+    const gt = new THREE.Group(); const body = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), advMat(0xd88a3a)); body.scale.set(1, 1.3, 0.35); gt.add(body); const neck = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.45, 0.04), advMat(0x6a3a1a)); neck.position.y = 0.38; gt.add(neck); gt.rotation.z = 1.1; gt.position.set(-0.1, 0, 0.12); g.add(gt); g.userData.guitar = gt;
+    const mic = new THREE.Group(); const hd = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), advMat(0x9a9aa8)); hd.position.y = 0.16; mic.add(hd); const st = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.02, 0.18, 8), advMat(0x2a2a2a)); st.position.y = 0.05; mic.add(st); g.add(mic); g.userData.mic = mic;
+  }
+  const g = H.userData.inst; g.userData.guitar.visible = inst.on && inst.kind === "guitar"; g.userData.mic.visible = inst.on && inst.kind === "mic";
+}
+$("instClose").onclick = instClose;
+$("instReal").onclick = () => { inst.auto = false; instRender(); };
+$("instAuto").onclick = () => { inst.auto = true; inst.step = 0; inst.nextT = 0; instRender(); };
+addEventListener("keydown", (e) => {
+  if (mode === "town" && !inst.on && e.code === "KeyI" && controls && !e.repeat && !adv.cut) { instChooser(false); return; }
+  if (!inst.on || e.repeat) return;
+  if (e.code === "Escape") { instClose(); return; }
+  if (inst.auto) return;
+  const k = inst.kind;
+  if (k === "piano" || k === "keyboard" || k === "mic") {
+    if (k === "mic" && /^Digit[1-5]$/.test(e.code)) { inst.vowel = +e.code.slice(5) - 1; instRender(); return; }
+    let i = PC_WHITE.indexOf(e.code); if (i >= 0 && (k !== "mic" || i < 8)) { instNote(WHITE[i]); return; }
+    i = PC_BLACK.indexOf(e.code); if (i >= 0 && k !== "mic") instNote(BLACK[i][0]);
+  }
+  if (k === "guitar" && /^Digit[1-6]$/.test(e.code)) instChord(Object.keys(CHORDS)[+e.code.slice(5) - 1]);
+  if (k === "drums") { const d = DRUMS.find((x) => x[2] === e.code); if (d) instDrum(d[0]); }
+});
+
+// =====================================================================
+//  43-4. モンスター島の形を毎回ランダムに（ブロックの島）・モンスターの見た目・ゆるっと島の丘
+// =====================================================================
+const MIT = { C: 5, N: 0, x0: 0, z0: 0, mask: null, building: false };
+function miLand(x, z) { const M = MIT.mask; if (!M) return true; const i = Math.floor((x - MIT.x0) / MIT.C), j = Math.floor((z - MIT.z0) / MIT.C); return i >= 0 && j >= 0 && i < MIT.N && j < MIT.N && M[j][i] > 0; }
+function miBuildTerrain(X, Z, H) {
+  const C = MIT.C, N = Math.round(H * 2 / C); MIT.N = N; MIT.x0 = X - H; MIT.z0 = Z - H;
+  const blobs = [{ x: X, z: Z, r: H * 0.72 }];
+  for (let i = 0; i < 9; i++) { const a = rand(0, Math.PI * 2), d = rand(H * 0.25, H * 0.6); blobs.push({ x: X + Math.cos(a) * d, z: Z + Math.sin(a) * d, r: rand(H * 0.3, H * 0.55) }); }
+  const keep = [[X, Z + H - 4, 10], [X - 12, Z + H - 12, 7], [MB_STAGE.x, MB_STAGE.z, 12], [X - 28, Z - 28, 17], [X + 28, Z - 28, 20], [X - 24, Z + 14, 14], [X + 16, Z + 32, 12]];
+  const M = []; for (let j = 0; j < N; j++) { M.push([]); for (let i = 0; i < N; i++) {
+    const cx = MIT.x0 + (i + 0.5) * C, cz = MIT.z0 + (j + 0.5) * C;
+    let land = blobs.some((b) => Math.hypot(cx - b.x, cz - b.z) < b.r + rand(-2, 2)) || keep.some(([kx, kz, r]) => Math.hypot(cx - kx, cz - kz) < r);
+    if (i === 0 || j === 0 || i === N - 1 || j === N - 1) land = land && keep.some(([kx, kz, r]) => Math.hypot(cx - kx, cz - kz) < r);
+    M[j].push(land ? 1 : 0);
+  } }
+  // ポツンとはなれた水・陸をならす
+  for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const n = M[j - 1][i] + M[j + 1][i] + M[j][i - 1] + M[j][i + 1]; if (!M[j][i] && n >= 3) M[j][i] = 1; if (M[j][i] && n === 0) M[j][i] = 0; }
+  MIT.mask = M;
+  const biomeCol = (cx, cz) => cx < X ? (cz > Z ? 0xf0d890 : 0x9a8a78) : (cz > Z ? 0x5aa850 : 0xf4f8ff);
+  const shade = (c, j) => new THREE.Color(c).multiplyScalar(j % 2 ? 0.94 : 1).getHex();
+  for (let j = 0; j < N; j++) {
+    let i = 0;
+    while (i < N) {
+      if (!M[j][i]) { i++; continue; }
+      const cz = MIT.z0 + (j + 0.5) * C, c0 = biomeCol(MIT.x0 + (i + 0.5) * C, cz);
+      let k = i; while (k + 1 < N && M[j][k + 1] && biomeCol(MIT.x0 + (k + 1.5) * C, cz) === c0) k++;
+      const x0 = MIT.x0 + i * C, x1 = MIT.x0 + (k + 1) * C;
+      _addBox43(( x0 + x1) / 2, -0.98, cz, x1 - x0, 1, C, shade(c0, j));
+      // 砂浜のふち（ブロックの段）
+      i = k + 1;
+    }
+  }
+  // ブロックの丘（1〜2段。ジャンプでのぼれる）
+  let n = 0;
+  for (let t = 0; t < 120 && n < 22; t++) {
+    const i = Math.floor(rand(1, N - 1)), j = Math.floor(rand(1, N - 1)); if (!M[j][i]) continue;
+    const cx = MIT.x0 + (i + 0.5) * C, cz = MIT.z0 + (j + 0.5) * C;
+    if (keep.some(([kx, kz, r]) => Math.hypot(cx - kx, cz - kz) < r + 3)) continue;
+    const c = new THREE.Color(biomeCol(cx, cz)).multiplyScalar(0.82).getHex();
+    const w = rand(2.5, 4.5), d = rand(2.5, 4.5);
+    _addBox43(cx, 0, cz, w, 1, d, c);
+    if (Math.random() < 0.45) _addBox43(cx + rand(-0.5, 0.5), 1, cz + rand(-0.5, 0.5), w * 0.55, 1, d * 0.55, new THREE.Color(c).multiplyScalar(0.9).getHex());
+    n++;
+  }
+}
+// 島の形にあわせて、地面のある所だけ物を置く
+const _addBox43 = addBox;
+addBox = function (x, y, z, w, h, d, color, opt) {
+  if (MIT.building && Math.abs(x - MI.x) < MI.h && Math.abs(z - MI.z) < MI.h && !miLand(x, z)) return new THREE.Object3D();
+  return _addBox43(x, y, z, w, h, d, color, opt);
+};
+const _tree43 = tree;
+tree = function (x, z, s) { if (MIT.building && !miLand(x, z)) return; return _tree43(x, z, s); };
+const _buildMI43 = buildMonIsland;
+buildMonIsland = function () { MIT.building = true; try { _buildMI43(); } finally { MIT.building = false; } };
+const _onLand43d = onLand;
+onLand = function (x, z) { if (MIT.mask && Math.abs(x - MI.x) < MI.h + 1 && Math.abs(z - MI.z) < MI.h + 1) return miLand(x, z); return _onLand43d(x, z); };
+
+// ---- モンスターの見た目をくわしく ----
+function mcExtraLook(S, body, M, col, top, fz, SH, mut) {
+  if (S.special === "slime") { const sh = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 })); sh.position.set(-0.18, top * 0.8, fz * 0.6); sh.scale.set(1, 0.6, 0.4); body.add(sh); return; }
+  const r = mulberry(S.id * 131 + 7);
+  const C = new THREE.Color(col), dark = C.clone().multiplyScalar(0.7).getHex(), light = C.clone().lerp(new THREE.Color(0xffffff), 0.55).getHex();
+  const T = (c, o) => new THREE.MeshToonMaterial({ color: c, ...(o || {}) });
+  const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); body.add(o); return o; };
+  if (S.motion !== "float") for (const sx of [-1, 1]) { const f = add(new THREE.SphereGeometry(0.11, 10, 8), T(dark), sx * 0.17 * SH[0], 0.06, fz * 0.35); f.scale.set(1, 0.6, 1.35); }
+  if (!S.wing) for (const sx of [-1, 1]) { const a = add(new THREE.SphereGeometry(0.08, 8, 6), M, sx * 0.43 * SH[0], 0.36 * SH[1], 0.1); a.scale.set(0.8, 1.3, 0.8); a.rotation.z = sx * 0.4; }
+  if (r() < 0.8) { const bl = add(new THREE.SphereGeometry(0.27, 12, 10), T(light), 0, 0.34 * SH[1], fz * 0.6); bl.scale.set(SH[0], 1.05 * SH[1], 0.45); }
+  const pat = Math.floor(r() * 4);
+  if (pat === 1) for (let k = 0; k < 5; k++) { const sp = add(new THREE.SphereGeometry(0.06 + r() * 0.04, 8, 6), T(dark), (r() - 0.5) * 0.6 * SH[0], (0.3 + r() * 0.45) * SH[1], -fz * 0.86); sp.scale.z = 0.35; }
+  if (pat === 2) for (let k = 0; k < 3; k++) { const st = add(new THREE.TorusGeometry(0.41 * SH[0] * (1 - k * 0.07), 0.028, 6, 24, Math.PI), T(dark), 0, (0.45 + k * 0.14) * SH[1], -0.02); st.rotation.set(-Math.PI / 2, 0, Math.PI / 2); }
+  if (pat === 3) { const st = add(new THREE.OctahedronGeometry(0.06), new THREE.MeshBasicMaterial({ color: 0xffffff }), 0.2 * SH[0], top * 0.86, fz * 0.75); st.scale.y = 1.4; }
+  // すんでいる場所の小物
+  const bio = S.biome, neckY = top * 0.42;
+  if (bio === "forest") { const stem = add(new THREE.CylinderGeometry(0.015, 0.02, 0.16, 5), T(0x3a7a2a), 0, top + 0.06, 0); for (const sx of [-1, 1]) { const lf = add(new THREE.SphereGeometry(0.08, 8, 6), T(0x5ac04a), sx * 0.07, top + 0.15, 0); lf.scale.set(1.4, 0.4, 0.7); lf.rotation.z = sx * 0.5; } if (r() < 0.4) add(new THREE.SphereGeometry(0.05, 8, 6), T(0xff8ac0), 0.15, top * 0.95, 0.12); }
+  if (bio === "desert") { if (r() < 0.55) { const bd = add(new THREE.TorusGeometry(0.36 * SH[0], 0.045, 6, 20), T(pick([0xff8a3a, 0xd84a4a, 0x4a8ad8])), 0, neckY, 0); bd.rotation.x = Math.PI / 2; } else { for (let k = 0; k < 5; k++) { const p = add(new THREE.SphereGeometry(0.035, 6, 4), T(0xffffff), 0, top + 0.02, 0); p.position.set(Math.cos(k * 1.26) * 0.06, top + 0.03, Math.sin(k * 1.26) * 0.06); } add(new THREE.SphereGeometry(0.035, 6, 4), T(0xffd84a), 0, top + 0.05, 0); } }
+  if (bio === "mountain") { for (let k = 0; k < 3; k++) { const cr = add(new THREE.OctahedronGeometry(0.07 + k * 0.02), T(pick([0x9a7aff, 0x7ad0ff, 0xb0b0c0]), { emissive: 0x1a1a2a }), (k - 1) * 0.14, top * 0.75, -fz * 0.85); cr.scale.y = 1.6; cr.rotation.x = -0.5; } }
+  if (bio === "snow") { const sc = add(new THREE.TorusGeometry(0.36 * SH[0], 0.06, 6, 20), T(pick([0xff4a6a, 0x4a8aff, 0x6ad86a])), 0, neckY, 0); sc.rotation.x = Math.PI / 2; const tail2 = add(new THREE.BoxGeometry(0.09, 0.22, 0.04), sc.material, 0.16, neckY - 0.12, fz * 0.8); tail2.rotation.z = 0.2; if (r() < 0.5) for (const sx of [-1, 1]) add(new THREE.SphereGeometry(0.08, 8, 6), T(0xffffff), sx * 0.36 * SH[0], top * 0.75, 0); }
+  // レアな子のかざり
+  if (S.tier >= 5) { const cape = add(new THREE.ConeGeometry(0.42 * SH[0], 0.6, 14, 1, true), T(S.tier >= 8 ? 0x8a1a3a : 0x3a4aa8, { side: THREE.DoubleSide }), 0, 0.42 * SH[1], -0.08); cape.scale.z = 0.6; }
+  if (S.tier >= 7) { const cr = add(new THREE.CylinderGeometry(0.11, 0.13, 0.08, 8), T(0xffd84a), 0, top + 0.08, 0); for (let k = 0; k < 5; k++) { const sp = add(new THREE.ConeGeometry(0.025, 0.07, 4), T(0xffd84a), Math.cos(k * 1.26) * 0.11, top + 0.15, Math.sin(k * 1.26) * 0.11); } }
+  if (S.tier >= 9) { const ring = add(new THREE.TorusGeometry(0.55, 0.015, 6, 40), new THREE.MeshBasicMaterial({ color: 0xffe8a0 }), 0, 0.45, 0); ring.rotation.x = Math.PI / 2; ring.userData.spinRing = true; }
+}
+
+// ---- ゆるっと島：ステージごとにランダムな丘 ----
+function yuHills(S) {
+  const H = YU.half, col = new THREE.Color(S.ground).multiplyScalar(0.88).getHex();
+  for (let k = 0; k < 4; k++) {
+    let x, z, t = 0; do { x = S.x + rand(-H + 7, H - 7); z = rand(-H + 7, H - 7); t++; } while (t < 20 && (Math.abs(z) < 7 || (S.id === "beach" && z > H - 28) || Math.hypot(x - (YU.stages[0].x - 26), z) < 9 || Math.hypot(x - (YU.stages[0].x + 16), z - 15) < 7 || Math.hypot(x - (YU.stages[1].x - 8), z + 15) < 7));
+    const w = rand(5, 9), d = rand(5, 9), steps = 1 + Math.floor(rand(0, 3));
+    (yu.hills = yu.hills || []).push({ x, z, w, d });
+    for (let s = 0; s < steps; s++) addBox(x, s, z, w * (1 - s * 0.3), 1, d * (1 - s * 0.3), new THREE.Color(col).multiplyScalar(1 - s * 0.05).getHex());
+  }
+}
+function yuInHill(x, z, m = 1.5) { for (const h of yu.hills || []) if (Math.abs(x - h.x) < h.w / 2 + m && Math.abs(z - h.z) < h.d / 2 + m) return true; return false; }
+
+// =====================================================================
+//  43-5. 歩けフニャランドの地図（草むらを歩く・敵や宝箱が見える）
+// =====================================================================
+const wmap = { ax: 0, az: 0, hd: 0, items: [], grass: [], seed: 0, iv: null, pulse: 0 };
+const WM_SCALE = 3.2; // 1m = 3.2px
+function wmapInit() {
+  if (wmap.grass.length) return;
+  for (let i = 0; i < 160; i++) wmap.grass.push({ x: rand(-300, 300), z: rand(-300, 300), r: rand(6, 16) });
+  for (let i = 0; i < 8; i++) wmapSpawn();
+}
+function wmapInGrass(x, z) { return wmap.grass.some((g) => Math.hypot(x - g.x, z - g.z) < g.r); }
+function wmapSpawn() {
+  const a = rand(0, Math.PI * 2), d = rand(25, 70), x = wmap.ax + Math.cos(a) * d, z = wmap.az + Math.sin(a) * d;
+  const grass = wmapInGrass(x, z), r = Math.random();
+  const type = grass ? (r < 0.55 ? "mon" : r < 0.7 ? "chest" : r < 0.85 ? "coin" : "food") : (r < 0.2 ? "mon" : r < 0.35 ? "chest" : r < 0.75 ? "coin" : r < 0.9 ? "food" : "egg");
+  wmap.items.push({ x, z, type, icon: { mon: "🐾", chest: "📦", coin: "🪙", food: "🍙", egg: "🥚" }[type] });
+}
+function wmapStep(n, demo) {
+  wmapInit();
+  for (let k = 0; k < n; k++) {
+    // 向きは少しずつかわる（いちばん近い物のほうへ、ゆるく）
+    const near = wmapNearest();
+    if (near && Math.random() < 0.5) { const want = Math.atan2(near.z - wmap.az, near.x - wmap.ax); let dd = want - wmap.hd; while (dd > Math.PI) dd -= Math.PI * 2; while (dd < -Math.PI) dd += Math.PI * 2; wmap.hd += dd * 0.08; }
+    wmap.hd += rand(-0.06, 0.06);
+    wmap.ax += Math.cos(wmap.hd) * 0.7; wmap.az += Math.sin(wmap.hd) * 0.7;
+    for (const it of wmap.items.slice()) {
+      if (Math.hypot(it.x - wmap.ax, it.z - wmap.az) < 3) { wmap.items = wmap.items.filter((q) => q !== it); wmapHit(it, demo); wmapSpawn(); }
+      else if (Math.hypot(it.x - wmap.ax, it.z - wmap.az) > 110) { wmap.items = wmap.items.filter((q) => q !== it); wmapSpawn(); }
+    }
+  }
+  const nr = wmapNearest(); walk.next = nr ? Math.max(1, Math.round(Math.hypot(nr.x - wmap.ax, nr.z - wmap.az) / 0.7)) : 50;
+}
+function wmapNearest() { let b = null, bd = 1e9; for (const it of wmap.items) { const d = Math.hypot(it.x - wmap.ax, it.z - wmap.az); if (d < bd) { bd = d; b = it; } } return b; }
+function wmapHit(it, demo) {
+  wmap.pulse = 1;
+  if (demo) { walkLog(`🧪 ${it.icon} に着いた！（ためしなので、ごほうびはなし）`); return; }
+  let res;
+  if (it.type === "mon") res = walkMonster();
+  else if (it.type === "chest") { const v = Math.floor(rand(40, 120)); res = { t: `📦 宝箱を見つけた！ +${v}`, v, big: true }; }
+  else if (it.type === "coin") { const v = Math.floor(rand(5, 25)); res = { t: `🪙 コインを拾った！ +${v}`, v }; }
+  else if (it.type === "food") { const k = pick(["onigiri", "burger", "cake", "banana", "ramen"]); if (foodBag().length < foodBagMax()) { foodBag().push(k); res = { t: "🍙 おいしいご飯を見つけた！（ストックに入れた）" }; } else res = { t: "🍙 ご飯があった……（ストックがいっぱい）" }; }
+  else { const D = walkData(); if (D.eggOn) res = { t: "🌸 きれいな花だった" }; else { D.eggOn = true; D.egg = 0; res = { t: "🥚 ふしぎなタマゴを見つけた！ 500歩 歩くと、なにかが生まれる……", big: true }; } }
+  if (res.v) { wallet += res.v; saveWallet(); }
+  saveTown(true); walkLog(res.t, res.big); play(res.big ? "rare" : res.v ? "coin" : "item");
+  if (navigator.vibrate) try { navigator.vibrate(res.big ? [80, 60, 80] : 60); } catch (e) {}
+}
+function wmapDraw() {
+  const cv = $("wkMap"); if (!cv || $("walkP").hidden) return;
+  const R = cv.getBoundingClientRect(); if (cv.width !== Math.round(R.width) || cv.height !== Math.round(R.height)) { cv.width = Math.max(10, Math.round(R.width)); cv.height = Math.max(10, Math.round(R.height)); }
+  wmapInit();
+  const c = cv.getContext("2d"), W = cv.width, H = cv.height, S = WM_SCALE, cx = W / 2, cy = H / 2 + 20;
+  const sx = (x) => cx + (x - wmap.ax) * S, sy = (z) => cy + (z - wmap.az) * S;
+  c.fillStyle = "#7cc85a"; c.fillRect(0, 0, W, H);
+  // 道（タイルもよう）
+  c.strokeStyle = "#ffffff18"; c.lineWidth = 1;
+  const step = 10 * S, ox = ((-wmap.ax * S) % step + step) % step, oz = ((-wmap.az * S) % step + step) % step;
+  for (let x = ox; x < W; x += step) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+  for (let y = oz; y < H; y += step) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+  // 草むら
+  for (const g of wmap.grass) { const x = sx(g.x), y = sy(g.z), r = g.r * S; if (x < -r || x > W + r || y < -r || y > H + r) continue; c.fillStyle = "#3f9a3a"; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); c.fillStyle = "#2f7a2a"; for (let k = 0; k < 8; k++) { const a = k * 0.8 + g.x, rr = r * 0.6; const px = x + Math.cos(a) * rr * ((k % 3) / 3 + 0.3), py = y + Math.sin(a) * rr * ((k % 2) / 2 + 0.3); c.beginPath(); c.moveTo(px - 3, py + 4); c.lineTo(px, py - 5); c.lineTo(px + 3, py + 4); c.fill(); } }
+  // 物
+  c.textAlign = "center"; c.textBaseline = "middle";
+  for (const it of wmap.items) { const x = sx(it.x), y = sy(it.z); if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue; const bob = Math.sin(gameTime * 3 + it.x) * 3; c.fillStyle = "#0003"; c.beginPath(); c.ellipse(x, y + 10, 10, 4, 0, 0, Math.PI * 2); c.fill(); c.font = "24px sans-serif"; c.fillStyle = "#000"; c.fillText(it.icon, x, y + bob); }
+  // 近い物への矢印（画面の外）
+  const nr = wmapNearest();
+  if (nr) { const x = sx(nr.x), y = sy(nr.z); if (x < 0 || x > W || y < 0 || y > H) { const a = Math.atan2(y - cy, x - cx); c.fillStyle = "#ffffffcc"; c.save(); c.translate(cx + Math.cos(a) * Math.min(W, H) * 0.42, cy + Math.sin(a) * Math.min(W, H) * 0.42); c.rotate(a); c.beginPath(); c.moveTo(12, 0); c.lineTo(-6, -8); c.lineTo(-6, 8); c.fill(); c.restore(); } }
+  // 自分
+  const inGrass = wmapInGrass(wmap.ax, wmap.az);
+  c.fillStyle = "#0004"; c.beginPath(); c.ellipse(cx, cy + 12, 14, 5, 0, 0, Math.PI * 2); c.fill();
+  c.font = "30px sans-serif"; c.fillStyle = "#000"; c.fillText("🧸", cx, cy - 2 - (walk.anim > 0 ? Math.abs(Math.sin(gameTime * 10)) * 5 : 0));
+  c.strokeStyle = "#ffffffaa"; c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, 34, 0, Math.PI * 2); c.stroke();
+  if (wmap.pulse > 0) { wmap.pulse = Math.max(0, wmap.pulse - 0.03); c.strokeStyle = `rgba(255,230,120,${wmap.pulse})`; c.lineWidth = 4; c.beginPath(); c.arc(cx, cy, 34 + (1 - wmap.pulse) * 60, 0, Math.PI * 2); c.stroke(); }
+  c.fillStyle = "#0008"; c.fillRect(8, 8, 190, 24); c.fillStyle = "#fff"; c.font = "bold 13px sans-serif"; c.textAlign = "left"; c.fillText(inGrass ? "🌿 草むらの中（モンスターが出やすい）" : "🚶 草むらに入るとモンスターが出やすい", 14, 20);
+}
+setInterval(() => { try { wmapDraw(); } catch (e) {} }, 80);
+
+// ---- 43：町を作るときに、ニュータウン・置き物も作る ----
+const _buildAdv43 = buildAdv;
+buildAdv = function () {
+  _buildAdv43();
+  akt.on = false; akt.g = null; akt.timer = rand(900, 1500); document.body.classList.remove("aktDark");
+  inst.on = false; $("instP").hidden = true; mallow.on = false; $("mallowP").hidden = true; me.sitting = null;
+  advBuildNewTown();
+  placeInit();
+};
 
 // 町モードで届いたメッセージ（onNet から呼ばれる）
 function onNetTown(d, conn) {
