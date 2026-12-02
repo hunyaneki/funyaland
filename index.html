@@ -630,7 +630,7 @@
     <button id="bUi" class="sub">🔀 ボタン配置：いまの</button>
     <button id="bWalk" class="pink">🚶 歩けフニャランド</button>
   </div>
-  <p class="small" style="opacity:.7;margin:2px 0">🆕 バージョン 12月3日-1（どこでもすわれる・町でマシュマロ）</p><p class="small" id="libMsg"></p>
+  <p class="small" style="opacity:.7;margin:2px 0">🆕 バージョン 12月3日-2（みんなで思い出の戦い・ネキラク強化）</p><p class="small" id="libMsg"></p>
   <p id="fsHint" hidden></p>
 </div>
 
@@ -15115,7 +15115,7 @@ function nekiStart() {
   advWarp(NK.x, NK.y + 0.3, NK.z + 30, 0, "");
   nekiCleanup();
   const nid = MC_SPECIES.findIndex((s) => s.tier === 12);
-  const f = advFoe("nekiboss", NK.x, NK.y, NK.z - 10, { boss: true, hp: 12000, name: "🌈 ネキラク【裏ボス】", mesh: () => mcMakeNekiraku(nid, 0, 3), ai: nekiAI, size: 3.2, onHp: nekiHp });
+  const f = advFoe("nekiboss", NK.x, NK.y, NK.z - 10, { boss: true, hp: 15000, name: "🌈 ネキラク【裏ボス】", mesh: () => mcMakeNekiraku(nid, 0, 3), ai: nekiAI, size: 3.2, onHp: nekiHp });
   f.inv = true; f.y0 = NK.y; f.noBob = true; nk.f = f; nk.on = true; nk.ults = {}; f.act = null; f.cd = 2; f.fly = 0; f.lastDeath = -99;
   advCut([
     { d: 2.8, who: "ネキラク", cap: "<b style=\"font-size:1.3em\">…………！！</b>", start: () => { play("roar"); shake = 0.5; }, cam: () => advLook(f.pos.clone().add(new V3(0, 4, 0)), 0, 10, 0.5) },
@@ -15134,10 +15134,10 @@ function nekiCleanup() {
 }
 // ---- 技いろいろ ----
 const NK_MOVES = {
-  beamY(f) { const d = me.pos.clone().sub(f.pos); advLine(f.pos.clone(), d, 70, 2.6, 1.0, 30, "黄色いビーム！", 0xffe040, null, { y: NK.y }); return 1.6; },
+  beamY(f) { const d = me.pos.clone().sub(f.pos); advLine(f.pos.clone(), d, 70, 2.8, 0.95, 34, "黄色いビーム！", 0xffe040, null, { y: NK.y }); return 1.6; },
   beamP(f) { const d = me.pos.clone().sub(f.pos); advLine(f.pos.clone(), d, 70, 2.2, 1.1, 14, "どくのビーム！", 0x7aff3a, () => { adv.st.poison = 8; }, { y: NK.y }); return 1.6; },
   beamRapid(f) { for (let k = 0; k < 6; k++) setTimeout(() => { if (!nk.on) return; const d = me.pos.clone().sub(f.pos); d.x += rand(-2, 2); advLine(f.pos.clone(), d, 70, 1.8, 0.7, 14, "ビーム連射！", pick([0xff5cff, 0x7cf0ff, 0xffe040]), null, { y: NK.y }); }, k * 380); return 3; },
-  bombs(f) { for (let k = 0; k < 8; k++) { const x = me.pos.x + rand(-7, 7), z = me.pos.z + rand(-7, 7); advAoe(x, NK.y, z, 2.6, 1.2 + k * 0.15, 16, "ばくだん！", 0xff6a2a); nkFallFx(x, z, 0x3a3a3a); } return 2.2; },
+  bombs(f) { for (let k = 0; k < 8; k++) { const x = me.pos.x + rand(-7, 7), z = me.pos.z + rand(-7, 7); advAoe(x, NK.y, z, 2.8, 1.1 + k * 0.15, 19, "ばくだん！", 0xff6a2a); nkFallFx(x, z, 0x3a3a3a); } return 2.2; },
   freeze(f) { for (let k = -1; k <= 1; k++) advShot(f.pos.clone().add(new V3(0, 3, 0)), me.pos.clone().add(new V3(k * 2, 0.5, 0)), 0xbfefff, 8, 10, "こおりの玉！", { r: 0.4, eff: () => { me.stun = Math.max(me.stun, 2); popText(me.pos.x, me.pos.y + 1.8, me.pos.z, "🧊 こおりづけ！", "#bfefff"); } }); return 1.2; },
   slow(f) { for (let k = 0; k < 5; k++) advShot(f.pos.clone().add(new V3(0, 3, 0)), me.pos.clone().add(new V3(rand(-3, 3), 0.5, rand(-3, 3))), 0x9a6aff, 6, 9, "ねばねばの玉！", { r: 0.35, eff: () => { adv.st2.slow = 6; } }); return 1.2; },
   barrage(f) { for (let k = 0; k < 48; k++) setTimeout(() => { if (!nk.on) return; const a = k * 0.42 + gameTime; advShot(f.pos.clone().add(new V3(0, 1.5, 0)), f.pos.clone().add(new V3(Math.cos(a) * 10, 1.5, Math.sin(a) * 10)), pick([0xff9af0, 0xffe040, 0x7cf0ff]), 6, 11, "たまの連射！", { r: 0.25, life: 5 }); }, k * 45); return 2.6; },
@@ -15155,7 +15155,7 @@ const NK_MOVES = {
     return 2;
   },
   summon(f) { for (const k of ["akumun", "akumun", "alien", "zombie"]) { const x = f.pos.x + rand(-6, 6), z = f.pos.z + rand(-6, 6); const m = advFoe(k, x, NK.y, z, { hp: 50, dmg: 8, spd: 2.6, aggro: 40, name: k === "alien" ? "👽 宇宙人" : k === "zombie" ? "🧟 ゾンビ" : "😈 アクムン", ai: k === "alien" ? advShooter : advChase }); m.nekiMinion = true; } popText(f.pos.x, f.pos.y + 8, f.pos.z, "なかまを よんだ！", "#ffd0ff"); return 1.5; },
-  thunder(f) { for (let k = 0; k < 12; k++) { const x = me.pos.x + rand(-9, 9), z = me.pos.z + rand(-9, 9); advAoe(x, NK.y, z, 1.9, 0.6 + k * 0.12, 12, "かみなり！", 0xffff40, () => { adv.st2.para = 4; }); } popText(f.pos.x, f.pos.y + 8, f.pos.z, "⚡ かみなり！", "#ffff60"); return 2.4; },
+  thunder(f) { for (let k = 0; k < 12; k++) { const x = me.pos.x + rand(-9, 9), z = me.pos.z + rand(-9, 9); advAoe(x, NK.y, z, 2, 0.55 + k * 0.1, 14, "かみなり！", 0xffff40, () => { adv.st2.para = 4; }); } popText(f.pos.x, f.pos.y + 8, f.pos.z, "⚡ かみなり！", "#ffff60"); return 2.4; },
   spikes(f) { const dirX = Math.random() < 0.5; for (let r = -3; r <= 3; r++) for (let k = -6; k <= 6; k++) { if ((r + 30) % 2 === 0) continue; const x = NK.x + (dirX ? k * 6 : r * 6), z = NK.z + (dirX ? r * 6 : k * 6); advAoe(x, NK.y, z, 1.6, 1.3, 14, "下からトゲ！", 0xff4a6a, null); setTimeout(() => nkSpikeFx(x, z), 1300); } popText(f.pos.x, f.pos.y + 8, f.pos.z, "トゲ！", "#ff6a8a"); return 2; },
   oldBoss(f) {
     const k = pick(["meteor", "tears", "poison", "orbs", "dash"]);
@@ -15194,7 +15194,7 @@ function nekiAI(f, dt) {
   if (f.fly > 0) { f.fly -= dt; f.flyT = (f.flyT || 0) - dt; if (f.flyT <= 0) { f.flyT = 0.45; advShot(f.pos.clone().add(new V3(0, 2, 0)), me.pos.clone().add(new V3(rand(-1, 1), 0.4, rand(-1, 1))), 0xffd0ff, 7, 12, "空からのこうげき！", { r: 0.3 }); } }
   const fy = f.fly > 0 ? 8 : 0; f.pos.y += (NK.y + fy + Math.sin(f.t * 2) * 0.4 - f.pos.y) * Math.min(1, dt * 3);
   f.cd -= dt;
-  const rate = f.hp < f.max * 0.3 ? 0.42 : f.hp < f.max * 0.6 ? 0.6 : 0.8;
+  const rate = f.hp < f.max * 0.3 ? 0.34 : f.hp < f.max * 0.6 ? 0.5 : 0.68;
   if (f.cd <= 0 && me.ko <= 0) { const k = nkPick(); f.cd = (NK_MOVES[k](f) || 1.5) * rate + rand(0.2, 0.7) * rate; f.atk = 0.6; }
 }
 // 必殺技：体力が 80%・60%・40%・20% になったら
@@ -16000,6 +16000,134 @@ buildAdv = function () {
   inst.on = false; $("instP").hidden = true; mallow.on = false; $("mallowP").hidden = true; me.sitting = null;
   advBuildNewTown();
   placeInit();
+};
+
+// =====================================================================
+//  44. 思い出の戦いを、部屋のみんなといっしょに・ネキラクが自然に回復・もっと強く
+// =====================================================================
+const mco = { lead: null, parts: new Set(), boss: null, stT: 0, quiet: false, won: false, active: false, k: null };
+function mcoReset() { mco.lead = null; mco.parts = new Set(); mco.boss = null; mco.active = false; mco.won = false; mco.k = null; }
+function mcoIsLeader() { return mco.active && mco.lead === net.myId; }
+function mcoSendAll(msg) { for (const id of mco.parts) if (net.players[id]) sendTo(id, { ...msg, from: net.myId }); }
+// ---- リーダー：戦いを始めたら、部屋のみんなをさそう ----
+const _memStart44 = memStart;
+memStart = function (B) {
+  _memStart44(B);
+  const f = adv.boss; if (!f) return;
+  mcoReset(); mco.lead = net.myId; mco.active = true; mco.boss = f; mco.k = B.k;
+  // いちばん近い仲間をねらう
+  const ai0 = f.ai;
+  f.ai = (q, dt) => {
+    const tgt = mcoTarget(q);
+    if (tgt === me.pos) return ai0(q, dt);
+    const save = me.pos, g0 = getHit; me.pos = tgt; getHit = () => {};
+    try { ai0(q, dt); } finally { me.pos = save; getHit = g0; }
+  };
+  const od = f.onDead;
+  f.onDead = () => { mco.won = true; mcoSendAll({ t: "memEnd", win: true, bn: B.name }); if (od) od(); setTimeout(mcoReset, 3000); };
+  const others = Object.keys(net.players || {});
+  if (net.online && others.length) {
+    for (const id of others) sendTo(id, { t: "memInv", from: net.myId, name: myName, k: B.k });
+    atoast(`📣 部屋のみんなを「${B.name}」の戦いにさそった！`, 2400);
+  }
+};
+function mcoTarget(q) {
+  let best = me.pos, bd = me.ko > 0 ? 1e9 : Math.hypot(me.pos.x - q.pos.x, me.pos.z - q.pos.z);
+  for (const id of mco.parts) {
+    const r = net.players[id]; if (!r || !r.pos || (r.state && r.state.limp)) continue;
+    if (advArea(r.pos) !== "memory") continue;
+    const d = Math.hypot(r.pos.x - q.pos.x, r.pos.z - q.pos.z); if (d < bd) { bd = d; best = r.pos; }
+  }
+  return best;
+}
+// ---- 攻撃のようすを、仲間の画面にも出す ----
+const _advAoe44 = advAoe, _advShot44 = advShot, _advLine44 = advLine;
+advAoe = function (x, y, z, r, delay, dmg, why, col, eff) { _advAoe44(x, y, z, r, delay, dmg, why, col, eff); if (mcoIsLeader() && !mco.quiet && mco.parts.size && advArea() === "memory") mcoSendAll({ t: "memFx", f: "aoe", a: [x, y, z, r, delay, dmg, why, col] }); };
+advShot = function (from, to, col, dmg, sp, why, o) { _advShot44(from, to, col, dmg, sp, why, o); if (mcoIsLeader() && !mco.quiet && mco.parts.size && advArea() === "memory") mcoSendAll({ t: "memFx", f: "shot", a: [from.toArray(), to.toArray(), col, dmg, sp, why, { r: (o && o.r) || 0.22, life: (o && o.life) || 3 }] }); };
+advLine = function (A, dir, len, w, delay, dmg, why, col, eff, o) { _advLine44(A, dir, len, w, delay, dmg, why, col, eff, o); if (mcoIsLeader() && !mco.quiet && mco.parts.size && advArea() === "memory") mcoSendAll({ t: "memFx", f: "line", a: [A.toArray(), [dir.x, dir.y, dir.z], len, w, delay, dmg, why, col, { y: o && o.y, hand: o && o.hand }] }); };
+// ---- 仲間：リーダーのボスに当てると、リーダーにダメージを送る ----
+const _advHitFoe44 = advHitFoe;
+advHitFoe = function (f, dmg, dir) {
+  if (f && f.remoteLead) { if (f.hp <= 0) return; sendTo(f.remoteLead, { t: "memHit", from: net.myId, dmg: Math.max(1, Math.min(200, dmg | 0)) }); f.flash = 0.15; popText(f.pos.x, f.pos.y + 1.4 * f.size + 0.6, f.pos.z, `-${dmg}`, "#ffd84a"); return; }
+  return _advHitFoe44(f, dmg, dir);
+};
+function mcoJoin(lead, k) {
+  const B = MEM_BOSS.find((b) => b.k === k); if (!B) return;
+  for (const f of adv.foes.slice()) if (f.area === "memory") advRemoveFoe(f);
+  advWarp(MEM.x + rand(-4, 4), MEM.y + 0.3, MEM.z + 16, 0, `🤝 ${B.name} と、みんなで戦う！`);
+  mcoReset(); mco.lead = lead; mco.active = true; mco.k = k;
+  const f = advFoe("memR", MEM.x, MEM.y, MEM.z - 10, { boss: true, hp: B.hp, name: `${B.name}（みんなで）`, mesh: B.mesh, ai: null, size: B.size });
+  f.remoteLead = lead; f.noBob = true; mco.boss = f; adv.boss = f;
+  sendTo(lead, { t: "memJoin", from: net.myId, name: myName });
+}
+function mcoEnd(win, bn) {
+  const f = mco.boss; if (f && adv.foes.includes(f)) { if (win) { advKillFoe(f); } else advRemoveFoe(f); }
+  if (adv.boss === f) adv.boss = null;
+  mcoReset();
+  if (win) { setTimeout(() => { agotCoins(200, `🌙 みんなで ${bn || "ボス"} に勝った！`); hype("🤝 みんなで勝利！", bn || "", "#ffd84a"); }, 600); }
+  else atoast("リーダーがやられてしまった……　思い出の戦いはおしまい", 2600);
+  setTimeout(() => { if (advArea() === "memory") advToTown(-57.5, -49); }, 2800);
+}
+// ---- メッセージ ----
+function onNetAdv(d, conn) {
+  if (!d || typeof d.t !== "string") return false;
+  if (d.t === "memInv") {
+    if (mode !== "town" || adv.cut || adv.boss || (typeof nk !== "undefined" && nk.on)) return true;
+    const B = MEM_BOSS.find((b) => b.k === d.k); if (!B) return true;
+    const who = String(d.name || "だれか").slice(0, 12), lead = d.from;
+    showMsg("🤝 いっしょに戦おう！", `${who} が 思い出の戦い<br><b>${B.name}</b> に さそっているよ！`, [{ label: "⚔️ いっしょに戦う！", fn: () => { controls = true; mcoJoin(lead, d.k); } }, { label: "やめておく", fn: () => { controls = true; } }]);
+    return true;
+  }
+  if (d.t === "memJoin") { if (mcoIsLeader()) { mco.parts.add(d.from); atoast(`🤝 ${String(d.name || "仲間").slice(0, 12)} が参加した！`, 2000); } return true; }
+  if (d.t === "memHit") { if (mcoIsLeader() && mco.parts.has(d.from) && mco.boss && mco.boss.hp > 0) advHitFoe(mco.boss, Math.max(1, Math.min(200, +d.dmg || 0)), null); return true; }
+  if (d.t === "memSt") {
+    const f = mco.boss; if (!f || !f.remoteLead || d.from !== mco.lead) return true;
+    f.pos.set(+d.x || 0, +d.y || MEM.y, +d.z || 0); f.ry = +d.ry || 0; f.hp = +d.hp || 0; f.max = +d.max || f.max; f.moving = !!d.mv;
+    return true;
+  }
+  if (d.t === "memFx") {
+    if (!mco.active || d.from !== mco.lead || advArea() !== "memory" || !Array.isArray(d.a)) return true;
+    const a = d.a; mco.quiet = true;
+    try {
+      if (d.f === "aoe") _advAoe44(+a[0], +a[1], +a[2], +a[3], +a[4], +a[5], String(a[6] || ""), +a[7]);
+      if (d.f === "shot") _advShot44(new V3(...a[0]), new V3(...a[1]), +a[2], +a[3], +a[4], String(a[5] || ""), a[6] || {});
+      if (d.f === "line") _advLine44(new V3(...a[0]), new V3(...a[1]), +a[2], +a[3], +a[4], +a[5], String(a[6] || ""), +a[7], null, a[8] || {});
+    } catch (e) {} finally { mco.quiet = false; }
+    return true;
+  }
+  if (d.t === "memEnd") { if (mco.active && d.from === mco.lead && mco.lead !== net.myId) mcoEnd(!!d.win, String(d.bn || "")); return true; }
+  if (d.t === "memLeave") { mco.parts.delete(d.from); return true; }
+  return false;
+}
+const _onNetFun44 = onNetFun;
+onNetFun = function (d, conn) { if (onNetAdv(d, conn)) return true; return _onNetFun44(d, conn); };
+ADV_UPD2.memco = (dt, a) => {
+  if (!mco.active) return;
+  if (mcoIsLeader()) {
+    const f = mco.boss;
+    if (!f || !adv.foes.includes(f)) { if (!mco.won) mcoSendAll({ t: "memEnd", win: false }); mcoReset(); return; }
+    mco.stT -= dt;
+    if (mco.stT <= 0 && mco.parts.size) { mco.stT = 0.1; mcoSendAll({ t: "memSt", x: +f.pos.x.toFixed(2), y: +f.pos.y.toFixed(2), z: +f.pos.z.toFixed(2), ry: +f.ry.toFixed(2), hp: Math.max(0, Math.round(f.hp)), max: f.max, mv: f.moving ? 1 : 0 }); }
+    if (mco.parts.size) adv.status = (adv.status ? adv.status + " " : "") + `🤝 なかま ${mco.parts.size}人`;
+  } else {
+    if (a !== "memory" && !adv.cut) { sendTo(mco.lead, { t: "memLeave", from: net.myId }); const f = mco.boss; if (f && adv.foes.includes(f)) advRemoveFoe(f); if (adv.boss === f) adv.boss = null; mcoReset(); return; }
+    adv.status = (adv.status ? adv.status + " " : "") + "🤝 みんなで戦い中";
+  }
+};
+// 思い出の戦い：仲間はやられても、その場でふっかつ（リーダーがやられたら終わり）
+const _memUpd44 = ADV_UPD.memory;
+ADV_UPD.memory = (dt, a) => { if (mco.active && !mcoIsLeader()) return; return _memUpd44(dt, a); };
+
+// ---- ネキラク：自然に回復・もっと強く ----
+const _nekiHp44 = nekiHp;
+nekiHp = function (f) { f.lastHit = gameTime; return _nekiHp44(f); };
+ADV_UPD2.nekiRegen = (dt) => {
+  if (typeof nk === "undefined" || !nk.on || !nk.f || adv.cut) return;
+  const f = nk.f; if (f.hp <= 1 || f.inv) return;
+  const rate = gameTime - (f.lastHit || 0) > 4 ? 0.016 : 0.005; // 何もしないと、どんどん回復
+  const before = f.hp; f.hp = Math.min(f.max, f.hp + f.max * rate * dt);
+  f.regT = (f.regT || 0) + (f.hp - before);
+  if (f.regT > 120) { popText(f.pos.x + rand(-1, 1), f.pos.y + 7, f.pos.z, `+${Math.round(f.regT)} 回復`, "#7cff9a"); f.regT = 0; }
 };
 
 // 町モードで届いたメッセージ（onNet から呼ばれる）
