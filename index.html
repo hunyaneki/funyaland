@@ -630,7 +630,7 @@
     <button id="bUi" class="sub">🔀 ボタン配置：いまの</button>
     <button id="bWalk" class="pink">🚶 歩けフニャランド</button>
   </div>
-  <p class="small" style="opacity:.7;margin:2px 0">🆕 バージョン 12月3日-2（みんなで思い出の戦い・ネキラク強化）</p><p class="small" id="libMsg"></p>
+  <p class="small" style="opacity:.7;margin:2px 0">🆕 バージョン 12月3日-4（負けたら番人のとなりで起きる）</p><p class="small" id="libMsg"></p>
   <p id="fsHint" hidden></p>
 </div>
 
@@ -15290,15 +15290,14 @@ function nekiLose(why) {
   nekiCleanup(); adv.boss = null;
   advFade(true, 1200);
   setTimeout(() => {
-    const H = townSave.home != null ? HOUSES[townSave.home] : null;
-    if (H) advWarp(H.x, 0.3, H.z, 0); else advToTown(-57.5, -49);
+    advWarp(-57.5, 0.2, -49.2, 0); // タワーの番人たちのとなりで目がさめる
     me.ko = 0; me.hp = 100; me.hunger = 100; me.stun = 0;
     for (let i = 0; i < 10; i++) foodBag().push("onigiri"); saveTown(true);
     advFade(false, 1500);
     advCut([
       { d: 2.6, cap: "……はっ！！", start: () => play("jump"), cam: () => advLook(me.pos.clone().add(new V3(0, 1, 0)), Math.PI, 3, 1.2) },
-      { d: 3, who: myName, cap: `${why}……<br>……と思ったら、<b>夢だった……！？</b>`, cam: () => advLook(me.pos.clone().add(new V3(0, 1, 0)), Math.PI + 0.6, 3.4, 0.6) },
-      { d: 3, cap: "なぜか体はぜんぶ元気！ まくらもとに <b>🍙 おにぎりが10こ</b> 置いてあった……", cam: () => advLook(me.pos.clone().add(new V3(0, 0.6, 0)), Math.PI, 2.6, 0.4) },
+      { d: 3, who: myName, cap: `${why}……<br>……と思ったら、<b>夢だった……！？</b><br>番人たちのとなりで目がさめた。`, cam: () => advLook(me.pos.clone().add(new V3(0, 1, 0)), Math.PI + 0.6, 3.4, 0.6) },
+      { d: 3, who: "⛏️ 番人たち", cap: "だいじょうぶか？ ずいぶんうなされておったぞ。<br>体はぜんぶ元気じゃな。ほれ、<b>🍙 おにぎり10こ</b>じゃ！", cam: () => advLook(me.pos.clone().add(new V3(0, 0.6, 0)), Math.PI, 2.6, 0.4) },
     ], () => { ateShow(); atoast("🍙 おにぎり×10 をストックに入れた！（Q / 🍙 で食べる）<br><span class=\"small\">タワーの番人に話すと、またネキラクにちょうせんできるよ</span>", 4000); });
   }, 1400);
 }
@@ -16124,10 +16123,9 @@ nekiHp = function (f) { f.lastHit = gameTime; return _nekiHp44(f); };
 ADV_UPD2.nekiRegen = (dt) => {
   if (typeof nk === "undefined" || !nk.on || !nk.f || adv.cut) return;
   const f = nk.f; if (f.hp <= 1 || f.inv) return;
-  const rate = gameTime - (f.lastHit || 0) > 4 ? 0.016 : 0.005; // 何もしないと、どんどん回復
-  const before = f.hp; f.hp = Math.min(f.max, f.hp + f.max * rate * dt);
+  const before = f.hp; f.hp = Math.min(f.max, f.hp + 5 * dt); // 1秒に5ずつ回復
   f.regT = (f.regT || 0) + (f.hp - before);
-  if (f.regT > 120) { popText(f.pos.x + rand(-1, 1), f.pos.y + 7, f.pos.z, `+${Math.round(f.regT)} 回復`, "#7cff9a"); f.regT = 0; }
+  if (f.regT > 50) { popText(f.pos.x + rand(-1, 1), f.pos.y + 7, f.pos.z, `+${Math.round(f.regT)} 回復`, "#7cff9a"); f.regT = 0; }
 };
 
 // 町モードで届いたメッセージ（onNet から呼ばれる）
