@@ -543,7 +543,7 @@
     <button id="tbJump" class="big ico" data-k="Space" title="ジャンプ">⬆️</button>
   </div>
   <div id="tTop" class="town">
-    <button data-k="KeyV">👁</button><button data-k="Tab">🗺️</button><button data-k="KeyP">📸</button><button data-k="KeyQ">🍙</button><button data-k="KeyZ">👋</button><button data-k="KeyX">💃</button><button data-k="KeyI">🎸</button><button data-k="KeyB" title="スライディング">🛝</button><button data-k="KeyR">🤝</button><button data-k="KeyC">📞</button><button data-k="KeyH">📖</button><button data-k="KeyT">💬</button><button data-k="KeyN" title="モンスターBOX">🐾</button><button data-k="KeyJ" id="tbHunt" style="display:none">🏹</button>
+    <button data-k="KeyV">👁</button><button data-k="Tab">🗺️</button><button data-k="KeyP">📸</button><button data-k="KeyQ">🍙</button><button data-k="KeyZ">👋</button><button data-k="KeyX">💃</button><button data-k="KeyI">🎸</button><button data-k="KeyK">🪑</button><button data-k="KeyB" title="スライディング">🛝</button><button data-k="KeyR">🤝</button><button data-k="KeyC">📞</button><button data-k="KeyH">📖</button><button data-k="KeyT">💬</button><button data-k="KeyN" title="モンスターBOX">🐾</button><button data-k="KeyJ" id="tbHunt" style="display:none">🏹</button>
   </div>
   <div id="tItems" class="story">
     <button data-k="Digit1">1</button><button data-k="Digit2">2</button><button data-k="Digit3">3</button><button data-k="Digit4">4</button><button data-k="KeyV">👁</button><button data-k="KeyP">📸</button><button data-k="KeyT">💬</button>
@@ -630,7 +630,7 @@
     <button id="bUi" class="sub">🔀 ボタン配置：いまの</button>
     <button id="bWalk" class="pink">🚶 歩けフニャランド</button>
   </div>
-  <p class="small" id="libMsg"></p>
+  <p class="small" style="opacity:.7;margin:2px 0">🆕 バージョン 12月3日-1（どこでもすわれる・町でマシュマロ）</p><p class="small" id="libMsg"></p>
   <p id="fsHint" hidden></p>
 </div>
 
@@ -1144,9 +1144,10 @@ function rdPose(n, c, phase) {
     if (n === "head" || n === "chest") oy -= 0.03;
   }
   else if (c.sit) {
-    oy -= 0.3;
-    if (n.endsWith("Foot")) { oz += 0.34; oy += 0.05; } if (n.endsWith("Knee")) { oz += 0.3; oy += 0.12; }
-    if (n === "lHand") return [-0.2, 0.36, 0.22]; if (n === "rHand") return [0.2, 0.36, 0.22];
+    oy -= 0.4;
+    if (n.endsWith("Foot")) { oz += 0.48; oy -= 0.02; } if (n.endsWith("Knee")) { oz += 0.36; oy += 0.24; }
+    if (n === "head" || n === "chest") oz -= 0.04;
+    if (n === "lHand") return [-0.24, 0.3, 0.3]; if (n === "rHand") return [0.24, 0.3, 0.3];
   }
   else if (c.slide) {
     // スライディング：うしろにたおれて、足を前に
@@ -8943,10 +8944,10 @@ function openJuice() {
 function openCampfire() {
   const night = hourOf(worldT()) >= 18 || hourOf(worldT()) < 5;
   openPanel("🔥 たき火", night ? "夜のキャンプファイヤー！ たき火のそばで X でおどると…？" : "パチパチ…あったかい", [
-    { name: "🍡 マシュマロを焼く", desc: "タダ！ おなか +15（1日3回まで）", btn: "焼く", fn: () => {
+    { name: "🍡 マシュマロを焼く", desc: "タダ！ くるくる回して、こんがり焼こう（1日5回まで）", btn: "焼く", fn: () => {
       const d = dayOf(clk.my); if (townSave.mallowDay !== d) { townSave.mallowDay = d; townSave.mallowN = 0; }
-      if (townSave.mallowN >= 3) { toast("きょうはもう3こ食べたよ。また明日！", 1800); return; }
-      townSave.mallowN++; saveTown(true); ateShow(); me.hunger = Math.min(100, me.hunger + 15);
+      if (townSave.mallowN >= 5) { toast("きょうはもう5こ食べたよ。また明日！", 1800); return; }
+      townSave.mallowN++; saveTown(true); closeShop(); mallowStart(); return false;
       toast(pick(["🍡 こんがり焼けた！ とろ〜り", "🍡 あっ、ちょっとこげた… でもおいしい", "🍡 まっくろこげ！ …にがい"]), 2000);
     } },
     { name: "🍖 お肉を焼く", desc: `持っているお肉を焼く（いま ${townSave.meat || 0}こ）：おなか +50・わた +20`, btn: "焼く", disabled: !(townSave.meat > 0), fn: () => { townSave.meat--; saveTown(true); ateShow(); me.hunger = Math.min(100, me.hunger + 50); me.hp = Math.min(100, me.hp + 20); toast("🍖 ジュージュー… バーベキューだ！", 2000); } },
@@ -14945,7 +14946,7 @@ function yuCamp(x, z) {
   for (let k = 0; k < 6; k++) { const s = new THREE.Mesh(new THREE.DodecahedronGeometry(0.18, 0), advMat(0x8a8a8a)); s.position.set(fx + Math.cos(k) * 0.45, 0.1, fz + Math.sin(k) * 0.45); world.add(s); }
   const fire = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.6, 8), new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0.85 })); fire.position.set(fx, 0.35, fz); world.add(fire); fire.visible = false;
   yu.fires.push(fire);
-  for (const [lx, lz, r] of [[fx - 1.4, fz, Math.PI / 2], [fx + 1.4, fz, Math.PI / 2], [fx, fz + 1.4, 0]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 1.2, 8), advMat(0x8a5a3a)); l.rotation.z = Math.PI / 2; l.rotation.y = r; l.position.set(lx, 0.18, lz); world.add(l); const face = Math.atan2(fx - lx, fz - lz); addSpot(lx + (fx - lx) * 0.15, lz + (fz - lz) * 0.15, () => me.sitting ? "" : "[E] 🪵 丸太にすわる", () => sitDown(lx, 0.62, lz, face), 1.4); }
+  for (const [lx, lz, r] of [[fx - 1.4, fz, Math.PI / 2], [fx + 1.4, fz, Math.PI / 2], [fx, fz + 1.4, 0]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 1.2, 8), advMat(0x8a5a3a)); l.rotation.z = Math.PI / 2; l.rotation.y = r; l.position.set(lx, 0.18, lz); world.add(l); const face = Math.atan2(fx - lx, fz - lz); addSpot(lx + (fx - lx) * 0.15, lz + (fz - lz) * 0.15, () => me.sitting ? "" : "[E] 🪵 丸太にすわる", () => sitDown(lx, 0.5, lz, face), 1.4); }
   addSpot(fx, fz + 1.6, () => "[E] ⛺ キャンプする（たき火・ねる・星を見る）", () => yuCampMenu(fire), 1.8);
 }
 function yuCampMenu(fire) {
@@ -15366,13 +15367,13 @@ $("manGive").onclick = () => manGiveUp();
 // ---- すわる（ゆるっと島の丸太など） ----
 function sitDown(x, y, z, ry) {
   if (me.veh) setVehicle(null);
-  me.sitting = { x, y, z, ry }; me.pos.set(x, y, z); me.vel.set(0, 0, 0); me.ry = ry;
-  atoast("🪵 すわった。のんびり〜（動くと立ち上がるよ）", 1800);
+  me.sitting = { x, y, z, ry }; me.pos.set(x, y, z); me.vel.set(0, 0, 0); me.ry = ry; camYaw = ry + Math.PI * 0.75;
+  atoast(`🪑 すわった。のんびり〜（動くと立ち上がるよ）<br><span class="small">${touchMode ? "🪑ボタン" : "K キー"}で、どこでもすわれるよ</span>`, 2200);
 }
 ADV_UPD2.sit = () => {
   const S = me.sitting; if (!S) return;
   const moving = controls && (keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD || keys.ArrowUp || keys.ArrowDown || keys.ArrowLeft || keys.ArrowRight || keys.Space || (typeof joy !== "undefined" && joy.id != null && Math.hypot(joy.x, joy.y) > 0.3));
-  if (moving || me.ko > 0 || me.stun > 0.5) { me.sitting = null; return; }
+  if (moving || me.ko > 0 || me.stun > 0.5 || me.veh || Math.hypot(me.pos.x - S.x, me.pos.z - S.z) > 1.2 || Math.abs(me.pos.y - S.y) > 1.5) { me.sitting = null; return; }
   me.pos.set(S.x, S.y, S.z); me.vel.set(0, 0, 0); me.ry = S.ry;
 };
 // ---- マシュマロを焼く（くるくる回して、両面をこんがり） ----
@@ -15482,6 +15483,7 @@ function placeMesh(k) {
   if (FURN[k]) return rmFurnMesh(k);
   const g = new THREE.Group();
   const b = (w, h, d, c, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), advMat(c)); m.position.set(x, y + h / 2, z); g.add(m); return m; };
+  if (k === "campfire") { for (let i = 0; i < 7; i++) { const s = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16, 0), advMat(0x8a8a8a)); s.position.set(Math.cos(i) * 0.45, 0.1, Math.sin(i) * 0.45); g.add(s); } for (const r of [0, 1.2, 2.4]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.7, 6), advMat(0x7a4a2a)); l.rotation.set(Math.PI / 2, r, 0.5); l.position.y = 0.15; g.add(l); } const fl = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.6, 8), new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0.85 })); fl.position.y = 0.45; g.add(fl); g.userData.flame = fl; }
   if (k === "crate") { b(1.2, 1.2, 1.2, 0xb88a4a); b(1.25, 0.12, 1.25, 0x8a5a2a, 0, 0.55); }
   if (k === "bench") { b(2, 0.1, 0.6, 0xb88a5a, 0, 0.45); b(2, 0.5, 0.08, 0xb88a5a, 0, 0.55, -0.28); for (const x of [-0.85, 0.85]) b(0.1, 0.45, 0.5, 0x3a3a3a, x, 0); }
   if (k === "flag") { b(0.08, 3, 0.08, 0xdddddd); const f = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.7), new THREE.MeshBasicMaterial({ color: pick([0xff4a4a, 0x4a8aff, 0xffd84a, 0x6ad86a]), side: THREE.DoubleSide })); f.position.set(0.55, 2.6, 0); g.add(f); }
@@ -15526,6 +15528,8 @@ function openPlaceShop() {
 function openPlaceEdit(p) {
   const it = p.it, F = placeKinds()[it.k];
   showMsg(F.name, "どうする？", [
+    ...(it.k === "campfire" ? [{ label: "🍡 マシュマロを焼く", fn: () => { mallowStart(); } }] : []),
+    ...(["bench", "chair", "sofa"].includes(it.k) ? [{ label: "🪑 すわる", fn: () => { controls = true; sitDown(p.g.position.x, p.g.position.y + 0.42, p.g.position.z, p.g.rotation.y); } }] : []),
     { label: "🔄 回す", fn: () => { controls = true; it.ry = ((it.ry || 0) + 1) % 4; saveTown(true); placeBuildAll(); } },
     { label: "📍 自分の前に動かす", fn: () => { controls = true; const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw); it.x = +(me.pos.x + fx * 2).toFixed(2); it.z = +(me.pos.z + fz * 2).toFixed(2); it.y = Math.max(0, +groundAt({ x: it.x, y: me.pos.y + 1, z: it.z }, 0.3).toFixed(2)); saveTown(true); placeBuildAll(); } },
     { label: `📦 しまう（${Math.floor(F.price / 2)}🪙もどる）`, fn: () => { controls = true; townSave.placed = placedData().filter((q) => q !== it); saveTown(); gotCoins(Math.floor(F.price / 2)); placeBuildAll(); } },
@@ -15539,7 +15543,7 @@ ADV_UPD2.place = (dt) => {
     const d = Math.hypot(p.g.position.x - me.pos.x, p.g.position.z - me.pos.z) - 0.6;
     if (d < bd && Math.abs(p.g.position.y - me.pos.y) < 2.5) { bd = d; best = p; }
     if (p.it.k === "tramp" && Math.hypot(p.g.position.x - me.pos.x, p.g.position.z - me.pos.z) < 1 && me.pos.y < p.g.position.y + 0.9 && me.pos.y > p.g.position.y + 0.3 && me.vel.y <= 0) { me.vel.y = 13; me.onGround = false; play("jump"); }
-    if (p.g.userData.statue && !p.g.userData.posed) p.g.userData.posed = true;
+    if (p.g.userData.flame) p.g.userData.flame.scale.set(1, 0.8 + Math.sin(gameTime * 12 + p.it.x) * 0.2, 1);
   }
   pl.near = best;
   if (best && !staticSpotNear() && !(typeof rm !== "undefined" && rm.near) && !(typeof yu !== "undefined" && yu.near)) { pl.spot.x = me.pos.x; pl.spot.z = me.pos.z; pl.spot.y = me.pos.y; pl.spot.r = 0.5; } else pl.spot.r = 0;
@@ -15558,6 +15562,19 @@ function staticSpotNear() {
   }
   return false;
 }
+// ---- どこでもすわる（K キー・🪑ボタン） ----
+function sitToggle() {
+  if (me.sitting) { me.sitting = null; return; }
+  if (me.veh || me.limp || me.ko > 0 || me.jail || me.grab || me.heldBy) { atoast("いまはすわれないよ", 1200); return; }
+  const seats = [...pl.list.map((p) => ({ g: p.g, k: p.it.k })), ...((typeof rm !== "undefined" && rm.fur) || []).map((f) => ({ g: f.g, k: f.it.k }))];
+  let best = null, bd = 1.5;
+  for (const s of seats) { if (!["bench", "chair", "sofa", "bed", "kotatsu"].includes(s.k)) continue; const d = Math.hypot(s.g.position.x - me.pos.x, s.g.position.z - me.pos.z); if (d < bd) { bd = d; best = s; } }
+  if (best) { sitDown(best.g.position.x, best.g.position.y + (best.k === "kotatsu" ? 0.1 : 0.42), best.g.position.z, best.g.rotation.y); return; }
+  sitDown(me.pos.x, me.pos.y + 0.05, me.pos.z, me.ry);
+}
+addEventListener("keydown", (e) => { if (e.code !== "KeyK" || e.repeat || mode !== "town" || !controls || inst.on || mallow.on || adv.cut || adv.mash) return; sitToggle(); });
+// たき火セット（置くと、どこでもマシュマロが焼ける）
+PLACE_EXTRA.campfire = { name: "🔥 たき火セット", price: 120, w: 1.2, d: 1.2, flat: true };
 
 // =====================================================================
 //  43-2. たまに町が停電して、赤田がやって来る
