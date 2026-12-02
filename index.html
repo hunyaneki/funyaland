@@ -14396,7 +14396,7 @@ ADV_UPD.room = (dt, a) => {
   let best = null, bd = 1.9;
   for (const f of rm.fur) { const d = Math.hypot(f.g.position.x - me.pos.x, f.g.position.z - me.pos.z) - Math.max(FURN[f.it.k].w, FURN[f.it.k].d) * 0.4; if (d < bd) { bd = d; best = f; } }
   rm.near = best;
-  if (best) { rm.spot.x = me.pos.x; rm.spot.z = me.pos.z; rm.spot.y = 0; rm.spot.r = 0.5; } else rm.spot.r = 0;
+  if (best && !staticSpotNear()) { rm.spot.x = me.pos.x; rm.spot.z = me.pos.z; rm.spot.y = 0; rm.spot.r = 0.5; } else rm.spot.r = 0;
   for (const f of rm.fur) if (f.g.userData.screen) f.g.userData.screen.material.color.setHSL((gameTime * 0.1) % 1, 0.6, 0.6);
 };
 
@@ -14945,7 +14945,7 @@ function yuCamp(x, z) {
   for (let k = 0; k < 6; k++) { const s = new THREE.Mesh(new THREE.DodecahedronGeometry(0.18, 0), advMat(0x8a8a8a)); s.position.set(fx + Math.cos(k) * 0.45, 0.1, fz + Math.sin(k) * 0.45); world.add(s); }
   const fire = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.6, 8), new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0.85 })); fire.position.set(fx, 0.35, fz); world.add(fire); fire.visible = false;
   yu.fires.push(fire);
-  for (const [lx, lz, r] of [[fx - 1.4, fz, Math.PI / 2], [fx + 1.4, fz, Math.PI / 2], [fx, fz + 1.4, 0]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 1.2, 8), advMat(0x8a5a3a)); l.rotation.z = Math.PI / 2; l.rotation.y = r; l.position.set(lx, 0.18, lz); world.add(l); const face = Math.atan2(fx - lx, fz - lz); addSpot(lx + (fx - lx) * 0.15, lz + (fz - lz) * 0.15, () => me.sitting ? "" : "[E] 🪵 丸太にすわる", () => sitDown(lx, 0.62, lz, face), 0.9); }
+  for (const [lx, lz, r] of [[fx - 1.4, fz, Math.PI / 2], [fx + 1.4, fz, Math.PI / 2], [fx, fz + 1.4, 0]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 1.2, 8), advMat(0x8a5a3a)); l.rotation.z = Math.PI / 2; l.rotation.y = r; l.position.set(lx, 0.18, lz); world.add(l); const face = Math.atan2(fx - lx, fz - lz); addSpot(lx + (fx - lx) * 0.15, lz + (fz - lz) * 0.15, () => me.sitting ? "" : "[E] 🪵 丸太にすわる", () => sitDown(lx, 0.62, lz, face), 1.4); }
   addSpot(fx, fz + 1.6, () => "[E] ⛺ キャンプする（たき火・ねる・星を見る）", () => yuCampMenu(fire), 1.8);
 }
 function yuCampMenu(fire) {
@@ -15058,7 +15058,7 @@ ADV_UPD2.yuru = (dt, a) => {
     if (an.g.userData.wing) { const b = an.g.children[0]; if (b && b.userData["w-1"]) { b.userData["w-1"].rotation.y = -0.3 - Math.abs(Math.sin(an.t * 14)) * 1.1; b.userData["w1"].rotation.y = 0.3 + Math.abs(Math.sin(an.t * 14)) * 1.1; } }
   }
   yu.near = best;
-  if (best) { yu.spot.x = me.pos.x; yu.spot.z = me.pos.z; yu.spot.y = me.pos.y; yu.spot.r = 0.6; } else yu.spot.r = 0;
+  if (best && !staticSpotNear()) { yu.spot.x = me.pos.x; yu.spot.z = me.pos.z; yu.spot.y = me.pos.y; yu.spot.r = 0.6; } else yu.spot.r = 0;
   const st = yuStage(me.pos.x);
   adv.status = (adv.status ? adv.status + " " : "") + (st ? `${st.name}　📖 ${zukanCount()}/${YU_ANIMALS.length}` : "");
 };
@@ -15114,7 +15114,7 @@ function nekiStart() {
   advWarp(NK.x, NK.y + 0.3, NK.z + 30, 0, "");
   nekiCleanup();
   const nid = MC_SPECIES.findIndex((s) => s.tier === 12);
-  const f = advFoe("nekiboss", NK.x, NK.y, NK.z - 10, { boss: true, hp: 9000, name: "🌈 ネキラク【裏ボス】", mesh: () => mcMakeNekiraku(nid, 0, 3), ai: nekiAI, size: 3.2, onHp: nekiHp });
+  const f = advFoe("nekiboss", NK.x, NK.y, NK.z - 10, { boss: true, hp: 12000, name: "🌈 ネキラク【裏ボス】", mesh: () => mcMakeNekiraku(nid, 0, 3), ai: nekiAI, size: 3.2, onHp: nekiHp });
   f.inv = true; f.y0 = NK.y; f.noBob = true; nk.f = f; nk.on = true; nk.ults = {}; f.act = null; f.cd = 2; f.fly = 0; f.lastDeath = -99;
   advCut([
     { d: 2.8, who: "ネキラク", cap: "<b style=\"font-size:1.3em\">…………！！</b>", start: () => { play("roar"); shake = 0.5; }, cam: () => advLook(f.pos.clone().add(new V3(0, 4, 0)), 0, 10, 0.5) },
@@ -15133,7 +15133,7 @@ function nekiCleanup() {
 }
 // ---- 技いろいろ ----
 const NK_MOVES = {
-  beamY(f) { const d = me.pos.clone().sub(f.pos); advLine(f.pos.clone(), d, 70, 2.4, 1.1, 26, "黄色いビーム！", 0xffe040, null, { y: NK.y }); return 1.6; },
+  beamY(f) { const d = me.pos.clone().sub(f.pos); advLine(f.pos.clone(), d, 70, 2.6, 1.0, 30, "黄色いビーム！", 0xffe040, null, { y: NK.y }); return 1.6; },
   beamP(f) { const d = me.pos.clone().sub(f.pos); advLine(f.pos.clone(), d, 70, 2.2, 1.1, 14, "どくのビーム！", 0x7aff3a, () => { adv.st.poison = 8; }, { y: NK.y }); return 1.6; },
   beamRapid(f) { for (let k = 0; k < 6; k++) setTimeout(() => { if (!nk.on) return; const d = me.pos.clone().sub(f.pos); d.x += rand(-2, 2); advLine(f.pos.clone(), d, 70, 1.8, 0.7, 14, "ビーム連射！", pick([0xff5cff, 0x7cf0ff, 0xffe040]), null, { y: NK.y }); }, k * 380); return 3; },
   bombs(f) { for (let k = 0; k < 8; k++) { const x = me.pos.x + rand(-7, 7), z = me.pos.z + rand(-7, 7); advAoe(x, NK.y, z, 2.6, 1.2 + k * 0.15, 16, "ばくだん！", 0xff6a2a); nkFallFx(x, z, 0x3a3a3a); } return 2.2; },
@@ -15193,21 +15193,23 @@ function nekiAI(f, dt) {
   if (f.fly > 0) { f.fly -= dt; f.flyT = (f.flyT || 0) - dt; if (f.flyT <= 0) { f.flyT = 0.45; advShot(f.pos.clone().add(new V3(0, 2, 0)), me.pos.clone().add(new V3(rand(-1, 1), 0.4, rand(-1, 1))), 0xffd0ff, 7, 12, "空からのこうげき！", { r: 0.3 }); } }
   const fy = f.fly > 0 ? 8 : 0; f.pos.y += (NK.y + fy + Math.sin(f.t * 2) * 0.4 - f.pos.y) * Math.min(1, dt * 3);
   f.cd -= dt;
-  const rate = f.hp < f.max * 0.3 ? 0.55 : f.hp < f.max * 0.6 ? 0.75 : 1;
+  const rate = f.hp < f.max * 0.3 ? 0.42 : f.hp < f.max * 0.6 ? 0.6 : 0.8;
   if (f.cd <= 0 && me.ko <= 0) { const k = nkPick(); f.cd = (NK_MOVES[k](f) || 1.5) * rate + rand(0.2, 0.7) * rate; f.atk = 0.6; }
 }
 // 必殺技：体力が 80%・60%・40%・20% になったら
 function nekiHp(f) {
   if (f.hp <= 0 && !f.inv) { f.inv = true; f.hp = 1; nekiWin(f); return; }
-  for (const [k, th] of [["u1", 0.8], ["u2", 0.6], ["u3", 0.4], ["u4", 0.2]]) if (!nk.ults[k] && f.hp <= f.max * th) { nk.ults[k] = true; nkUltimate(k, f); break; }
+  for (const [k, th] of [["u1", 0.85], ["u2", 0.7], ["u3", 0.55], ["u5", 0.4], ["u6", 0.25], ["u4", 0.12]]) if (!nk.ults[k] && f.hp <= f.max * th) { nk.ults[k] = true; nkUltimate(k, f); break; }
 }
 function nkUltimate(k, f) {
-  hype(k === "u1" ? "🌊 ステージが水でいっぱいに！" : k === "u2" ? "🕳️ ブラックホール＋分身！" : k === "u3" ? "✨ 見たらアウトの光！" : "💥 ぜんぶのせ！！", k === "u1" ? "高い所に登れ！" : k === "u2" ? "すいこまれるな！" : k === "u3" ? "柱のうしろにかくれて！" : "がんばれ……！", "#ff9af0");
+  hype(k === "u1" ? "🌊 ステージが水でいっぱいに！" : k === "u2" ? "🕳️ ブラックホール＋分身！" : k === "u3" ? "✨ 見たらアウトの光！" : k === "u5" ? "🌊⚡ 水とかみなり！" : k === "u6" ? "🪞 コピーとげんかく！" : "💥 ぜんぶのせ！！", k === "u1" || k === "u5" ? "高い所に登れ！" : k === "u2" ? "すいこまれるな！" : k === "u3" ? "柱のうしろにかくれて！" : "がんばれ……！", "#ff9af0");
   play("roar"); shake = 0.6;
   if (k === "u1") { nk.waterT = 13; nk.water.visible = true; }
   if (k === "u2") { nkBlackHole(); NK_MOVES.clones(f); }
   if (k === "u3") nkDeathLight(f);
-  if (k === "u4") { NK_MOVES.thunder(f); NK_MOVES.bombs(f); setTimeout(() => nk.on && NK_MOVES.barrage(f), 900); setTimeout(() => nk.on && NK_MOVES.beamRapid(f), 2200); }
+  if (k === "u4") { NK_MOVES.thunder(f); NK_MOVES.bombs(f); setTimeout(() => nk.on && NK_MOVES.barrage(f), 900); setTimeout(() => nk.on && NK_MOVES.beamRapid(f), 2200); setTimeout(() => nk.on && nkDeathLight(f), 4500); }
+  if (k === "u5") { nk.waterT = 12; nk.water.visible = true; NK_MOVES.thunder(f); NK_MOVES.summon(f); }
+  if (k === "u6") { NK_MOVES.copy(f); NK_MOVES.illusion(f); setTimeout(() => nk.on && nkBlackHole(), 1500); setTimeout(() => nk.on && NK_MOVES.rocks(f), 3000); }
 }
 // 一回当たったらアウトの光（柱のうしろならだいじょうぶ）
 function nkDeathLight(f) {
@@ -15285,7 +15287,19 @@ ADV_UPD2.neki = (dt, a) => {
 $("nkGive").onclick = () => { if (!nk.on) return; $("nkGive").hidden = true; nekiLose("あきらめてしまった……<br><span class=\"small\">（ネキラク「……またね」）</span>"); };
 function nekiLose(why) {
   nekiCleanup(); adv.boss = null;
-  setTimeout(() => { advToTown(-57.5, -49); showMsg("🌈 ネキラクに負けた……", `${why}<br><br><span class="small">タワーの番人に話すと、もう一度ちょうせんできるよ</span>`, [{ label: "OK", fn: () => { controls = true; } }]); }, 1500);
+  advFade(true, 1200);
+  setTimeout(() => {
+    const H = townSave.home != null ? HOUSES[townSave.home] : null;
+    if (H) advWarp(H.x, 0.3, H.z, 0); else advToTown(-57.5, -49);
+    me.ko = 0; me.hp = 100; me.hunger = 100; me.stun = 0;
+    for (let i = 0; i < 10; i++) foodBag().push("onigiri"); saveTown(true);
+    advFade(false, 1500);
+    advCut([
+      { d: 2.6, cap: "……はっ！！", start: () => play("jump"), cam: () => advLook(me.pos.clone().add(new V3(0, 1, 0)), Math.PI, 3, 1.2) },
+      { d: 3, who: myName, cap: `${why}……<br>……と思ったら、<b>夢だった……！？</b>`, cam: () => advLook(me.pos.clone().add(new V3(0, 1, 0)), Math.PI + 0.6, 3.4, 0.6) },
+      { d: 3, cap: "なぜか体はぜんぶ元気！ まくらもとに <b>🍙 おにぎりが10こ</b> 置いてあった……", cam: () => advLook(me.pos.clone().add(new V3(0, 0.6, 0)), Math.PI, 2.6, 0.4) },
+    ], () => { ateShow(); atoast("🍙 おにぎり×10 をストックに入れた！（Q / 🍙 で食べる）<br><span class=\"small\">タワーの番人に話すと、またネキラクにちょうせんできるよ</span>", 4000); });
+  }, 1400);
 }
 function nekiWin(f) {
   advClearShots(); advClearLines();
@@ -15387,7 +15401,7 @@ function mallowUpdate(dt) {
   mallow.t += dt;
   mallow.rot += (mallow.rotTarget - mallow.rot) * Math.min(1, dt * 10);
   // 火に向いている面だけ焼ける（くるくる回すと、もう片方も焼ける）
-  const heat = 22 * dt;
+  const heat = 14 * dt;
   mallow.sides[mallow.face] = Math.min(110, mallow.sides[mallow.face] + heat);
   mallowDraw();
 }
@@ -15528,12 +15542,21 @@ ADV_UPD2.place = (dt) => {
     if (p.g.userData.statue && !p.g.userData.posed) p.g.userData.posed = true;
   }
   pl.near = best;
-  if (best && !(typeof rm !== "undefined" && rm.near) && !(typeof yu !== "undefined" && yu.near)) { pl.spot.x = me.pos.x; pl.spot.z = me.pos.z; pl.spot.y = me.pos.y; pl.spot.r = 0.5; } else pl.spot.r = 0;
+  if (best && !staticSpotNear() && !(typeof rm !== "undefined" && rm.near) && !(typeof yu !== "undefined" && yu.near)) { pl.spot.x = me.pos.x; pl.spot.z = me.pos.z; pl.spot.y = me.pos.y; pl.spot.r = 0.5; } else pl.spot.r = 0;
 };
 function placeInit() {
   pl.spot = addSpot(0, 0, () => pl.near ? `[E] ${placeKinds()[pl.near.it.k].name}（回す・動かす・しまう）` : "", () => { if (pl.near) openPlaceEdit(pl.near); }, 0);
   if (pl.spot.ring) pl.spot.ring.visible = false;
   pl.list = []; placeBuildAll();
+}
+
+// 動物・置き物の「近くで E」は、ふつうの E の場所（キャンプ・丸太など）が近いときはお休み
+function staticSpotNear() {
+  for (const s of town.spots) {
+    if (!s.r || s === yu.spot || s === pl.spot || (typeof rm !== "undefined" && s === rm.spot)) continue;
+    if (Math.hypot(s.x - me.pos.x, s.z - me.pos.z) < s.r && Math.abs(me.pos.y - s.y) < 2.5) { let L = ""; try { L = s.label(); } catch (e) {} if (L) return true; }
+  }
+  return false;
 }
 
 // =====================================================================
