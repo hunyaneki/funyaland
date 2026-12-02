@@ -463,6 +463,12 @@
   #advMash[hidden] { display: none; }
   #advMashB { font-size: 26px; padding: 18px 40px; border-radius: 999px; background: linear-gradient(#fff070, #ffb020); color: #3a2400; font-weight: 900; touch-action: manipulation; }
   body.advCutOn #hud, body.advCutOn #hudR, body.advCutOn #hpbar, body.advCutOn #foodbar, body.advCutOn #minimap, body.advCutOn #hotbar, body.advCutOn #help, body.advCutOn #touchUI, body.advCutOn #bTitle, body.advCutOn #bPause, body.advCutOn #prompt, body.advCutOn #wanted, body.advCutOn #advHud { visibility: hidden !important; }
+  #nkGive { position: fixed; z-index: 27; left: 50%; top: 58%; transform: translateX(-50%); font-size: 26px; padding: 16px 40px; border-radius: 999px; background: #8a8aa0; color: #fff; font-weight: 900; box-shadow: 0 0 30px #fff8; animation: nkG 0.6s infinite alternate; }
+  #nkGive[hidden] { display: none; } @keyframes nkG { to { transform: translateX(-50%) scale(1.08); } }
+  body.nkIll canvas { animation: nkIll 1.4s infinite linear; } @keyframes nkIll { 0% { filter: hue-rotate(0deg) blur(0px); } 50% { filter: hue-rotate(180deg) blur(1.5px) saturate(2); } 100% { filter: hue-rotate(360deg) blur(0px); } }
+  body.nkLight::before { content: ""; position: fixed; inset: 0; z-index: 8; pointer-events: none; background: radial-gradient(circle, #fff0 30%, #fffc 100%); animation: nkL .25s infinite alternate; } @keyframes nkL { to { opacity: .3; } }
+  body.advBurn::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 8; box-shadow: inset 0 0 120px 30px #ff7a2a88; }
+  body.advQuiet #wanted { display: none !important; }
   body.advSad canvas { filter: grayscale(.85) brightness(.85); }
   body.advPoison::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 8; box-shadow: inset 0 0 120px 30px #6aff3a88; }
   #walkP { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; gap: 8px; padding: calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom)); box-sizing: border-box; color: #fff; pointer-events: auto; background: linear-gradient(#2a1f4acc, #2a1f4a33 30%, #2a1f4a00 50%, #2a1f4a66 70%, #2a1f4aee); }
@@ -553,6 +559,7 @@
 <div id="advCap" hidden><div id="advCapWho"></div><div id="advCapTxt"></div><div id="advCapHint">▶ タップ・クリック・スペースで次へ</div></div>
 <div id="advFade"></div>
 <div id="advHud" hidden></div>
+<button id="nkGive" hidden>😢 あきらめる</button>
 <div id="advMash" hidden><div id="advMashT"></div><div class="advBar big"><i id="advMashFill"></i></div><div id="advMashTime"></div><button id="advMashB">⚡ れんだ！</button></div>
 <div id="walkP" hidden>
   <div class="wkTop"><b>🚶 歩けフニャランド</b><span class="small">🪙 <span id="wkCoins">0</span></span><button id="wkClose" class="sub">✖ もどる</button></div>
@@ -746,6 +753,7 @@
     <span class="small">持ち物</span>
     <button class="tool" id="bStaffNo">なし</button>
     <button class="tool" id="bStaffYes">🪄 銅像と瑠璃色の杖</button>
+    <button class="tool" id="bStaffNeki">🌈 ネキラクの杖</button>
     <span class="small" id="staffLock"></span>
   </div>
   <div class="row">
@@ -12261,7 +12269,9 @@ const AR = {
   sky:     { minX: -662, maxX: -538, minZ: -62, maxZ: 62, minY: 95, maxY: 170, name: "天空の世界" },
   space:   { minX: -662, maxX: -538, minZ: -62, maxZ: 62, minY: 280, maxY: 360, name: "宇宙" },
   stealth: { minX: -640, maxX: -560, minZ: 128, maxZ: 300, minY: 280, maxY: 340, name: "謎の塔" },
-  akumu:   { minX: 530, maxX: 670, minZ: 530, maxZ: 790, minY: 150, maxY: 290, name: "アクム" },
+  akumu:   { minX: 530, maxX: 670, minZ: 530, maxZ: 830, minY: 150, maxY: 290, name: "アクム" },
+  yuru:    { minX: 900, maxX: 1300, minZ: -40, maxZ: 40, minY: -6, maxY: 60, name: "ゆるっと島" },
+  neki:    { minX: 548, maxX: 652, minZ: 1048, maxZ: 1152, minY: 380, maxY: 440, name: "ネキラクの間" },
   memory:  { minX: 560, maxX: 640, minZ: 860, maxZ: 940, minY: 150, maxY: 290, name: "思い出の戦い" },
   mansion: { minX: 193, maxX: 237, minZ: 98, maxZ: 142, minY: -6, maxY: 30, name: "赤田の館の島" },
   room:    { minX: -30, maxX: 30, minZ: 670, maxZ: 730, minY: -6, maxY: 14, name: "マイルーム" },
@@ -12277,7 +12287,7 @@ const adv = { foes: [], shots: [], pickups: [], npcs: [], cut: null, cam: null, 
 const _onLand41 = onLand;
 onLand = function (x, z) {
   if (_onLand41(x, z)) return true;
-  for (const k of ["ug", "mansion", "room"]) { const a = AR[k]; if (x > a.minX && x < a.maxX && z > a.minZ && z < a.maxZ) return true; }
+  for (const k of ["ug", "mansion", "room", "yuru"]) { const a = AR[k]; if (x > a.minX && x < a.maxX && z > a.minZ && z < a.maxZ) return true; }
   return false;
 };
 
@@ -12452,29 +12462,68 @@ function advAoeUpdate(dt) {
 function advEyes(g, y, z, sx, r, col = 0x111111, glow) {
   for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), glow ? new THREE.MeshBasicMaterial({ color: col }) : advMat(col)); e.position.set(s * sx, y, z); g.add(e); }
 }
+// かわいい顔（大きいキラキラの目・ほっぺ・口）
+function advCuteFace(g, y, z, o = {}) {
+  const sx = o.sx || 0.14, r = o.r || 0.085, eyeC = o.eye || 0x1a1428;
+  for (const s of [-1, 1]) {
+    if (o.button && s === -1) {
+      // ぬいぐるみのボタンの目（つぎはぎゾンビ）
+      const b = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.1, r * 1.1, 0.03, 14), advMat(0x3a2a4a)); b.rotation.x = Math.PI / 2; b.position.set(s * sx, y, z); g.add(b);
+      for (const a of [0.8, -0.8]) { const x = new THREE.Mesh(new THREE.BoxGeometry(r * 1.6, 0.018, 0.01), new THREE.MeshBasicMaterial({ color: 0xe8e0d0 })); x.rotation.z = a; x.position.set(s * sx, y, z + 0.02); g.add(x); }
+      continue;
+    }
+    const e = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 12), new THREE.MeshToonMaterial({ color: eyeC })); e.scale.set(1, o.tall || 1.15, 0.6); e.position.set(s * sx, y, z); g.add(e);
+    if (o.iris) { const ir = new THREE.Mesh(new THREE.SphereGeometry(r * 0.55, 10, 8), new THREE.MeshBasicMaterial({ color: o.iris })); ir.scale.set(1, 1.15, 0.5); ir.position.set(s * sx, y - r * 0.15, z + r * 0.35); g.add(ir); }
+    const h1 = new THREE.Mesh(new THREE.SphereGeometry(r * 0.38, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); h1.position.set(s * sx + r * 0.3, y + r * 0.38, z + r * 0.55); g.add(h1);
+    const h2 = new THREE.Mesh(new THREE.SphereGeometry(r * 0.18, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff })); h2.position.set(s * sx - r * 0.25, y - r * 0.35, z + r * 0.55); g.add(h2);
+  }
+  if (o.cheek !== false) for (const s of [-1, 1]) { const c = new THREE.Mesh(new THREE.SphereGeometry(r * 0.8, 10, 8), new THREE.MeshBasicMaterial({ color: o.cheek || 0xff9ab8, transparent: true, opacity: 0.75 })); c.scale.set(1.2, 0.6, 0.3); c.position.set(s * (sx + r * 1.3), y - r * 1.5, z - 0.01); g.add(c); }
+  const mouth = o.mouth || "smile";
+  if (mouth === "smile" || mouth === "stitch") { const m = new THREE.Mesh(new THREE.TorusGeometry(r * 0.75, r * 0.16, 6, 14, Math.PI), new THREE.MeshBasicMaterial({ color: 0x3a1a2a })); m.rotation.z = Math.PI; m.position.set(0, y - r * 1.6, z + 0.01); g.add(m);
+    if (mouth === "stitch") for (let k = -2; k <= 2; k++) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.01, r * 0.6, 0.01), new THREE.MeshBasicMaterial({ color: 0x3a1a2a })); st.position.set(k * r * 0.32, y - r * 1.95 + Math.abs(k) * r * 0.12, z + 0.02); g.add(st); } }
+  if (mouth === "fang") { const m = new THREE.Mesh(new THREE.TorusGeometry(r * 0.7, r * 0.15, 6, 14, Math.PI), new THREE.MeshBasicMaterial({ color: 0x3a1a2a })); m.rotation.z = Math.PI; m.position.set(0, y - r * 1.5, z + 0.01); g.add(m); for (const s of [-1, 1]) { const f = new THREE.Mesh(new THREE.ConeGeometry(r * 0.22, r * 0.5, 4), new THREE.MeshBasicMaterial({ color: 0xffffff })); f.rotation.x = Math.PI; f.position.set(s * r * 0.4, y - r * 1.95, z + 0.02); g.add(f); } }
+  if (mouth === "o") { const m = new THREE.Mesh(new THREE.SphereGeometry(r * 0.45, 8, 6), new THREE.MeshBasicMaterial({ color: 0x3a1a2a })); m.scale.set(1, 1.2, 0.3); m.position.set(0, y - r * 1.7, z); g.add(m); }
+}
+function advRound(g, geo, color, x, y, z, sx = 1, sy = 1, sz = 1, ol = 1.07) { const m = new THREE.Mesh(geo, advMat(color)); m.position.set(x, y, z); m.scale.set(sx, sy, sz); g.add(m); if (typeof outline === "function" && ol) outline(m, ol); return m; }
 function advMakeFoeMesh(kind) {
   const g = new THREE.Group();
   if (kind === "zombie") {
-    const sk = advMat(0x8ac070), cl = advMat(0x5a5a7a);
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.7, 10), cl); b.position.y = 0.6; g.add(b);
-    const h = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), sk); h.position.y = 1.18; g.add(h);
-    advEyes(g, 1.24, 0.28, 0.12, 0.07, 0xff3a3a, true);
-    const m = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.04, 0.02), advMat(0x3a1a1a)); m.position.set(0, 1.07, 0.32); g.add(m);
-    for (const s of [-1, 1]) { const a = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.55, 8), sk); a.rotation.x = Math.PI / 2; a.position.set(s * 0.3, 0.82, 0.28); g.add(a); const l = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.3, 8), cl); l.position.set(s * 0.15, 0.15, 0); g.add(l); }
-    for (let k = 0; k < 3; k++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.02), advMat(0xc8a070)); p.position.set(rand(-0.25, 0.25), rand(0.4, 0.85), 0.36); g.add(p); } // つぎはぎ
+    // ぬいぐるみのゾンビ：ミント色・つぎはぎ・ボタンの目
+    const sk = 0xa8e0a8, cl = 0x8a8ac8;
+    advRound(g, new THREE.SphereGeometry(0.36, 16, 12), cl, 0, 0.5, 0, 1, 1.05, 0.9);
+    advRound(g, new THREE.SphereGeometry(0.4, 16, 12), sk, 0, 1.12, 0, 1.1, 0.95, 1);
+    advCuteFace(g, 1.14, 0.36, { button: true, mouth: "stitch", cheek: 0xc8ffb0 });
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.05, 6, 20), advMat(0xf4eee0)); band.rotation.set(Math.PI / 2 - 0.25, 0, 0.2); band.position.set(0, 1.32, 0); g.add(band);
+    for (const s of [-1, 1]) { advRound(g, new THREE.SphereGeometry(0.12, 10, 8), sk, s * 0.3, 0.85, 0.3, 1, 1, 1.5); advRound(g, new THREE.SphereGeometry(0.13, 10, 8), cl, s * 0.17, 0.12, 0.05, 1, 0.7, 1.3); }
+    for (let k = 0; k < 2; k++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.02), advMat([0xffc87a, 0xff9ab8][k])); p.position.set(k ? 0.14 : -0.12, k ? 0.42 : 0.62, 0.33); p.rotation.z = k ? 0.3 : -0.2; g.add(p); }
+    for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), advMat(sk)); e.position.set(s * 0.36, 1.42, 0); g.add(e); }
   } else if (kind === "alien") {
-    const sk = advMat(0x9ae86a);
-    const b = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), advMat(0x6a4ac0)); b.scale.y = 1.2; b.position.y = 0.55; g.add(b);
-    const h = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 12), sk); h.scale.set(1.1, 0.95, 1); h.position.y = 1.2; g.add(h);
-    for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), advMat(0x111111)); e.scale.set(1, 1.5, 0.6); e.position.set(s * 0.17, 1.24, 0.34); g.add(e);
-      const an = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.4, 6), sk); an.position.set(s * 0.18, 1.7, 0); an.rotation.z = -s * 0.3; g.add(an);
-      const bl = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff5cff })); bl.position.set(s * 0.25, 1.9, 0); g.add(bl); }
-    const gun = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.4), advMat(0xd0d0e0)); gun.position.set(0.35, 0.65, 0.25); g.add(gun);
+    // まるっこい宇宙人：大きいつやつやの目・アンテナ
+    const sk = 0xb8f08a;
+    advRound(g, new THREE.SphereGeometry(0.34, 14, 12), 0x8a6ae0, 0, 0.5, 0, 1, 1.1, 0.95);
+    advRound(g, new THREE.SphereGeometry(0.46, 16, 14), sk, 0, 1.18, 0, 1.15, 0.92, 1);
+    advCuteFace(g, 1.2, 0.38, { sx: 0.17, r: 0.12, tall: 1.3, iris: 0x4a2a8a, mouth: "o", cheek: 0xff9ad0 });
+    for (const s of [-1, 1]) {
+      const an = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.38, 6), advMat(sk)); an.position.set(s * 0.18, 1.68, 0); an.rotation.z = -s * 0.35; g.add(an);
+      const bl = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), new THREE.MeshBasicMaterial({ color: s < 0 ? 0xff7ae0 : 0x7ae0ff })); bl.position.set(s * 0.25, 1.86, 0); g.add(bl);
+      advRound(g, new THREE.SphereGeometry(0.1, 8, 6), sk, s * 0.34, 0.62, 0.12);
+      advRound(g, new THREE.SphereGeometry(0.11, 8, 6), 0x8a6ae0, s * 0.15, 0.12, 0.05, 1, 0.7, 1.3);
+    }
+    const belt = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.035, 6, 18), advMat(0xffd84a)); belt.rotation.x = Math.PI / 2; belt.position.y = 0.42; g.add(belt);
+    const gun = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.3, 8), advMat(0xf0f0ff)); gun.rotation.x = Math.PI / 2; gun.position.set(0.38, 0.6, 0.28); g.add(gun);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshBasicMaterial({ color: 0x7cff6a })); tip.position.set(0.38, 0.6, 0.45); g.add(tip);
   } else if (kind === "akumun") {
-    const b = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 12), advMat(0x3a1a5a, 0x1a0a2a)); b.scale.y = 0.85; b.position.y = 0.5; g.add(b);
-    advEyes(g, 0.62, 0.42, 0.2, 0.1, 0xff2a2a, true);
-    for (let k = 0; k < 5; k++) { const s = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.35, 6), advMat(0x6a2a8a)); const a = k / 5 * Math.PI * 2; s.position.set(Math.cos(a) * 0.4, 0.85, Math.sin(a) * 0.4); s.rotation.set(Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6); g.add(s); }
-    const m = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.03, 6, 12, Math.PI), new THREE.MeshBasicMaterial({ color: 0xffffff })); m.position.set(0, 0.42, 0.5); m.rotation.z = Math.PI; g.add(m);
+    // ふわふわのアクムン：小さいツノ・コウモリのはね
+    const c = 0x7a4ab0;
+    advRound(g, new THREE.SphereGeometry(0.52, 16, 14), c, 0, 0.52, 0, 1.05, 0.92, 1);
+    advCuteFace(g, 0.6, 0.47, { sx: 0.17, r: 0.1, iris: 0xff4a6a, mouth: "fang", cheek: 0xff8ac8 });
+    for (const s of [-1, 1]) {
+      const h = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.24, 8), advMat(0xffe0f0)); h.position.set(s * 0.22, 1.02, 0.05); h.rotation.z = -s * 0.35; g.add(h);
+      const w = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.45, 3), advMat(0x4a2a6a)); w.rotation.set(0, 0, s * (Math.PI / 2 + 0.3)); w.scale.z = 0.25; w.position.set(s * 0.6, 0.7, -0.1); g.add(w);
+      advRound(g, new THREE.SphereGeometry(0.1, 8, 6), c, s * 0.2, 0.08, 0.1, 1, 0.6, 1.2);
+    }
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.4, 6), advMat(c)); tail.position.set(0, 0.35, -0.55); tail.rotation.x = -1.1; g.add(tail);
+    const tt = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.14, 3), advMat(0xff6a9a)); tt.position.set(0, 0.22, -0.75); tt.rotation.x = -2.2; g.add(tt);
   } else if (kind === "ore") {
     const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.75, 0), advMat(0x6a6058)); rock.position.y = 0.55; rock.scale.y = 0.8; g.add(rock);
   }
@@ -12681,16 +12730,20 @@ function advHeldLook() {
     };
   }
   const L = H.userData.adv;
-  const staffOn = (myLook.staff && advS().akDone && !me.limp) || adv.holdStaff;
-  for (const k in L) L[k].visible = (k === "staff" ? staffOn && !L.ironsw.visible : me.held === k && !me.limp);
+  const neki = myLook.staff === "neki" && advS().nekiDone;
+  if (!L.nstaff) { L.nstaff = new THREE.Group(); advStaffMesh(L.nstaff, 0.85, true); L.nstaff.visible = false; H.add(L.nstaff); }
+  const staffOn = (myLook.staff && advS().akDone && !me.limp && !neki) || adv.holdStaff;
+  L.nstaff.visible = neki && !me.limp && !(me.held in L && me.held !== "staff" && me.held !== "nstaff");
+  for (const k in L) if (k !== "nstaff") L[k].visible = (k === "staff" ? staffOn && !L.ironsw.visible : me.held === k && !me.limp);
   if (staffOn && (me.held === "ironsw" || me.held === "goldsw" || me.held === "diasw" || me.held === "ugun")) L.staff.visible = false;
 }
 // 銅像と瑠璃色の石の杖
-function advStaffMesh(g, s = 1) {
+function advStaffMesh(g, s = 1, rainbow = false) {
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03 * s, 0.035 * s, 1.3 * s, 8), advMat(0x8a5a3a)); pole.position.y = 0.3 * s; g.add(pole);
   const st = new THREE.Mesh(new THREE.SphereGeometry(0.1 * s, 10, 8), advMat(0x9a9a8a)); st.scale.y = 1.4; st.position.y = 1.02 * s; g.add(st); // 小さな銅像
   const sh = new THREE.Mesh(new THREE.SphereGeometry(0.07 * s, 10, 8), advMat(0x9a9a8a)); sh.position.y = 1.2 * s; g.add(sh);
-  const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.11 * s, 0), new THREE.MeshToonMaterial({ color: 0x2a5ad8, emissive: 0x1a2a8a })); gem.position.y = 1.36 * s; g.add(gem); // 瑠璃色の石
+  const gem = new THREE.Mesh(new THREE.OctahedronGeometry((rainbow ? 0.15 : 0.11) * s, 0), new THREE.MeshToonMaterial({ color: rainbow ? 0xff9af0 : 0x2a5ad8, emissive: rainbow ? 0x6a2a8a : 0x1a2a8a })); gem.position.y = 1.36 * s; g.add(gem); // 瑠璃色の石
+  if (rainbow) { pole.material = advMat(0xffd84a); st.material = advMat(0xffe890); sh.material = advMat(0xffe890); [0xff5c5c, 0xffd84a, 0x6ad86a, 0x4ab0ff, 0xb06aff].forEach((c, i) => { const r = new THREE.Mesh(new THREE.TorusGeometry((0.2 + i * 0.03) * s, 0.012 * s, 6, 20), new THREE.MeshBasicMaterial({ color: c })); r.position.y = 1.36 * s; r.rotation.x = Math.PI / 2 + i * 0.3; g.add(r); }); }
   return g;
 }
 
@@ -12733,6 +12786,7 @@ const AREA_LOOK = {
   room:    { bg: 0x2a2030, fog: [0x2a2030, 30, 80], hemi: 0.85, sun: 0.5 },
 };
 function advAreaLook(a, dt) {
+  if (a === "yuru" && typeof yuruLook === "function") { yuruLook(dt); return; }
   const L = a ? AREA_LOOK[a] : null;
   const inside = !!L || (a === "mansion" && advMansionInside());
   const WF = town.weatherFx; if (WF) { const o = WF.p || WF.g; if (o && o.visible !== undefined) o.visible = !inside; }
@@ -12854,7 +12908,7 @@ function ugSmallTalk() {
     "わしはずっと、この<b>300年の謎</b>を解こうとしている。",
     "そして今……<b>ちょうど300年目</b>だ。<br>わしはずっと、備えている……。",
   ], () => {
-    const s = advS(); if (!s.ugTalk) { s.ugTalk = true; saveTown(true); advUgOpenWall(); setTimeout(() => toast("（地下の「1500年2月6日」のかべに、なにか変化があったかもしれない……）", 3500), 400); }
+    const s = advS(); if (!s.ugTalk) { s.ugTalk = true; saveTown(true); advUgOpenWall(); setTimeout(() => atoast("（地下の「1500年2月6日」のかべに、なにか変化があったかもしれない……）", 3500), 400); }
   });
 }
 function advUgOpenWall() {
@@ -13053,7 +13107,7 @@ function ugBossFail() {
   if (ug.keeperHub.gun) { ug.keeperHub.g.remove(ug.keeperHub.gun); ug.keeperHub.gun = null; }
   advNpcShow(ug.keeperHub, false); advClearShots();
   adv.check.ug = UG.start;
-  setTimeout(() => toast("やられてしまった……<br><span class=\"small\">奥の銅像のお札を調べると、もう一度戦えるよ</span>", 3500), 800);
+  setTimeout(() => atoast("やられてしまった……<br><span class=\"small\">奥の銅像のお札を調べると、もう一度戦えるよ</span>", 3500), 800);
 }
 function ugBossReset() { const B = adv.boss; if (!B || B.rematch) return; ugBossFail(); }
 function advClearShots() { for (const s of adv.shots) { world.remove(s.m); if (s.fill) world.remove(s.fill); } adv.shots = []; }
@@ -13063,7 +13117,7 @@ function advClearShots() { for (const s of adv.shots) { world.remove(s.m); if (s
 // =====================================================================
 const SKY = { x: -600, y: 120, z: 0, start: { x: -600, y: 120.3, z: 14, yaw: 0 } };
 const SPC = { x: -600, y: 300, z: 0, start: { x: -600, y: 300.3, z: 30, yaw: 0 }, tower: { x: -562, z: -22 } };
-const STL = { x: -600, y: 300, floors: [150, 190, 230], top: 275, hw: 15 };
+const STL = { x: -600, y: 300, floors: [150, 190, 230], top: 276, hw: 15, topHw: 22 };
 const SKY_KEEPER_POS = { x: -57.5, z: -64.5 };
 const sp = { on: false, t: 0, score: 0, alienT: 0, mode: null, floor: 0, alarm: 0 };
 
@@ -13222,7 +13276,7 @@ const STL_MAP = [
 ];
 function advBuildStealth() {
   const Y = STL.y, X = STL.x, H = STL.hw;
-  const room = (cz, label) => {
+  const room = (cz, label, H = STL.hw) => {
     addBox(X, Y - 1, cz, H * 2, 1, H * 2, 0x3a3a4c);
     for (const [w, d, x, z] of [[1, H * 2, X - H, cz], [1, H * 2, X + H, cz], [H * 2, 1, X, cz - H], [H * 2, 1, X, cz + H]]) addBox(x, Y, z, w, 6, d, 0x4a4a64);
     const c = addBox(X, Y + 6, cz, H * 2, 0.5, H * 2, 0x222232, { collide: false }); c.castShadow = false;
@@ -13237,7 +13291,7 @@ function advBuildStealth() {
     addSpot(X, cz - H + 2, () => sp.mode === "stealth" ? "[E] ⬆️ 上の階へ（エレベーター）" : "", () => { if (sp.mode !== "stealth") return; stealthFloor(i + 1); }, 1.8, Y);
   });
   // 最上階：緑の液体の中の化け物
-  room(STL.top, "謎の塔 最上階");
+  room(STL.top, "謎の塔 最上階", STL.topHw);
   const tank = new THREE.Group(); tank.position.set(X, Y, STL.top - 6); world.add(tank);
   const glass = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 5, 24, 1, true), new THREE.MeshToonMaterial({ color: 0xbfefff, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })); glass.position.y = 2.6; tank.add(glass);
   const liquid = new THREE.Mesh(new THREE.CylinderGeometry(2.45, 2.45, 4.6, 24), new THREE.MeshBasicMaterial({ color: 0x4aff6a, transparent: true, opacity: 0.4, depthWrite: false })); liquid.position.y = 2.5; tank.add(liquid);
@@ -13250,17 +13304,17 @@ function advBuildStealth() {
 function stealthStart() {
   sp.on = true; sp.mode = "stealth"; sp.t = 420; sp.alarm = 0;
   spResetTank();
-  adv.timers.stealth = { show: () => `🕵️ 謎の塔にせん入中　のこり <b>${advMmss(Math.max(0, sp.t))}</b>（瑠璃色の石で7分）　${sp.floor < 3 ? `${sp.floor + 1}F` : "最上階"}<br><span class="small">見張りの赤い所に入るとバレる！　Shift でぬいぐるみのふり</span>` };
+  adv.timers.stealth = { show: () => `🕵️ 謎の塔にせん入中　のこり <b>${advMmss(Math.max(0, sp.t))}</b>（瑠璃色の石で7分）　${sp.floor < 3 ? `${sp.floor + 1}F` : "最上階"}${gameTime - (sp.hintT || 0) < 5 ? `<br><span class="small">見張りの赤い所に入るとバレる！　Shift でぬいぐるみのふり</span>` : ""}` };
   stealthFloor(0, true);
 }
 function stealthFloor(i, first) {
-  sp.floor = i;
+  sp.floor = i; sp.hintT = gameTime;
   for (const f of adv.foes.slice()) if (f.kind === "guard") advRemoveFoe(f);
   if (i < 3) {
     const cz = STL.floors[i];
     advWarp(STL.x, STL.y + 0.2, cz + STL.hw - 4.5, 0, first ? "🕵️ 謎の塔にせん入した！ 見張りに<b>見つからないように</b>エレベーターまで行こう<br><span class=\"small\">赤い所に入らない・Shift でぬいぐるみのふりをすると見のがしてくれる</span>" : `⬆️ ${i + 1}F に着いた！`);
     STL_MAP[i].guards.forEach((path) => spGuard(path.map(([x, z]) => new V3(STL.x + x, STL.y, cz + z))));
-  } else advWarp(STL.x, STL.y + 0.2, STL.top + STL.hw - 4.5, 0, "⬆️ 最上階に着いた……！ 奥に、なにかある");
+  } else advWarp(STL.x, STL.y + 0.2, STL.top + STL.topHw - 4.5, 0, "⬆️ 最上階に着いた……！ 奥に、なにかある");
 }
 function spGuard(path) {
   const f = advFoe("alien", path[0].x, path[0].y, path[0].z, { hp: 999, name: "👽 見張り", ai: spGuardAI });
@@ -13368,7 +13422,7 @@ function spBossAI(f, dt) {
   const dx = me.pos.x - f.pos.x, dz = me.pos.z - f.pos.z, d = Math.hypot(dx, dz) || 1;
   if (f.dash > 0) {
     f.dash -= dt; f.pos.x += f.dx * 13 * dt; f.pos.z += f.dz * 13 * dt; f.moving = true;
-    f.pos.x = clamp(f.pos.x, STL.x - STL.hw + 2.5, STL.x + STL.hw - 2.5); f.pos.z = clamp(f.pos.z, STL.top - STL.hw + 2.5, STL.top + STL.hw - 2.5);
+    f.pos.x = clamp(f.pos.x, STL.x - STL.topHw + 2.5, STL.x + STL.topHw - 2.5); f.pos.z = clamp(f.pos.z, STL.top - STL.topHw + 2.5, STL.top + STL.topHw - 2.5);
     if (!f.dashHit && me.ko <= 0 && Math.hypot(me.pos.x - f.pos.x, me.pos.z - f.pos.z) < 2.2) { f.dashHit = true; getHit({ dx: f.dx, dz: f.dz, dmg: 14, pow: 1.6, why: "化け物につっこまれた！" }); }
     return;
   }
@@ -13423,11 +13477,11 @@ const AK_PLAT = (() => {
   const put = (dx, w, d, rise = 0, k) => { y = +(y + rise).toFixed(2); const z = edge + 1.5 + d / 2; P.push([600 + dx, y, z, w, d, k]); edge = z + d / 2; };
   const steps = (list) => { for (const [dx, rise] of list) put(dx, 4, 4, rise); };
   steps([[0, 0], [2, 0.6], [-0.5, 0.6]]); put(0, 10, 10, 0, "c");
-  steps([[-2, 0.6], [0.5, 0.6], [2.5, 0], [0.5, 0]]); put(0, 6, 6, 0); put(0, 18, 18, 0, "a1");
+  steps([[-2, 0.6], [0.5, 0.6], [2.5, 0], [0.5, 0]]); put(0, 6, 6, 0); put(0, 30, 30, 0, "a1");
   steps([[0, 0.6], [-2.5, 0.6], [-1, 0]]); put(0, 8, 8, 0, "c");
-  steps([[2, 0.6], [0, 0.6]]); put(0, 6, 6, 0); put(0, 18, 18, 0, "a2");
+  steps([[2, 0.6], [0, 0.6]]); put(0, 6, 6, 0); put(0, 30, 30, 0, "a2");
   steps([[1.5, 0.6], [-1, 0.6], [1, 0]]); put(0, 8, 8, 0, "c");
-  steps([[-2, 0.6], [0.5, 0.6]]); put(0, 6, 6, 0); put(0, 24, 22, 0, "a3");
+  steps([[-2, 0.6], [0.5, 0.6]]); put(0, 6, 6, 0); put(0, 38, 36, 0, "a3");
   return P;
 })();
 const ak = { arenas: {}, walls: [], phase: null, staff: null, cages: [], neki: null, tower: [] };
@@ -13460,10 +13514,10 @@ function advBuildAkumu() {
   for (let i = 0; i < 12; i++) { const e = new THREE.Mesh(new THREE.SphereGeometry(rand(1, 2.5), 12, 10), new THREE.MeshBasicMaterial({ color: 0xff2a4a, fog: false })); e.position.set(600 + rand(-60, 60), 230 + rand(0, 40), 600 + rand(-40, 180)); e.scale.y = 0.4; world.add(e); }
   addSpot(600, 541, () => "[E] 🏠 町にもどる（あとでまた来られる）", () => { advToTown(-57.5, -49, "🏠 町にもどった"); }, 2, 200);
   // 思い出の戦いの会場
-  addBox(MEM.x, MEM.y - 1.2, MEM.z, 30, 1.2, 30, 0x2a1a3a);
-  for (const [w, d, x, z] of [[1, 30, MEM.x - 15, MEM.z], [1, 30, MEM.x + 15, MEM.z], [30, 1, MEM.x, MEM.z - 15], [30, 1, MEM.x, MEM.z + 15]]) { const b = addBox(x, MEM.y, z, w, 4, d, 0xb060ff); b.material = new THREE.MeshBasicMaterial({ color: 0xb060ff, transparent: true, opacity: 0.25 }); }
-  const ml = makeLabel("🌙 思い出の戦い", "#ffd84a", 2); ml.position.set(MEM.x, MEM.y + 7, MEM.z - 14); world.add(ml);
-  addSpot(MEM.x, MEM.z + 12, () => adv.boss ? "" : "[E] 🏠 町にもどる", () => advToTown(-57.5, -49), 2, MEM.y);
+  addBox(MEM.x, MEM.y - 1.2, MEM.z, 46, 1.2, 46, 0x2a1a3a);
+  for (const [w, d, x, z] of [[1, 46, MEM.x - 23, MEM.z], [1, 46, MEM.x + 23, MEM.z], [46, 1, MEM.x, MEM.z - 23], [46, 1, MEM.x, MEM.z + 23]]) { const b = addBox(x, MEM.y, z, w, 4, d, 0xb060ff); b.material = new THREE.MeshBasicMaterial({ color: 0xb060ff, transparent: true, opacity: 0.25 }); }
+  const ml = makeLabel("🌙 思い出の戦い", "#ffd84a", 2); ml.position.set(MEM.x, MEM.y + 7, MEM.z - 22); world.add(ml);
+  addSpot(MEM.x, MEM.z + 19, () => adv.boss ? "" : "[E] 🏠 町にもどる", () => advToTown(-57.5, -49), 2, MEM.y);
   // 町のタワー：2人の番人
   ak.ugK = advNpc(-59, 0, -51, { name: "⛏️ 地下世界の番人", look: { skin: 0xc8a888, cloth: 0x7a5a3a, helmet: true, beard: true }, ry: 0.9, talk: akTowerTalk, prompt: () => advS().akDone ? "[E] 🌙 番人たち（思い出の戦い）" : "[E] 🗣️ 番人たちが話している……" });
   ak.skK = advNpc(-56, 0, -51, { name: "☁️ 天空の番人", look: { skin: 0xf0e0c8, cloth: 0xe8e8ff, halo: true, wings: true, beard: true }, ry: -0.9, talk: akTowerTalk, prompt: () => advS().akDone ? "[E] 🌙 番人たち（思い出の戦い）" : "[E] 🗣️ 番人たちが話している……" });
@@ -13475,7 +13529,7 @@ function advSagaCheck() {
   const s = advS();
   if (s.ugDone && s.spDone && ak.ugK) {
     advNpcShow(ak.ugK, true); advNpcShow(ak.skK, true);
-    if (!s.akDone) setTimeout(() => toast("🗼 地図の<b>タワー</b>で、地下の番人と天空の番人が話しているらしい……", 4500), 4000);
+    if (!s.akDone) setTimeout(() => atoast("🗼 地図の<b>タワー</b>で、地下の番人と天空の番人が話しているらしい……", 4500), 4000);
   }
 }
 function akTowerTalk() {
@@ -13510,7 +13564,7 @@ function akWalls(key, on) {
   for (const w of ak.walls) { world.remove(w.m); const i = colliders.indexOf(w.c); if (i >= 0) colliders.splice(i, 1); }
   ak.walls = [];
   if (!on) return;
-  const A = ak.arenas[key] || { x: MEM.x, z: MEM.z, w: 30, d: 30, top: MEM.y };
+  const A = ak.arenas[key] || { x: MEM.x, z: MEM.z, w: 46, d: 46, top: MEM.y };
   for (const [w, d, x, z] of [[0.6, A.d, A.x - A.w / 2, A.z], [0.6, A.d, A.x + A.w / 2, A.z], [A.w, 0.6, A.x, A.z - A.d / 2], [A.w, 0.6, A.x, A.z + A.d / 2]]) {
     const m = addBox(x, A.top, z, w, 5, d, 0xb060ff); m.material = new THREE.MeshBasicMaterial({ color: 0xb060ff, transparent: true, opacity: 0.3, depthWrite: false });
     ak.walls.push({ m, c: colliders[colliders.length - 1] });
@@ -13519,11 +13573,11 @@ function akWalls(key, on) {
 ADV_UPD.akumu = (dt, a) => {
   const s = advS();
   // 落ちた
-  if (Math.abs(me.pos.x - AK.x) < 80 && me.pos.z > 520 && me.pos.z < 800 && me.pos.y < 188 && me.pos.y > 20) {
+  if (Math.abs(me.pos.x - AK.x) < 80 && me.pos.z > 520 && me.pos.z < 830 && me.pos.y < 188 && me.pos.y > 20) {
     const c = adv.check.akumu || AK.start; toast("ひゅ〜ん！ 落ちてしまった…… チェックポイントからやりなおし", 1800);
     spawnMe(c.x, c.y, c.z, c.yaw || 0); me.hp = Math.max(10, me.hp - 10);
   }
-  if (Math.abs(me.pos.x - MEM.x) < 60 && Math.abs(me.pos.z - MEM.z) < 60 && me.pos.y < 188 && me.pos.y > 20) spawnMe(MEM.x, MEM.y + 0.3, MEM.z + 10, 0);
+  if (Math.abs(me.pos.x - MEM.x) < 60 && Math.abs(me.pos.z - MEM.z) < 60 && me.pos.y < 188 && me.pos.y > 20) spawnMe(MEM.x, MEM.y + 0.3, MEM.z + 16, 0);
   if (a !== "akumu") return;
   // チェックポイント
   const P = me.onGround ? akPlatUnder(me.pos) : null;
@@ -13545,7 +13599,7 @@ ADV_UPD.akumu = (dt, a) => {
 ADV_ENTER.akumu = (inn) => { if (!inn && (adv.boss || ak.phase)) akReset(); if (inn && !adv.foes.some((f) => f.kind === "akumun")) akSpawnMinions(); };
 function akFail() {
   akReset();
-  setTimeout(() => toast("やられてしまった……　ボスの場所に入ると、もう一度戦えるよ", 3200), 600);
+  setTimeout(() => atoast("やられてしまった……　ボスの場所に入ると、もう一度戦えるよ", 3200), 600);
 }
 function akReset() {
   for (const f of adv.foes.slice()) if (f.boss || f.kind === "boss2") advRemoveFoe(f);
@@ -13801,9 +13855,9 @@ function akFinalBeam() {
     akReset();
     advToTown(-57.5, -49); advFade(false, 1000);
     setTimeout(() => advTalk("⛏️☁️ 2人の番人", ["……もどってこられたな。", "<b>本当に、ありがとう。</b><br>アクムがなくなって、悪いモンスターが大量発生することもなくなった。", "これは、わしら2人からのお礼じゃ。<br>それと……あの杖は、君が持っているといい。"], () => {
-      const s = advS(); s.akDone = true; saveTown(true);
+      const s = advS(); s.akDone = true; s.waWins = (s.waWins || 0) + 1; saveTown(true);
       gotCoins(10000, "🏅 2人の番人からのお礼！"); giveTitle(T41 + 2); play("clear"); hype("🏆 アクムをこわした！", "+10000コイン", "#ffd84a");
-      setTimeout(() => toast("🪄 キャラメイクで「銅像と瑠璃色の杖」を持てるようになった！<br>🗼 タワーの番人に話すと、ボスと<b>再戦</b>できるよ", 5000), 2500);
+      setTimeout(() => atoast("🪄 キャラメイクで「銅像と瑠璃色の杖」を持てるようになった！<br>🗼 タワーの番人に話すと、ボスと<b>再戦</b>できるよ", 5000), 2500);
     }), 1300);
   });
 }
@@ -13830,18 +13884,21 @@ const MEM_BOSS = [
   { k: "ka", name: "💧 カナシン", hp: 900, mesh: akMakeKanashin, ai: akKanashinAI, size: 2.2 },
   { k: "wa", name: "👑 ワルベ【ワルユメ属性】", hp: 2400, mesh: akMakeWarube, ai: akWarubeAI, size: 3.2 },
 ];
-function memSpAI(f, dt) { const keep = { x: STL.x, top: STL.top, hw: STL.hw }; STL.x = MEM.x; STL.top = MEM.z; STL.hw = 15; const y0 = STL.y; STL.y = MEM.y; try { spBossAI(f, dt); } finally { STL.x = keep.x; STL.top = keep.top; STL.hw = keep.hw; STL.y = y0; } }
+function memSpAI(f, dt) { const keep = { x: STL.x, top: STL.top, hw: STL.topHw }; STL.x = MEM.x; STL.top = MEM.z; STL.topHw = 23; const y0 = STL.y; STL.y = MEM.y; try { spBossAI(f, dt); } finally { STL.x = keep.x; STL.top = keep.top; STL.topHw = keep.hw; STL.y = y0; } }
 function memMenu() {
   const rows = MEM_BOSS.map((B) => ({ name: B.name, desc: `体力 ${B.hp}　かつと 200コイン`, btn: "戦う！", fn: () => { closeShop(); memStart(B); return false; } }));
+  const s = advS();
+  if ((s.waWins || 0) >= 3) rows.unshift({ name: "✨ 番人の、ひみつの話……", desc: s.nekiDone ? "ネキラクと、もう一度戦える" : "ワルベに3回勝った君に、話がある", btn: "聞く", fn: () => { closeShop(); nekiTalk(); return false; } });
+  else rows.push({ html: `<span class="small">（ワルベに勝った回数：${s.waWins || 0}/3）</span>` });
   openPanel("🌙 思い出の戦い", "番人たち「あの戦いを、もう一度思い出すかい？」", rows, memMenu);
 }
 function memStart(B) {
-  advWarp(MEM.x, MEM.y + 0.3, MEM.z + 10, 0, `🌙 思い出の戦い：${B.name}`);
+  advWarp(MEM.x, MEM.y + 0.3, MEM.z + 16, 0, `🌙 思い出の戦い：${B.name}`);
   for (const f of adv.foes.slice()) if (f.area === "memory") advRemoveFoe(f);
-  const A = { x: MEM.x, z: MEM.z, w: 30, d: 30, top: MEM.y };
-  const f = advFoe("mem", MEM.x, MEM.y, MEM.z - 6, { boss: true, hp: B.hp, name: B.name, mesh: B.mesh, ai: B.ai, size: B.size });
+  const A = { x: MEM.x, z: MEM.z, w: 46, d: 46, top: MEM.y };
+  const f = advFoe("mem", MEM.x, MEM.y, MEM.z - 10, { boss: true, hp: B.hp, name: B.name, mesh: B.mesh, ai: B.ai, size: B.size });
   f.rematch = true; f.arena = A; f.slow = 1; f.y0 = MEM.y;
-  f.onDead = () => { setTimeout(() => { gotCoins(200, `🌙 ${B.name}に勝った！`); hype("🌙 勝利！", B.name, "#ffd84a"); }, 600); setTimeout(() => advToTown(-57.5, -49), 2600); };
+  f.onDead = () => { if (B.k === "wa") { const s = advS(); s.waWins = (s.waWins || 0) + 1; saveTown(true); } setTimeout(() => { agotCoins(200, `🌙 ${B.name}に勝った！`); hype("🌙 勝利！", B.name, "#ffd84a"); }, 600); setTimeout(() => advToTown(-57.5, -49), 2600); };
   adv.boss = f;
 }
 ADV_UPD.memory = (dt, a) => {
@@ -14408,13 +14465,768 @@ function advWrapRespawn() {
 ADV_UPD.zz = () => advWrapRespawn();
 // キャラメイク：杖を持つ
 function staffUi() {
-  const ok = !!advS().akDone;
-  $("bStaffYes").classList.toggle("on", !!myLook.staff && ok); $("bStaffNo").classList.toggle("on", !myLook.staff || !ok);
-  $("staffLock").textContent = ok ? "" : "🔒 アクムの物語をクリアすると使える";
+  const ok = !!advS().akDone, nok = !!advS().nekiDone;
+  $("bStaffYes").classList.toggle("on", myLook.staff === true && ok); $("bStaffNeki").classList.toggle("on", myLook.staff === "neki" && nok); $("bStaffNo").classList.toggle("on", !myLook.staff || !ok);
+  $("staffLock").textContent = ok ? (nok ? "" : "🌈 は裏ボスに勝つと使える") : "🔒 アクムの物語をクリアすると使える";
 }
+$("bStaffNeki").onclick = () => { if (!advS().nekiDone) { toast("🔒 裏ボス「ネキラク」に勝つと、持てるようになるよ", 2600); return; } myLook.staff = "neki"; saveMyLook(); staffUi(); play("item"); };
 $("bStaffNo").onclick = () => { myLook.staff = false; saveMyLook(); staffUi(); play("item"); };
 $("bStaffYes").onclick = () => { if (!advS().akDone) { toast("🔒 アクムの物語（地下と宇宙の物語のあと）をクリアすると、持てるようになるよ", 2600); return; } myLook.staff = true; saveMyLook(); staffUi(); play("item"); };
 staffUi();
+
+// =====================================================================
+//  42. 新しい世界の調整（しずかな世界・BGM・新しいじょうたい・ビーム）
+// =====================================================================
+// ---- 館・地下・宇宙・空などでは、町のお知らせは出さない ----
+const QUIET_AREAS = new Set(["ug", "sky", "space", "stealth", "akumu", "memory", "mansion", "yuru", "neki"]);
+function advQuiet() { return mode === "town" && QUIET_AREAS.has(adv.area); }
+const _toast42 = toast;
+toast = function (t, ms) { if (advQuiet() && !adv.say && !/称号|🏅/.test(String(t))) return; return _toast42(t, ms); };
+function advSay(fn) { const p = adv.say; adv.say = true; try { return fn(); } finally { adv.say = p; } }
+function atoast(t, ms) { return advSay(() => toast(t, ms)); }
+function agotCoins(v, why) { return advSay(() => gotCoins(v, why)); }
+const _addSpot42 = addSpot;
+addSpot = function (x, z, label, act, r, y) { return _addSpot42(x, z, label, act ? (...a) => advSay(() => act(...a)) : act, r, y); };
+const _showMsg42 = showMsg;
+showMsg = function (title, html, buttons) { return _showMsg42(title, html, (buttons || []).map((b) => ({ ...b, fn: (...a) => advSay(() => b.fn(...a)) }))); };
+const _openPanel42 = openPanel;
+openPanel = function (title, sub, rows, reopen) { return _openPanel42(title, sub, (rows || []).map((r) => r.fn ? { ...r, fn: (...a) => advSay(() => r.fn(...a)) } : r), reopen); };
+
+// ---- BGM（世界ごと・ボス戦） ----
+const mKick = (t, v = 0.5) => tone(t, 130, 0.14, "sine", v, musicBus, 38);
+const mSnare = (t, v = 0.22) => noise(t, 0.13, v, musicBus, "highpass", 1400);
+const mHat = (t, v = 0.05) => noise(t, 0.03, v, musicBus, "highpass", 7000);
+Object.assign(SONGS, {
+  boss: { bpm: 152, play(s, t, spb) {
+    const bar = Math.floor(stepI / 16) % 4, r = [45, 45, 41, 43][bar];
+    if (s % 4 === 0) mKick(t); if (s === 6 || s === 14) mKick(t, 0.3);
+    if (s % 8 === 4) mSnare(t); if (s % 2 === 1) mHat(t);
+    if (s % 2 === 0) tone(t, mtof(r - 12 + (s % 8 === 6 ? 12 : 0)), spb * 1.7, "sawtooth", 0.11, musicBus);
+    if (s % 2 === 0) tone(t, mtof(r + 12 + [0, 3, 7, 10, 12, 10, 7, 3][s / 2]), spb * 1.3, "square", 0.045, musicBus);
+    if (s === 0) tone(t, mtof(r + 24), spb * 6, "sawtooth", 0.05, musicBus);
+    if (bar === 3 && s >= 12) mSnare(t, 0.15);
+  } },
+  nekiboss: { bpm: 174, play(s, t, spb) {
+    const bar = Math.floor(stepI / 16) % 8, r = [45, 46, 44, 43, 45, 48, 46, 41][bar];
+    if (s % 2 === 0) mKick(t, s % 4 === 0 ? 0.55 : 0.3);
+    if (s % 8 === 4) mSnare(t, 0.26); if (s % 2 === 1) mHat(t, 0.07);
+    tone(t, mtof(r - 12 + (s % 4 === 3 ? 6 : 0)), spb * 0.9, "sawtooth", 0.1, musicBus);
+    tone(t, mtof(r + 12 + [0, 3, 6, 10, 12, 15, 12, 6, 0, 3, 7, 10, 13, 10, 7, 3][s]), spb * 0.8, "square", 0.04, musicBus);
+    if (s % 8 === 0) tone(t, mtof(r + 24), spb * 4, "sawtooth", 0.06, musicBus, mtof(r + 23));
+    if (bar % 2 === 1 && s >= 12) mSnare(t, 0.2);
+  } },
+  ug: { bpm: 80, play(s, t, spb) {
+    const bar = Math.floor(stepI / 16) % 4, r = [40, 38, 36, 35][bar];
+    if (s === 0) tone(t, mtof(r), spb * 15, "triangle", 0.28, musicBus);
+    if (s === 8) tone(t, mtof(r + 7), spb * 7, "triangle", 0.12, musicBus);
+    if (s === 5 || s === 13) tone(t, mtof(84 + [0, 3, 7, 10][(stepI / 16 | 0) % 4]), spb * 0.6, "sine", 0.05, musicBus);
+    if (s % 4 === 2) tone(t, mtof(r + 19 + [0, 3, 5, 3][s / 4 | 0]), spb * 2, "sine", 0.035, musicBus);
+  } },
+  sky: { bpm: 92, play(s, t, spb) {
+    const bar = Math.floor(stepI / 16) % 4, ch = [[72, 76, 79], [69, 72, 76], [65, 69, 72], [67, 71, 74]][bar];
+    if (s % 2 === 0) tone(t, mtof(ch[(s / 2) % 3] + (s >= 8 ? 12 : 0)), spb * 3, "sine", 0.055, musicBus);
+    if (s % 8 === 0) tone(t, mtof(ch[0] - 24), spb * 8, "triangle", 0.22, musicBus);
+    if (s === 12) tone(t, mtof(ch[2] + 12), spb * 4, "triangle", 0.04, musicBus);
+  } },
+  space: { bpm: 104, play(s, t, spb) {
+    const bar = Math.floor(stepI / 16) % 4, ch = [[57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 62, 66], [52, 55, 59, 62]][bar];
+    tone(t, mtof(ch[s % 4] + 12), spb * 0.8, "square", 0.025, musicBus);
+    if (s % 8 === 0) tone(t, mtof(ch[0] - 12), spb * 8, "sine", 0.3, musicBus);
+    if (s === 4 || s === 12) tone(t, mtof(ch[3] + 24), spb * 2, "sine", 0.03, musicBus, mtof(ch[3] + 12));
+    if (s % 4 === 0) mHat(t, 0.025);
+  } },
+  mansion: { bpm: 64, play(s, t, spb) {
+    const bar = Math.floor(stepI / 16) % 4, mel = [[76, 75, 72, 71], [76, 77, 76, 72], [74, 72, 71, 68], [69, 71, 72, 71]][bar];
+    if ([0, 4, 8, 12].includes(s)) tone(t, mtof(mel[s / 4]), spb * 3, "sine", 0.05, musicBus);
+    if (s === 0 || s === 2) tone(t, 55, 0.18, "sine", 0.35, musicBus, 40); // ドクン
+    if (s === 10) tone(t, mtof(mel[0] - 25), spb * 6, "triangle", 0.08, musicBus);
+  } },
+  akumu: { bpm: 112, play(s, t, spb) {
+    const bar = Math.floor(stepI / 16) % 4, r = [40, 41, 40, 38][bar];
+    if (s % 4 === 0) mKick(t, 0.35); if (s % 8 === 4) mSnare(t, 0.12);
+    if (s % 2 === 0) tone(t, mtof(r - 12), spb * 1.8, "sawtooth", 0.08, musicBus);
+    if (s === 0 || s === 8) [0, 3, 7].forEach((d) => tone(t, mtof(r + 12 + d), spb * 7, "triangle", 0.04, musicBus));
+    if (s === 14) tone(t, mtof(r + 25), spb * 2, "square", 0.03, musicBus);
+  } },
+  yuru: { bpm: 84, play(s, t, spb) {
+    const bar = Math.floor(stepI / 16) % 4, ch = [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]][bar];
+    if (s % 2 === 0) tone(t, mtof(ch[[0, 1, 2, 1][(s / 2) % 4]] + 12), spb * 1.4, "triangle", 0.06, musicBus);
+    if (s % 8 === 0) tone(t, mtof(ch[0] - 12), spb * 6, "sine", 0.2, musicBus);
+    if (s === 12) tone(t, mtof(ch[2] + 24), spb * 4, "sine", 0.035, musicBus);
+    if (s === 6 && bar % 2) tone(t, mtof(ch[1] + 24), spb * 3, "sine", 0.03, musicBus);
+  } },
+});
+function advMusicPick() {
+  const B = adv.boss;
+  if (B && B.hp > 0 && !B.dead) return B.kind === "nekiboss" ? "nekiboss" : "boss";
+  if (adv.mash || (typeof nk !== "undefined" && nk.on)) return "nekiboss";
+  const a = adv.area;
+  return a === "ug" ? "ug" : a === "sky" ? "sky" : (a === "space" || a === "stealth") ? "space" : a === "mansion" ? "mansion" : (a === "akumu" || a === "memory" || a === "neki") ? "akumu" : a === "yuru" ? "yuru" : "town";
+}
+// ---- 毎フレーム：お知らせを止める・BGM・新しいじょうたい ----
+const _advUpdate42 = advUpdate;
+advUpdate = function (dt) {
+  adv.say = true;
+  try {
+    _advUpdate42(dt);
+    advStatus2(dt);
+    advLinesUpdate(dt);
+    for (const k in ADV_UPD2) ADV_UPD2[k](dt, adv.area);
+    const want = advMusicPick();
+    if (want !== adv.song) { adv.song = want; playMusic(want); }
+    document.body.classList.toggle("advQuiet", advQuiet());
+    advHudUpdate();
+  } finally { adv.say = false; }
+};
+const ADV_UPD2 = {};
+const _buildAdv42 = buildAdv;
+buildAdv = function () {
+  _buildAdv42();
+  adv.song = "town"; adv.lines = [];
+  adv.st2 = { burn: 0, slow: 0, para: 0, paraT: 0 };
+  advBuildYuru();
+  advBuildNeki();
+};
+// ---- やけど・おそい・まひ ----
+function advStatus2(dt) {
+  const S = adv.st2 || (adv.st2 = { burn: 0, slow: 0, para: 0, paraT: 0 });
+  if (adv.cut) return;
+  let txt = "";
+  if (S.burn > 0) { S.burn -= dt; S.bt = (S.bt || 0) + dt; if (S.bt > 0.8) { S.bt = 0; if (me.ko <= 0) { me.hp -= 4; popText(me.pos.x, me.pos.y + 1.5, me.pos.z, "-4 やけど", "#ff8a3a"); if (me.hp <= 0) koMe("もえてしまった……"); } } txt += "🔥 やけど "; }
+  if (S.slow > 0) { S.slow -= dt; me.vel.x *= 0.82; me.vel.z *= 0.82; txt += "🐢 おそい "; }
+  if (S.para > 0) { S.para -= dt; S.paraT -= dt; if (S.paraT <= 0) { S.paraT = rand(1, 1.8); if (me.ko <= 0 && Math.random() < 0.6) { me.stun = Math.max(me.stun, 0.6); popText(me.pos.x, me.pos.y + 1.6, me.pos.z, "⚡ しびれて動けない！", "#ffe040"); } } txt += "⚡ まひ "; }
+  if (txt) adv.status = (adv.status ? adv.status + " " : "") + txt;
+  document.body.classList.toggle("advBurn", S.burn > 0);
+}
+// ---- まっすぐのビーム（地面に赤い線 → ドーン） ----
+function advLine(A, dir, len, w, delay, dmg, why, col = 0xff3a3a, eff, o = {}) {
+  const d = new V3(dir.x, 0, dir.z).normalize();
+  const strip = new THREE.Group(); strip.position.set(A.x, (o.y != null ? o.y : A.y) + 0.07, A.z); strip.rotation.y = Math.atan2(d.x, d.z); world.add(strip);
+  const pl = new THREE.Mesh(new THREE.PlaneGeometry(w, len), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }));
+  pl.rotation.x = -Math.PI / 2; pl.position.z = len / 2; strip.add(pl); strip.material = pl.material;
+  (adv.lines = adv.lines || []).push({ A: A.clone(), d, len, w, t: delay, dmg, why, col, eff, strip, beam: null, life: 0.35, y: o.y != null ? o.y : A.y, hand: o.hand });
+}
+function advLinesUpdate(dt) {
+  if (!adv.lines || !adv.lines.length) return;
+  if (adv.cut && !adv.cut.live) return;
+  for (const L of adv.lines) {
+    if (L.t > 0) { L.t -= dt; L.strip.material.opacity = 0.2 + 0.3 * Math.abs(Math.sin(gameTime * 14)); if (L.t > 0) continue;
+      world.remove(L.strip); play("boom");
+      const B = L.A.clone().add(L.d.clone().multiplyScalar(L.len)); const mid = L.A.clone().add(B).multiplyScalar(0.5); mid.y = L.y + 1;
+      const m = L.hand ? (() => { const g = new THREE.Group(); const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.6, L.len, 10), advMat(0xd0b0ff)); arm.rotation.x = Math.PI / 2; g.add(arm); const hand = new THREE.Mesh(new THREE.SphereGeometry(1.2, 12, 10), advMat(0xe0c8ff)); hand.position.z = L.len / 2; g.add(hand); return g; })()
+        : new THREE.Mesh(new THREE.CylinderGeometry(L.w * 0.45, L.w * 0.45, L.len, 10, 1, true), new THREE.MeshBasicMaterial({ color: L.col, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
+      m.position.copy(mid);
+      if (L.hand) m.rotation.y = Math.atan2(L.d.x, L.d.z); else m.quaternion.setFromUnitVectors(new V3(0, 1, 0), L.d);
+      world.add(m); L.beam = m;
+      // 当たったか（線からのきょり）
+      const px = me.pos.x - L.A.x, pz = me.pos.z - L.A.z, along = px * L.d.x + pz * L.d.z, side = Math.abs(px * L.d.z - pz * L.d.x);
+      if (me.ko <= 0 && along > -0.5 && along < L.len && side < L.w / 2 + 0.35 && me.pos.y < L.y + 2.6) { getHit({ dx: L.d.x, dz: L.d.z, dmg: L.dmg, pow: 1.4, why: L.why }); if (L.eff) L.eff(); }
+      continue;
+    }
+    L.life -= dt; if (L.beam && L.beam.material) L.beam.material.opacity = Math.max(0, L.life / 0.35);
+    if (L.life <= 0 && L.beam) { world.remove(L.beam); L.beam = null; L.dead = true; }
+  }
+  adv.lines = adv.lines.filter((L) => !L.dead);
+}
+function advClearLines() { for (const L of adv.lines || []) { world.remove(L.strip); if (L.beam) world.remove(L.beam); } adv.lines = []; }
+
+// =====================================================================
+//  42-2. ゆるっと島（きれいな世界を探検・かわいい動物・キャンプ・星空）
+// =====================================================================
+const YU = {
+  stages: [
+    { id: "meadow", name: "🌼 はじまりの草原", x: 940, ground: 0x8ad870, need: 0 },
+    { id: "forest", name: "🌲 きらきら森", x: 1020, ground: 0x5aa850, need: 0 },
+    { id: "beach", name: "🏖️ あおいビーチ", x: 1100, ground: 0xf0e0a8, need: 6 },
+    { id: "snow", name: "❄️ ゆきやま", x: 1180, ground: 0xf4f8ff, need: 12 },
+    { id: "garden", name: "🌈 にじの丘", x: 1260, ground: 0xf0d0f0, need: 18 },
+  ],
+  half: 34, townDock: { x: -6, z: -78.5 },
+};
+// 生き物図鑑：ステージ・見た目・夜だけ・レア
+const YU_ANIMALS = [
+  { id: "rabbit", name: "うさぎ", icon: "🐰", st: "meadow", col: 0xffffff, ear: "long", shy: true },
+  { id: "sheep", name: "ひつじ", icon: "🐑", st: "meadow", col: 0xf8f4ec, head: 0x5a4a4a, wool: true },
+  { id: "piggy", name: "こぶた", icon: "🐷", st: "meadow", col: 0xffb8c8, ear: "pointy", snout: true },
+  { id: "duck", name: "あひる", icon: "🦆", st: "meadow", col: 0xfff6c0, bird: true, beak: 0xff9a2a },
+  { id: "cat", name: "ねこ", icon: "🐱", st: "meadow", col: 0xffc880, ear: "pointy", tail: "long" },
+  { id: "butterfly", name: "ちょうちょ", icon: "🦋", st: "meadow", col: 0xff9af0, fly: true, tiny: true },
+  { id: "tanuki", name: "たぬき", icon: "🦝", st: "meadow", col: 0x9a7a5a, ear: "round", night: true, mask: true },
+  { id: "firefly", name: "ほたる", icon: "✨", st: "meadow", col: 0xe0ff7a, fly: true, tiny: true, night: true, glow: true },
+  { id: "squirrel", name: "りす", icon: "🐿️", st: "forest", col: 0xd8905a, ear: "pointy", tail: "fluffy", shy: true },
+  { id: "deer", name: "こじか", icon: "🦌", st: "forest", col: 0xc8905a, ear: "pointy", antler: false, spots: true, shy: true, big: 1.3 },
+  { id: "fox", name: "きつね", icon: "🦊", st: "forest", col: 0xff9a4a, ear: "pointy", tail: "fluffy" },
+  { id: "bear", name: "こぐま", icon: "🐻", st: "forest", col: 0x9a6a4a, ear: "round", big: 1.3 },
+  { id: "hedgehog", name: "はりねずみ", icon: "🦔", st: "forest", col: 0xc8a888, spikes: true, tiny: true },
+  { id: "owl", name: "ふくろう", icon: "🦉", st: "forest", col: 0xa8885a, bird: true, beak: 0xffc83a, night: true, ear: "tuft" },
+  { id: "crab", name: "かに", icon: "🦀", st: "beach", col: 0xff6a5a, crab: true, tiny: true },
+  { id: "turtle", name: "うみがめ", icon: "🐢", st: "beach", col: 0x8ad08a, shell: 0x5a9a5a },
+  { id: "gull", name: "かもめ", icon: "🕊️", st: "beach", col: 0xffffff, fly: true, bird: true, beak: 0xffc83a },
+  { id: "dolphin", name: "いるか", icon: "🐬", st: "beach", col: 0x7ab0e0, swim: true, big: 1.4 },
+  { id: "hermit", name: "やどかり", icon: "🐚", st: "beach", col: 0xffa07a, shell: 0xf0d0b0, tiny: true },
+  { id: "penguin", name: "ペンギン", icon: "🐧", st: "snow", col: 0x2a2a3a, belly: 0xffffff, bird: true, beak: 0xffa02a },
+  { id: "polar", name: "しろくまの子", icon: "🐻‍❄️", st: "snow", col: 0xf8f8ff, ear: "round", big: 1.3 },
+  { id: "snowbunny", name: "ゆきうさぎ", icon: "🐇", st: "snow", col: 0xffffff, ear: "long", shy: true },
+  { id: "seal", name: "アザラシ", icon: "🦭", st: "snow", col: 0xd8dce8, seal: true },
+  { id: "enaga", name: "シマエナガ", icon: "🐤", st: "snow", col: 0xffffff, bird: true, fly: true, tiny: true, beak: 0x2a2a2a },
+  { id: "alpaca", name: "アルパカ", icon: "🦙", st: "garden", col: 0xfff0e0, wool: true, neck: true, big: 1.3 },
+  { id: "pony", name: "ポニー", icon: "🐴", st: "garden", col: 0xe8b890, ear: "pointy", tail: "long", big: 1.3 },
+  { id: "panda", name: "パンダ", icon: "🐼", st: "garden", col: 0xffffff, ear: "round", panda: true, big: 1.2 },
+  { id: "flamingo", name: "フラミンゴ", icon: "🦩", st: "garden", col: 0xff9ac0, bird: true, beak: 0x2a2a2a, legs: true },
+  { id: "unicorn", name: "ユニコーン", icon: "🦄", st: "garden", col: 0xffffff, ear: "pointy", tail: "long", horn: true, rare: 0.25, big: 1.4 },
+];
+const yu = { animals: [], spot: null, near: null, gates: [], sky: null, wasNight: false, show: null, fires: [] };
+function zukan() { return (townSave.zukan = townSave.zukan || {}); }
+function zukanCount() { return Object.keys(zukan()).length; }
+function yuStage(x) { return YU.stages.find((s) => Math.abs(x - s.x) <= YU.half + 1) || null; }
+// ---- どうぶつの見た目 ----
+function yuMakeAnimal(A) {
+  const g = new THREE.Group(), sc = (A.big || 1) * (A.tiny ? 0.55 : 1), body = new THREE.Group(); g.add(body); body.scale.setScalar(sc);
+  const c = A.col;
+  if (A.fly && A.tiny && !A.bird) {
+    // ちょうちょ・ほたる
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), A.glow ? new THREE.MeshBasicMaterial({ color: c }) : advMat(0x3a2a3a)); b.scale.z = 2; body.add(b);
+    for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.CircleGeometry(0.22, 12), new THREE.MeshBasicMaterial({ color: A.glow ? 0xf0ffc0 : c, side: THREE.DoubleSide, transparent: true, opacity: A.glow ? 0.4 : 0.9 })); w.position.x = s * 0.18; w.rotation.y = s * 0.3; body.add(w); body.userData["w" + s] = w; }
+    if (A.glow) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.55 })); l.position.z = -0.12; body.add(l); }
+    g.userData.wing = true; return g;
+  }
+  if (A.swim) {
+    const b = advRound(body, new THREE.SphereGeometry(0.5, 14, 12), c, 0, 0.5, 0, 0.8, 0.7, 1.6);
+    const fin = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.4, 6), advMat(c)); fin.position.set(0, 0.95, -0.1); body.add(fin);
+    const tl = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.5, 6), advMat(c)); tl.rotation.x = Math.PI / 2; tl.position.set(0, 0.5, -0.9); tl.scale.x = 2; body.add(tl);
+    advCuteFace(body, 0.6, 0.62, { sx: 0.16, r: 0.06, mouth: "smile" });
+    return g;
+  }
+  if (A.crab) {
+    advRound(body, new THREE.SphereGeometry(0.35, 12, 10), c, 0, 0.3, 0, 1.3, 0.6, 1);
+    for (const s of [-1, 1]) { advRound(body, new THREE.SphereGeometry(0.14, 8, 6), c, s * 0.55, 0.4, 0.25, 1, 0.8, 0.6); for (let k = 0; k < 3; k++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 5), advMat(c)); l.position.set(s * 0.4, 0.12, -0.15 + k * 0.15); l.rotation.z = s * 1; body.add(l); } const st = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.2, 5), advMat(c)); st.position.set(s * 0.12, 0.55, 0.15); body.add(st); }
+    advCuteFace(body, 0.66, 0.16, { sx: 0.12, r: 0.06, mouth: "smile", cheek: false });
+    return g;
+  }
+  if (A.seal) {
+    advRound(body, new THREE.SphereGeometry(0.45, 14, 12), c, 0, 0.35, 0, 1, 0.75, 1.5);
+    advRound(body, new THREE.SphereGeometry(0.32, 14, 12), c, 0, 0.55, 0.5);
+    advCuteFace(body, 0.6, 0.8, { sx: 0.12, r: 0.07 }); for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.01, 0.01), new THREE.MeshBasicMaterial({ color: 0x5a5a6a })); w.position.set(s * 0.2, 0.52, 0.8); body.add(w); }
+    return g;
+  }
+  const bird = A.bird, H = bird ? 0.55 : 0.75;
+  // からだ
+  advRound(body, new THREE.SphereGeometry(bird ? 0.32 : 0.38, 14, 12), c, 0, bird ? 0.45 : 0.42, bird ? 0 : -0.05, 1, bird ? 1.1 : 0.85, bird ? 1 : 1.25);
+  if (A.belly) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), advMat(A.belly)); b.scale.set(1, 1.1, 0.5); b.position.set(0, 0.42, 0.18); body.add(b); }
+  if (A.wool) for (let k = 0; k < 9; k++) { const w = new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 6), advMat(0xffffff)); const a = k / 9 * Math.PI * 2; w.position.set(Math.cos(a) * 0.3, 0.48 + Math.sin(k * 2) * 0.12, Math.sin(a) * 0.38); body.add(w); }
+  if (A.shell) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), advMat(A.shell)); s.position.y = 0.42; s.scale.set(1, 0.7, 1.2); body.add(s); }
+  if (A.spikes) for (let k = 0; k < 14; k++) { const sp = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.22, 5), advMat(0x7a5a4a)); const a = rand(0, Math.PI * 2), b = rand(0.2, 1.2); sp.position.set(Math.cos(a) * Math.sin(b) * 0.36, 0.42 + Math.cos(b) * 0.3, -0.1 + Math.sin(a) * Math.sin(b) * 0.4); sp.lookAt(sp.position.x * 3, sp.position.y * 2 - 0.4, sp.position.z * 3); sp.rotateX(Math.PI / 2); body.add(sp); }
+  if (A.spots) for (let k = 0; k < 5; k++) { const sp = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), new THREE.MeshBasicMaterial({ color: 0xfff0d8 })); sp.position.set(rand(-0.25, 0.25), 0.62, rand(-0.35, 0.2)); body.add(sp); }
+  // あたま
+  const hy = A.neck ? H + 0.45 : H, hz = bird ? 0.12 : 0.32;
+  if (A.neck) { const n = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 0.6, 10), advMat(c)); n.position.set(0, H + 0.1, 0.28); body.add(n); }
+  const head = advRound(body, new THREE.SphereGeometry(bird ? 0.26 : 0.3, 14, 12), A.head || c, 0, hy, hz);
+  if (A.panda) { for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), advMat(0x1a1a1a)); p.scale.set(1, 1.3, 0.5); p.position.set(s * 0.12, hy + 0.03, hz + 0.24); body.add(p); } }
+  advCuteFace(body, hy + 0.03, hz + (bird ? 0.23 : 0.27), { sx: bird ? 0.1 : 0.12, r: bird ? 0.05 : 0.06, iris: A.panda ? 0x2a2a2a : null });
+  if (A.mask) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.1, 0.05), advMat(0x3a2a1a)); m.position.set(0, hy + 0.04, hz + 0.24); body.add(m); }
+  if (A.snout) { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.06, 12), advMat(0xff8aa8)); s.rotation.x = Math.PI / 2; s.position.set(0, hy - 0.05, hz + 0.3); body.add(s); }
+  if (A.beak) { const b = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 6), advMat(A.beak)); b.rotation.x = Math.PI / 2; b.position.set(0, hy - 0.04, hz + 0.3); body.add(b); }
+  // 耳・ツノ
+  for (const s of [-1, 1]) {
+    if (A.ear === "long") { const e = advRound(body, new THREE.SphereGeometry(0.08, 8, 6), c, s * 0.12, hy + 0.36, hz - 0.05, 0.8, 3.2, 0.6); e.rotation.z = -s * 0.15; const inn = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), advMat(0xffb0c8)); inn.scale.set(0.8, 3, 0.4); inn.position.set(s * 0.12, hy + 0.36, hz - 0.01); body.add(inn); }
+    if (A.ear === "pointy") { const e = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.2, 6), advMat(c)); e.position.set(s * 0.17, hy + 0.27, hz - 0.03); e.rotation.z = -s * 0.25; body.add(e); }
+    if (A.ear === "round") { const e = advRound(body, new THREE.SphereGeometry(0.09, 8, 6), A.panda ? 0x1a1a1a : c, s * 0.2, hy + 0.24, hz - 0.03, 1, 1, 0.5); }
+    if (A.ear === "tuft") { const e = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.14, 5), advMat(c)); e.position.set(s * 0.15, hy + 0.25, hz); e.rotation.z = -s * 0.4; body.add(e); }
+    if (A.panda) { const a = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), advMat(0x1a1a1a)); a.position.set(s * 0.3, 0.4, 0.15); body.add(a); }
+    if (bird && !A.fly) { const w = advRound(body, new THREE.SphereGeometry(0.13, 8, 6), c, s * 0.3, 0.48, -0.02, 0.4, 1, 1.2); }
+  }
+  if (A.horn) { const h = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.32, 8), new THREE.MeshToonMaterial({ color: 0xffd84a, emissive: 0x5a4a00 })); h.position.set(0, hy + 0.33, hz + 0.12); h.rotation.x = 0.4; body.add(h); const mane = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), advMat(0xd0a0ff)); mane.scale.set(0.6, 1.4, 1.2); mane.position.set(0, hy + 0.12, hz - 0.22); body.add(mane); }
+  // しっぽ
+  if (A.tail === "long") { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.5, 6), advMat(A.horn ? 0xd0a0ff : c)); t.position.set(0, 0.55, -0.55); t.rotation.x = -0.9; body.add(t); }
+  if (A.tail === "fluffy") { advRound(body, new THREE.SphereGeometry(0.18, 10, 8), c, 0, 0.68, -0.52, 1, 1.6, 0.9); }
+  if (!A.tail && !bird && !A.shell) { advRound(body, new THREE.SphereGeometry(0.08, 8, 6), A.wool ? 0xffffff : c, 0, 0.45, -0.5); }
+  // 足
+  if (!bird) for (const [lx, lz] of [[-0.18, 0.18], [0.18, 0.18], [-0.18, -0.25], [0.18, -0.25]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.22, 6), advMat(A.panda ? 0x1a1a1a : A.head || c)); l.position.set(lx, 0.1, lz); body.add(l); }
+  if (bird) for (const s of [-1, 1]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, A.legs ? 0.7 : 0.2, 5), advMat(A.beak || 0xffa02a)); l.position.set(s * 0.1, A.legs ? -0.2 : 0.1, 0); body.add(l); }
+  if (A.legs) body.position.y = 0.5;
+  if (A.fly) g.userData.wing = true;
+  toonify(g);
+  return g;
+}
+// ---- ステージを作る ----
+function advBuildYuru() {
+  yu.animals = []; yu.gates = []; yu.fires = []; yu.sea = null; yu.wasNight = false;
+  const H = YU.half;
+  for (const [i, S] of YU.stages.entries()) {
+    const X = S.x;
+    addBox(X, -1, 0, H * 2, 1, H * 2, S.ground);
+    // 外がわのかべ（見えない）
+    for (const [w, d, x, z] of [[H * 2, 1, X, -H], [H * 2, 1, X, H]]) { const b = addBox(x, 0, z, w, 6, d, 0x000000); b.visible = false; }
+    if (i === 0) { const b = addBox(X - H, 0, 0, 1, 6, H * 2, 0); b.visible = false; }
+    if (i === YU.stages.length - 1) { const b = addBox(X + H, 0, 0, 1, 6, H * 2, 0); b.visible = false; }
+    // つぎのステージとの間：生けがきと門
+    if (i < YU.stages.length - 1) {
+      const bx = X + H;
+      addBox(bx, 0, -H / 2 - 2.5, 1.2, 2.2, H - 5, 0x4a9a4a); addBox(bx, 0, H / 2 + 2.5, 1.2, 2.2, H - 5, 0x4a9a4a);
+      const N = YU.stages[i + 1];
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.25, 8, 24, Math.PI), advMat(0xffd0e8)); arch.position.set(bx, 0, 0); arch.rotation.y = Math.PI / 2; world.add(arch);
+      const lock = addBox(bx, 0, 0, 0.6, 3, 5, 0x9a7aff); const col = colliders[colliders.length - 1]; lock.material = new THREE.MeshBasicMaterial({ color: 0x9a7aff, transparent: true, opacity: 0.35 });
+      const lab = makeLabel("", "#fff", 1.1, { bg: "#8a5ab0" }); lab.position.set(bx, 4, 0); world.add(lab);
+      yu.gates.push({ need: N.need, lock, col, lab, name: N.name, open: null });
+    }
+    const sl = makeLabel(S.name, "#fff", 1.6, { bg: "#5aa8d8" }); sl.position.set(X, 5, -H + 3); world.add(sl);
+    yuDecorate(S);
+  }
+  yuGatesUpdate(true);
+  // 図鑑の看板・出口・キャンプ
+  const S0 = YU.stages[0];
+  addBox(S0.x - 26, 0, 6, 1.6, 1.4, 0.2, 0x8a5a3a); const zl = makeLabel("📖 生き物図鑑", "#fff", 1.1, { bg: "#c06a3a" }); zl.position.set(S0.x - 26, 2.4, 6); world.add(zl);
+  addSpot(S0.x - 26, 7.2, () => `[E] 📖 生き物図鑑を見る（${zukanCount()}/${YU_ANIMALS.length}）`, openZukan, 1.6);
+  addBox(S0.x - 30, -0.4, 0, 3, 0.4, 6, 0x7a5a3a);
+  addSpot(S0.x - 29, 0, () => "[E] ⛴️ 町へもどる", () => advToTown(YU.townDock.x, YU.townDock.z + 3, "⛴️ 町にもどった"), 2);
+  yuCamp(S0.x + 14, 14); yuCamp(YU.stages[1].x - 10, -16);
+  // 町の船着き場
+  const { x: tx, z: tz } = YU.townDock;
+  addBox(tx, -0.5, tz - 7.5, 2.4, 0.7, 4.6, 0x8ad0a0, { collide: false }); addBox(tx, 0.2, tz - 8.3, 1.8, 0.9, 1.4, 0xffffff, { collide: false });
+  addSpot(tx, tz, () => "[E] ⛴️ ゆるっと島へ行く（のんびり探検）", yuTravel, 2.2);
+  const tl = makeLabel("⛴️ ゆるっと島行き", "#fff", 1.4, { bg: "#4ab08a" }); tl.position.set(tx, 4, tz - 0.5); world.add(tl);
+  // 動物の近く用の E
+  yu.spot = addSpot(S0.x, 0, () => yu.near ? `[E] ${yu.near.A.icon} ${yu.near.A.name}をなでる${zukan()[yu.near.A.id] ? "" : "（図鑑に登録！）"}` : "", () => { if (yu.near) yuPet(yu.near); }, 0);
+  if (yu.spot.ring) yu.spot.ring.visible = false;
+  yuBuildSky();
+}
+function yuDecorate(S) {
+  const X = S.x, H = YU.half, R = () => [X + rand(-H + 3, H - 3), rand(-H + 3, H - 3)];
+  const flowerCols = [0xff7aa8, 0xffe060, 0xffffff, 0xb08aff, 0xff9a5a];
+  const fm = flowerCols.map((c) => new THREE.MeshBasicMaterial({ color: c })), stemM = advMat(0x4a9a3a), fg = new THREE.SphereGeometry(0.12, 6, 4);
+  const flowers = S.id === "meadow" ? 160 : S.id === "garden" ? 220 : S.id === "forest" ? 60 : 0;
+  for (let i = 0; i < flowers; i++) { const [x, z] = R(); const f = new THREE.Mesh(fg, pick(fm)); f.position.set(x, 0.25, z); world.add(f); }
+  if (S.id === "meadow" || S.id === "garden") {
+    for (let i = 0; i < 8; i++) { const [x, z] = R(); if (Math.abs(z) < 5) continue; tree(x, z, rand(0.8, 1.2)); }
+    for (let i = 0; i < 5; i++) { const h = new THREE.Mesh(new THREE.SphereGeometry(rand(5, 9), 16, 10), advMat(S.id === "garden" ? 0xe8c0f0 : 0x7ad060)); const [x, z] = R(); h.position.set(x, -rand(3, 5), z > 0 ? z + 8 : z - 8); h.scale.y = 0.6; world.add(h); }
+    if (S.id === "meadow") { const pond = new THREE.Mesh(new THREE.CircleGeometry(5, 28), new THREE.MeshBasicMaterial({ color: 0x6ac8f0 })); pond.rotation.x = -Math.PI / 2; pond.position.set(X - 8, 0.04, -14); world.add(pond); town.waters.push({ x: X - 8, z: -14, r: 4.5 }); }
+    if (S.id === "garden") { [0xff5c5c, 0xffa040, 0xffe060, 0x6ad86a, 0x4ab0ff, 0x8a6aff].forEach((c, i) => { const t = new THREE.Mesh(new THREE.TorusGeometry(20 - i * 0.7, 0.35, 6, 40, Math.PI), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.8 })); t.position.set(X, -1, -H + 6); world.add(t); }); for (let i = 0; i < 6; i++) { const cl = new THREE.Mesh(new THREE.SphereGeometry(rand(2, 3.5), 12, 10), advMat(0xffffff)); cl.position.set(X + rand(-25, 25), rand(10, 16), rand(-25, 25)); cl.scale.y = 0.5; world.add(cl); } }
+  }
+  if (S.id === "forest") {
+    for (let i = 0; i < 26; i++) { const [x, z] = R(); if (Math.abs(z) < 4) continue; addBox(x, 0, z, 0.6, 5, 0.6, 0x6a4a2a); const c = new THREE.Mesh(new THREE.ConeGeometry(2, 5, 10), advMat(pick([0x2a7a3a, 0x3a8a4a, 0x2a6a3a]))); c.position.set(x, 6, z); world.add(c); }
+    for (let i = 0; i < 20; i++) { const [x, z] = R(); const m = new THREE.Group(); m.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.3, 6), advMat(0xf0e8d8)), 0, 0.15, 0)); m.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshToonMaterial({ color: pick([0xff5a7a, 0x7ad0ff, 0xffd060]), emissive: 0x2a1a2a })), 0, 0.3, 0)); m.position.set(x, 0, z); world.add(m); }
+  }
+  if (S.id === "beach") {
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(H * 2, 24), new THREE.MeshBasicMaterial({ color: 0x3aa8e0, transparent: true, opacity: 0.85 })); sea.rotation.x = -Math.PI / 2; sea.position.set(X, 0.05, H - 12); world.add(sea); yu.sea = { x: X, z0: H - 24, z1: H };
+    for (let i = 0; i < 8; i++) { const [x, z] = R(); if (z > H - 26) continue; palm(x, z); }
+    for (let i = 0; i < 30; i++) { const [x, z] = R(); if (z > H - 25) continue; const s = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.16, 6), advMat(pick([0xffe0e8, 0xfff0c8, 0xffc8a8]))); s.position.set(x, 0.08, z); world.add(s); }
+  }
+  if (S.id === "snow") {
+    for (let i = 0; i < 22; i++) { const [x, z] = R(); if (Math.abs(z) < 4) continue; addBox(x, 0, z, 0.5, 1.5, 0.5, 0x6a4a2a); for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(1.8 - k * 0.45, 1.8, 10), advMat(k % 2 ? 0x2a6a4a : 0xf4f8ff)); c.position.set(x, 2 + k * 1.1, z); world.add(c); } }
+    const ice = new THREE.Mesh(new THREE.CircleGeometry(6, 28), new THREE.MeshBasicMaterial({ color: 0xbfe8ff })); ice.rotation.x = -Math.PI / 2; ice.position.set(X + 8, 0.04, 12); world.add(ice);
+    for (let i = 0; i < 4; i++) { const sm = new THREE.Group(); sm.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 10), advMat(0xffffff)), 0, 0.5, 0)); sm.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 10), advMat(0xffffff)), 0, 1.2, 0)); const n = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.25, 6), advMat(0xff8a2a)); n.rotation.x = Math.PI / 2; n.position.set(0, 1.2, 0.38); sm.add(n); const [x, z] = R(); sm.position.set(x, 0, z); world.add(sm); }
+  }
+  // 動物
+  const list = YU_ANIMALS.filter((A) => A.st === S.id);
+  for (const A of list) { if (A.rare && Math.random() > A.rare) continue; const n = A.tiny ? 4 : A.rare ? 1 : A.big ? 2 : 3; for (let k = 0; k < n; k++) yuSpawnAnimal(A, S); }
+}
+function yuSpawnAnimal(A, S) {
+  const H = YU.half;
+  let x = S.x + rand(-H + 4, H - 4), z = rand(-H + 4, H - 4);
+  if (A.swim && yu.sea) z = rand(yu.sea.z0 + 4, yu.sea.z1 - 3);
+  else if (S.id === "beach" && yu.sea) z = Math.min(z, yu.sea.z0 - 1);
+  if (A.id === "duck") { x = S.x - 8 + rand(-3, 3); z = -14 + rand(-3, 3); }
+  const g = yuMakeAnimal(A); g.position.set(x, 0, z); world.add(g);
+  yu.animals.push({ A, g, pos: new V3(x, 0, z), home: new V3(x, 0, z), ry: rand(0, 6), t: rand(0, 9), goal: null, wait: rand(0, 2), heart: 0, S });
+}
+function yuGatesUpdate(silent) {
+  const n = zukanCount();
+  for (const G of yu.gates) {
+    const open = n >= G.need;
+    if (open !== G.open) {
+      G.open = open;
+      G.lock.visible = !open; const i = colliders.indexOf(G.col); if (open && i >= 0) colliders.splice(i, 1); if (!open && i < 0) colliders.push(G.col);
+      relabel(G.lab, open ? `→ ${G.name}` : `🔒 ${G.name}（図鑑 ${G.need}しゅるいで開く）`, "#fff");
+      if (open && !silent && G.need > 0) { play("clear"); hype("🔓 新しいステージ！", G.name, "#ffd0f0"); }
+    }
+  }
+}
+function yuTravel() { if (me.veh && !me.fly) setVehicle(null); advWarp(YU.stages[0].x - 26, 0.2, 0, -Math.PI / 2, "⛴️ ゆるっと島に着いた！ 🌼<br><span class=\"small\">のんびり探検しよう。動物に近づいて E でなでると、図鑑に登録されるよ</span>"); }
+// ---- なでる・図鑑 ----
+function yuPet(a) {
+  const Z = zukan(), first = !Z[a.A.id];
+  a.heart = 1.5; play("item");
+  for (let k = 0; k < 3; k++) setTimeout(() => popText(a.pos.x + rand(-0.4, 0.4), a.pos.y + 1.4 + k * 0.3, a.pos.z, "💗", "#ff8ac0"), k * 180);
+  if (first) {
+    Z[a.A.id] = Date.now(); saveTown(true);
+    hype(`📖 ${a.A.icon} ${a.A.name}`, `図鑑に登録！（${zukanCount()}/${YU_ANIMALS.length}）`, "#ffd0f0");
+    agotCoins(20, `📖 新しい生き物！`);
+    yuGatesUpdate(false);
+    if (zukanCount() >= YU_ANIMALS.length && !townSave.zukanDone) { townSave.zukanDone = true; saveTown(true); agotCoins(1000, "🎉 図鑑コンプリート！"); giveTitle(T42); }
+  } else atoast(`${a.A.icon} ${a.A.name}をなでた！ ${pick(["うれしそう！", "すりすりしてきた", "しっぽをふっている", "ごろーん", "なついている！"])}`, 1600);
+}
+function openZukan() {
+  const Z = zukan();
+  const rows = YU.stages.map((S) => ({ html: `<div style="width:100%;text-align:left"><b>${S.name}</b>${S.need ? `<span class="small">（図鑑 ${S.need}で開く）</span>` : ""}<br>${YU_ANIMALS.filter((A) => A.st === S.id).map((A) => Z[A.id] ? `<span style="display:inline-block;margin:3px 6px;font-size:18px">${A.icon}<span class="small"> ${A.name}${A.night ? "🌙" : ""}${A.rare ? "✨" : ""}</span></span>` : `<span style="display:inline-block;margin:3px 6px;opacity:.5">❔<span class="small"> ？？？${A.night ? "（夜だけ）" : ""}${A.rare ? "（めずらしい）" : ""}</span></span>`).join("")}</div>` }));
+  openPanel(`📖 生き物図鑑（${zukanCount()}/${YU_ANIMALS.length}）`, "動物をなでると登録されるよ。🌙 は夜だけ、✨ はめったに会えない生き物", rows, openZukan);
+}
+// ---- キャンプ ----
+function yuCamp(x, z) {
+  const tent = new THREE.Mesh(new THREE.ConeGeometry(1.6, 2, 4), advMat(0xffa05a)); tent.rotation.y = Math.PI / 4; tent.position.set(x, 1, z); world.add(tent);
+  colliders.push({ minX: x - 1.1, maxX: x + 1.1, minY: 0, maxY: 1.8, minZ: z - 1.1, maxZ: z + 1.1, hide: true });
+  const fx = x + 2.6, fz = z + 1;
+  for (let k = 0; k < 6; k++) { const s = new THREE.Mesh(new THREE.DodecahedronGeometry(0.18, 0), advMat(0x8a8a8a)); s.position.set(fx + Math.cos(k) * 0.45, 0.1, fz + Math.sin(k) * 0.45); world.add(s); }
+  const fire = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.6, 8), new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0.85 })); fire.position.set(fx, 0.35, fz); world.add(fire); fire.visible = false;
+  yu.fires.push(fire);
+  for (const [lx, lz, r] of [[fx - 1.4, fz, 0], [fx + 1.4, fz, 0], [fx, fz + 1.4, Math.PI / 2]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 1.2, 8), advMat(0x8a5a3a)); l.rotation.z = Math.PI / 2; l.rotation.y = r; l.position.set(lx, 0.18, lz); world.add(l); }
+  addSpot(fx, fz + 1.6, () => "[E] ⛺ キャンプする（たき火・ねる・星を見る）", () => yuCampMenu(fire), 1.8);
+}
+function yuCampMenu(fire) {
+  const night = typeof dayF !== "undefined" && dayF < 0.35;
+  showMsg("⛺ キャンプ", night ? "夜のキャンプ。星がきれい……" : "のんびりキャンプしよう！", [
+    { label: "🔥 たき火でマシュマロ", fn: () => { controls = true; fire.visible = true; yu.fireT = 60; me.hp = Math.min(100, me.hp + 40); me.hunger = Math.min(100, (me.hunger || 0) + 20); ateShow(); atoast("🔥 マシュマロ、とろ〜り……！ わた +40・おなか +20", 2200); } },
+    { label: "🌙 夜まで休む", fn: () => { controls = true; if (net.online && !net.isHost) { atoast("部屋のホストしか時間は進められないよ", 1600); return; } if (typeof clk !== "undefined") clk.my = 20.5; atoast("🌙 のんびりしていたら、夜になった……", 2000); } },
+    { label: "😴 朝までねる", fn: () => { controls = true; restAt("キャンプ", () => { me.buffs.fluffy = 60; }); } },
+    { label: "🌌 星を見る", fn: () => { controls = true; yuStarGaze(); } },
+    { label: "やめる", fn: () => { controls = true; } },
+  ]);
+}
+// ---- 夜空：星・天の川・夏の大三角・星座 ----
+const YU_CONST = {
+  summer: { name: "夏の大三角", stars: [["ベガ", 30, 70], ["デネブ", 5, 62], ["アルタイル", 60, 45]], lines: [[0, 1], [1, 2], [2, 0]], col: 0xbfe0ff },
+  orion: { name: "オリオン座", stars: [["ベテルギウス", 150, 42], ["", 162, 44], ["", 155, 36], ["", 157, 35.5], ["", 159, 35], ["リゲル", 166, 28], ["", 150, 27]], lines: [[0, 1], [0, 2], [1, 4], [2, 3], [3, 4], [2, 6], [4, 5]], col: 0xffd0a0 },
+  cassio: { name: "カシオペヤ座", stars: [["", 250, 55], ["", 256, 60], ["", 262, 56], ["", 268, 61], ["", 274, 57]], lines: [[0, 1], [1, 2], [2, 3], [3, 4]], col: 0xffffff },
+  dipper: { name: "北斗七星", stars: [["", 300, 40], ["", 307, 42], ["", 313, 43], ["", 318, 45], ["", 322, 50], ["", 329, 49], ["", 330, 44]], lines: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 3]], col: 0xfff6c0 },
+};
+function yuSkyPos(az, el, R = 140) { const a = az * Math.PI / 180, e = el * Math.PI / 180; return new V3(Math.cos(e) * Math.sin(a) * R, Math.sin(e) * R, -Math.cos(e) * Math.cos(a) * R); }
+function yuBuildSky() {
+  const G = new THREE.Group(); G.visible = false; world.add(G);
+  const N = 1400, pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) { const p = yuSkyPos(rand(0, 360), Math.asin(Math.random()) * 180 / Math.PI, 150); pos.set([p.x, p.y, p.z], i * 3); }
+  const gS = new THREE.BufferGeometry(); gS.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  G.add(new THREE.Points(gS, new THREE.PointsMaterial({ color: 0xffffff, size: 0.7, fog: false, transparent: true, opacity: 0.9 })));
+  // 天の川（星がたくさんの帯）
+  const MW = new THREE.Group(); G.add(MW);
+  const M2 = 5000, p2 = new Float32Array(M2 * 3), c2 = new Float32Array(M2 * 3);
+  for (let i = 0; i < M2; i++) { const t = rand(0, Math.PI * 2), w = (Math.random() + Math.random() + Math.random() - 1.5) * 0.18; const v = new V3(Math.cos(t), Math.sin(t) * 0.92 + w, Math.sin(t) * 0.38 + w * 0.5).normalize().multiplyScalar(148); if (v.y < -10) v.y = -v.y; p2.set([v.x, v.y, v.z], i * 3); const k = rand(0.6, 1); c2.set([k * rand(0.8, 1), k * rand(0.8, 0.95), k], i * 3); }
+  const gM = new THREE.BufferGeometry(); gM.setAttribute("position", new THREE.BufferAttribute(p2, 3)); gM.setAttribute("color", new THREE.BufferAttribute(c2, 3));
+  MW.add(new THREE.Points(gM, new THREE.PointsMaterial({ size: 0.85, vertexColors: true, fog: false, transparent: true, opacity: 0.8 })));
+  MW.rotation.set(0.3, 0.6, 0.9);
+  // 星座
+  const C = {};
+  for (const k in YU_CONST) {
+    const D = YU_CONST[k], g = new THREE.Group(); G.add(g); C[k] = g;
+    const P = D.stars.map(([n, az, el]) => yuSkyPos(az, el));
+    P.forEach((p, i) => { const s = new THREE.Mesh(new THREE.SphereGeometry(D.stars[i][0] ? 1.3 : 0.9, 8, 6), new THREE.MeshBasicMaterial({ color: D.col, fog: false })); s.position.copy(p); g.add(s); if (D.stars[i][0]) { const l = makeLabel(D.stars[i][0], "#dfefff", 12); l.position.copy(p).add(new V3(0, 4, 0)); l.material.fog = false; g.add(l); } });
+    const lg = new THREE.BufferGeometry().setFromPoints(D.lines.flatMap(([a, b]) => [P[a], P[b]]));
+    g.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: D.col, transparent: true, opacity: 0.55, fog: false })));
+    const c = P.reduce((a, b) => a.clone().add(b), new V3()).multiplyScalar(1 / P.length);
+    const nl = makeLabel(D.name, "#ffe8a0", 16); nl.position.copy(c).add(new V3(0, -8, 0)); nl.material.fog = false; g.add(nl);
+  }
+  yu.sky = { G, MW, C };
+}
+function yuRollSky() {
+  const S = yu.sky; if (!S) return;
+  const mw = Math.random() < 0.55, list = Object.keys(S.C).filter(() => Math.random() < 0.45);
+  S.MW.visible = mw; for (const k in S.C) S.C[k].visible = list.includes(k);
+  const names = [mw ? "🌌 天の川" : null, ...list.map((k) => "✨ " + YU_CONST[k].name)].filter(Boolean);
+  yu.show = names;
+  if (names.length) atoast(`今夜は ${names.join("・")} が見える！<br><span class="small">空を見上げてみよう（キャンプの「星を見る」もおすすめ）</span>`, 4500);
+}
+function yuStarGaze() {
+  const night = typeof dayF !== "undefined" && dayF < 0.35;
+  if (!night) { atoast("☀️ いまは昼。夜になると星が見えるよ（「夜まで休む」で夜にできる）", 2400); return; }
+  const P = me.pos.clone();
+  advCut([
+    { d: 4, cap: `ねころんで、空を見上げた……${yu.show && yu.show.length ? `<br>${yu.show.join("・")} が見える！` : "<br>星がいっぱい！"}`, cam: (t) => ({ p: P.clone().add(new V3(0, 1.2, 0)), l: P.clone().add(yuSkyPos(t * 6, 45, 50)) }) },
+    { d: 4, cap: "きらきら……　ゆっくり時間がすぎていく……", cam: (t) => ({ p: P.clone().add(new V3(0, 1.2, 0)), l: P.clone().add(yuSkyPos(24 + t * 6, 50, 50)) }) },
+  ]);
+}
+// ---- 空の色（昼と夜） ----
+function yuruLook(dt) {
+  const df = typeof dayF !== "undefined" ? dayF : 1, n = 1 - df;
+  const bg = new THREE.Color(0x9fdcff).lerp(new THREE.Color(0x0a1030), n);
+  scene.background.copy(bg);
+  if (scene.fog) { scene.fog.color.copy(new THREE.Color(0xcfeeff).lerp(new THREE.Color(0x0a1030), n)); scene.fog.near = 60; scene.fog.far = 220; adv.fogSet = true; }
+  hemi.intensity = 0.85 - 0.45 * n; sun.intensity = 0.75 - 0.6 * n;
+  if (town.sky) { town.sky.mat.uniforms.top.value.copy(bg).multiplyScalar(0.85); town.sky.mat.uniforms.bottom.value.copy(scene.fog ? scene.fog.color : bg); for (const c of town.sky.clouds) c.visible = false; }
+  const WF = town.weatherFx; if (WF && WF.p) WF.p.visible = false;
+}
+// ---- 毎フレーム ----
+ADV_UPD2.yuru = (dt, a) => {
+  if (a !== "yuru") { if (yu.spot) yu.spot.r = 0; yu.near = null; if (yu.sky) yu.sky.G.visible = false; return; }
+  const night = typeof dayF !== "undefined" && dayF < 0.35;
+  if (yu.sky) { yu.sky.G.visible = night; yu.sky.G.position.set(me.pos.x, 0, me.pos.z); }
+  if (night && !yu.wasNight) yuRollSky();
+  yu.wasNight = night;
+  if (yu.fireT > 0) { yu.fireT -= dt; for (const f of yu.fires) { f.scale.set(1, 0.8 + Math.sin(gameTime * 12) * 0.2, 1); if (yu.fireT <= 0) f.visible = false; } }
+  let best = null, bd = 2.4;
+  for (const an of yu.animals) {
+    const A = an.A; an.t += dt;
+    const show = !A.night || night; an.g.visible = show;
+    const dme = Math.hypot(me.pos.x - an.pos.x, me.pos.z - an.pos.z);
+    if (!show || dme > 60) continue;
+    if (dme < bd && show) { bd = dme; best = an; }
+    // うごき
+    const flee = A.shy && dme < 2.6 && Math.hypot(me.vel.x, me.vel.z) > 4.5;
+    if (an.heart > 0) { an.heart -= dt; an.ry = lerpAngle(an.ry, Math.atan2(me.pos.x - an.pos.x, me.pos.z - an.pos.z), Math.min(1, dt * 6)); an.g.position.y = an.pos.y + Math.abs(Math.sin(an.t * 10)) * 0.15; }
+    else if (flee) { const dx = an.pos.x - me.pos.x, dz = an.pos.z - me.pos.z, d = Math.hypot(dx, dz) || 1; an.pos.x += dx / d * 4 * dt; an.pos.z += dz / d * 4 * dt; an.ry = Math.atan2(dx, dz); }
+    else if (an.wait > 0) { an.wait -= dt; if (dme < 4) an.ry = lerpAngle(an.ry, Math.atan2(me.pos.x - an.pos.x, me.pos.z - an.pos.z), Math.min(1, dt * 2)); }
+    else {
+      if (!an.goal) { const r = A.fly ? 6 : A.swim ? 8 : 5; an.goal = new V3(an.home.x + rand(-r, r), 0, an.home.z + rand(-r, r)); if (A.swim && yu.sea) an.goal.z = clamp(an.goal.z, yu.sea.z0 + 3, yu.sea.z1 - 2); if (A.id === "duck") { an.goal.x = clamp(an.goal.x, YU.stages[0].x - 11, YU.stages[0].x - 5); an.goal.z = clamp(an.goal.z, -17, -11); } }
+      const dx = an.goal.x - an.pos.x, dz = an.goal.z - an.pos.z, d = Math.hypot(dx, dz);
+      if (d < 0.3) { an.goal = null; an.wait = rand(1, 4); }
+      else { const sp = (A.tiny ? 1.1 : 1.4) * (A.fly ? 1.4 : 1); an.pos.x += dx / d * sp * dt; an.pos.z += dz / d * sp * dt; an.ry = lerpAngle(an.ry, Math.atan2(dx, dz), Math.min(1, dt * 4)); }
+    }
+    const H = YU.half, S = an.S; an.pos.x = clamp(an.pos.x, S.x - H + 1.5, S.x + H - 1.5); an.pos.z = clamp(an.pos.z, -H + 1.5, H - 1.5);
+    let y = 0;
+    if (A.fly) y = 1.6 + Math.sin(an.t * 2) * 0.4;
+    else if (A.swim) { const ph = (an.t * 0.6) % 3; y = ph < 1 ? Math.sin(ph * Math.PI) * 1.4 - 0.2 : -0.4; }
+    else if (an.goal && !an.wait) y = Math.abs(Math.sin(an.t * (A.ear === "long" ? 9 : 7))) * (A.ear === "long" ? 0.25 : 0.08);
+    an.pos.y = 0;
+    if (!(an.heart > 0)) an.g.position.set(an.pos.x, y, an.pos.z); else an.g.position.x = an.pos.x, an.g.position.z = an.pos.z;
+    an.g.rotation.y = an.ry;
+    if (an.g.userData.wing) { const b = an.g.children[0]; if (b && b.userData["w-1"]) { b.userData["w-1"].rotation.y = -0.3 - Math.abs(Math.sin(an.t * 14)) * 1.1; b.userData["w1"].rotation.y = 0.3 + Math.abs(Math.sin(an.t * 14)) * 1.1; } }
+  }
+  yu.near = best;
+  if (best) { yu.spot.x = me.pos.x; yu.spot.z = me.pos.z; yu.spot.y = me.pos.y; yu.spot.r = 0.6; } else yu.spot.r = 0;
+  const st = yuStage(me.pos.x);
+  adv.status = (adv.status ? adv.status + " " : "") + (st ? `${st.name}　📖 ${zukanCount()}/${YU_ANIMALS.length}` : "");
+};
+ADV_ENTER.yuru = (inn) => { if (inn) adv.check.yuru = { x: YU.stages[0].x - 26, y: 0.2, z: 0, yaw: -Math.PI / 2 }; };
+const T42 = TITLES.length;
+TITLES.push("どうぶつ博士", "ネキラクを倒した伝説");
+
+// =====================================================================
+//  42-3. 超鬼畜な裏ボス：ネキラク（ワルベに3回勝って、タワーの番人に話す）
+// =====================================================================
+const NK = { x: 600, y: 400, z: 1100, hw: 44, ceil: 26 };
+const nk = { on: false, f: null, water: null, waterT: 0, waterLv: 0, bh: null, giveT: 0, illT: 0, moveT: 0, moveDir: null, ults: {}, objs: [], spawns: [] };
+function advBuildNeki() {
+  const { x: X, y: Y, z: Z, hw: H, ceil: C } = NK;
+  addBox(X, Y - 1, Z, H * 2, 1, H * 2, 0x241838);
+  for (const [w, d, x, z] of [[1.5, H * 2, X - H, Z], [1.5, H * 2, X + H, Z], [H * 2, 1.5, X, Z - H], [H * 2, 1.5, X, Z + H]]) addBox(x, Y, z, w, C, d, 0x3a2a5a);
+  addBox(X, Y + C, Z, H * 2, 1, H * 2, 0x140c22);
+  // 柱（光からかくれる・水からにげる）
+  for (const [ox, oz] of [[-20, -20], [20, -20], [-20, 20], [20, 20], [0, -28], [0, 28], [-30, 0], [30, 0]]) {
+    addBox(X + ox, Y, Z + oz, 3, 7, 3, 0x6a5a8a);
+    addBox(X + ox + 2.6, Y, Z + oz, 2, 1.1, 2, 0x5a4a7a); addBox(X + ox + 2.6, Y, Z + oz + 2.4, 2, 2.2, 2, 0x5a4a7a); addBox(X + ox, Y, Z + oz + 2.6, 2.2, 3.4, 2, 0x5a4a7a);
+  }
+  // ふしぎな模様
+  for (let i = 0; i < 3; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(10 + i * 9, 0.18, 6, 60), new THREE.MeshBasicMaterial({ color: [0xd0a0ff, 0x7cf0ff, 0xffd0f0][i] })); r.rotation.x = Math.PI / 2; r.position.set(X, Y + 0.05, Z); world.add(r); }
+  for (let i = 0; i < 40; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(rand(0.1, 0.25), 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff })); s.position.set(X + rand(-H, H), Y + C - 0.6, Z + rand(-H, H)); world.add(s); }
+  const lab = makeLabel("🌈 ネキラクの間", "#ffd0ff", 2.4); lab.position.set(X, Y + 14, Z - H + 2); world.add(lab);
+  // 水（ステージを水でいっぱいにする）
+  const w = new THREE.Mesh(new THREE.PlaneGeometry(H * 2, H * 2), new THREE.MeshBasicMaterial({ color: 0x3a8aff, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide }));
+  w.rotation.x = -Math.PI / 2; w.position.set(X, Y - 0.2, Z); w.visible = false; world.add(w); nk.water = w;
+}
+// ---- 番人の話 ----
+function nekiTalk() {
+  const s = advS();
+  if (s.nekiDone) { showMsg("🌈 ネキラク", "ネキラクが、こちらを見ている……<br>もう一度、ちょうせんする？", [{ label: "⚔️ 戦う", fn: () => { controls = true; nekiStart(); } }, { label: "やめておく", fn: () => { controls = true; } }]); return; }
+  advTalk("⛏️☁️ 2人の番人", [
+    "⛏️「……ワルベに3回も勝つとはな。」",
+    "☁️「実はな……<b>こんな杖が落ちていたんだ。</b>」",
+    "⛏️「<b>これは、君が勝ち取ったものだ。君が使った方がいい。</b>」",
+  ], () => {
+    const P = me.pos.clone();
+    let glow = null;
+    advCut([
+      { d: 2.4, cap: "杖を受け取ると……", start: () => { adv.holdStaff = true; }, cam: () => advLook(P.clone().add(new V3(0, 1, 0)), Math.PI, 3.4, 0.6) },
+      { d: 3, cap: "<b>杖が、まぶしく光りだした……！</b>", start: () => { glow = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffe0ff, transparent: true, opacity: 0.6, depthWrite: false })); glow.position.copy(P).add(new V3(0, 1.4, 0)); world.add(glow); play("rare"); }, upd: (t) => { glow.scale.setScalar(0.3 + t * 2); glow.material.opacity = 0.6 - t * 0.15; shake = Math.max(shake, 0.15); }, cam: () => advLook(P.clone().add(new V3(0, 1.4, 0)), Math.PI + 0.5, 6, 1) },
+      { d: 3.2, who: "ネキラク", cap: "…………。<br><span class=\"small\">（ネキラクが、ためすように こちらを見ている……）</span>", start: () => { world.remove(glow); }, cam: () => advLook(P.clone().add(new V3(0, 2, 0)), Math.PI, 8, 2) },
+    ], () => {
+      adv.holdStaff = false;
+      showMsg("🌈 裏ボス：ネキラク", "<b style=\"color:#ff6a9a\">⚠️ ものすごく強い！</b><br>体力がとても多く、ありとあらゆる技を使ってくる。<br>柱を使ってかくれたり、高い所に登ったりしよう。<br><br>戦う？", [{ label: "⚔️ 戦う！", fn: () => { controls = true; nekiStart(); } }, { label: "やめておく", fn: () => { controls = true; } }]);
+    });
+  });
+}
+function nekiStart() {
+  advWarp(NK.x, NK.y + 0.3, NK.z + 30, 0, "");
+  nekiCleanup();
+  const nid = MC_SPECIES.findIndex((s) => s.tier === 12);
+  const f = advFoe("nekiboss", NK.x, NK.y, NK.z - 10, { boss: true, hp: 9000, name: "🌈 ネキラク【裏ボス】", mesh: () => mcMakeNekiraku(nid, 0, 3), ai: nekiAI, size: 3.2, onHp: nekiHp });
+  f.inv = true; f.y0 = NK.y; f.noBob = true; nk.f = f; nk.on = true; nk.ults = {}; f.act = null; f.cd = 2; f.fly = 0; f.lastDeath = -99;
+  advCut([
+    { d: 2.8, who: "ネキラク", cap: "<b style=\"font-size:1.3em\">…………！！</b>", start: () => { play("roar"); shake = 0.5; }, cam: () => advLook(f.pos.clone().add(new V3(0, 4, 0)), 0, 10, 0.5) },
+    { d: 2.6, cap: "<b style=\"color:#ff9af0\">裏ボス ネキラク</b> との戦い！<br><span class=\"small\">赤い線・赤い丸・光に気をつけて！ 柱にかくれよう</span>", cam: () => advLook(new V3(NK.x, NK.y + 4, NK.z), 0.4, 34, 14) },
+  ], () => { f.inv = false; adv.boss = f; });
+}
+function nekiCleanup() {
+  for (const f of adv.foes.slice()) if (f.area === "neki" || f.nekiMinion) { if (f.model) world.remove(f.model.g); advRemoveFoe(f); }
+  advClearShots(); advClearLines();
+  nk.on = false; nk.f = null; nk.water.visible = false; nk.waterLv = 0; nk.waterT = 0;
+  if (nk.bh) { world.remove(nk.bh.g); nk.bh = null; }
+  for (const o of nk.objs) world.remove(o); nk.objs = [];
+  $("nkGive").hidden = true; nk.giveT = 0; nk.illT = 0; nk.moveT = 0; nk.lightT = 0;
+  document.body.classList.remove("nkIll", "nkLight");
+  if (adv.st) { adv.st.poison = 0; adv.st.sad = 0; } if (adv.st2) { adv.st2.burn = 0; adv.st2.slow = 0; adv.st2.para = 0; }
+}
+// ---- 技いろいろ ----
+const NK_MOVES = {
+  beamY(f) { const d = me.pos.clone().sub(f.pos); advLine(f.pos.clone(), d, 70, 2.4, 1.1, 26, "黄色いビーム！", 0xffe040, null, { y: NK.y }); return 1.6; },
+  beamP(f) { const d = me.pos.clone().sub(f.pos); advLine(f.pos.clone(), d, 70, 2.2, 1.1, 14, "どくのビーム！", 0x7aff3a, () => { adv.st.poison = 8; }, { y: NK.y }); return 1.6; },
+  beamRapid(f) { for (let k = 0; k < 6; k++) setTimeout(() => { if (!nk.on) return; const d = me.pos.clone().sub(f.pos); d.x += rand(-2, 2); advLine(f.pos.clone(), d, 70, 1.8, 0.7, 14, "ビーム連射！", pick([0xff5cff, 0x7cf0ff, 0xffe040]), null, { y: NK.y }); }, k * 380); return 3; },
+  bombs(f) { for (let k = 0; k < 8; k++) { const x = me.pos.x + rand(-7, 7), z = me.pos.z + rand(-7, 7); advAoe(x, NK.y, z, 2.6, 1.2 + k * 0.15, 16, "ばくだん！", 0xff6a2a); nkFallFx(x, z, 0x3a3a3a); } return 2.2; },
+  freeze(f) { for (let k = -1; k <= 1; k++) advShot(f.pos.clone().add(new V3(0, 3, 0)), me.pos.clone().add(new V3(k * 2, 0.5, 0)), 0xbfefff, 8, 10, "こおりの玉！", { r: 0.4, eff: () => { me.stun = Math.max(me.stun, 2); popText(me.pos.x, me.pos.y + 1.8, me.pos.z, "🧊 こおりづけ！", "#bfefff"); } }); return 1.2; },
+  slow(f) { for (let k = 0; k < 5; k++) advShot(f.pos.clone().add(new V3(0, 3, 0)), me.pos.clone().add(new V3(rand(-3, 3), 0.5, rand(-3, 3))), 0x9a6aff, 6, 9, "ねばねばの玉！", { r: 0.35, eff: () => { adv.st2.slow = 6; } }); return 1.2; },
+  barrage(f) { for (let k = 0; k < 48; k++) setTimeout(() => { if (!nk.on) return; const a = k * 0.42 + gameTime; advShot(f.pos.clone().add(new V3(0, 1.5, 0)), f.pos.clone().add(new V3(Math.cos(a) * 10, 1.5, Math.sin(a) * 10)), pick([0xff9af0, 0xffe040, 0x7cf0ff]), 6, 11, "たまの連射！", { r: 0.25, life: 5 }); }, k * 45); return 2.6; },
+  burn(f) { advAoe(me.pos.x, NK.y, me.pos.z, 3.4, 1.1, 10, "ほのお！", 0xff7a2a, () => { adv.st2.burn = 7; }); popText(f.pos.x, f.pos.y + 7, f.pos.z, "🔥", "#ff8a3a"); return 1.4; },
+  para(f) { for (let k = 0; k < 3; k++) advShot(f.pos.clone().add(new V3(0, 3, 0)), me.pos.clone().add(new V3(rand(-2, 2), 0.5, rand(-2, 2))), 0xffff6a, 7, 12, "しびれる玉！", { r: 0.3, eff: () => { adv.st2.para = 7; } }); return 1.1; },
+  fly(f) { f.fly = 7; popText(f.pos.x, f.pos.y + 8, f.pos.z, "空を飛んだ！", "#ffd0ff"); return 1; },
+  teleport(f) { f.g.visible = false; f.hidden = true; puff(f.pos.x, f.pos.y + 3, f.pos.z, 20, 1.5); setTimeout(() => { if (!nk.on) return; const a = rand(0, Math.PI * 2); f.pos.set(clamp(me.pos.x + Math.cos(a) * 6, NK.x - NK.hw + 4, NK.x + NK.hw - 4), NK.y, clamp(me.pos.z + Math.sin(a) * 6, NK.z - NK.hw + 4, NK.z + NK.hw - 4)); f.hidden = false; puff(f.pos.x, f.pos.y + 3, f.pos.z, 20, 1.5); advAoe(f.pos.x, NK.y, f.pos.z, 5, 0.8, 14, "テレポートからの一撃！", 0xff5cff); play("boom"); }, 700); return 2; },
+  rocks(f) { for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2, from = f.pos.clone().add(new V3(Math.cos(a) * 4, 5 + Math.sin(k) * 1.5, Math.sin(a) * 4)); const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(0.8, 0), advMat(0x8a7a6a)); rk.position.copy(from); world.add(rk); nk.objs.push(rk); setTimeout(() => { world.remove(rk); if (!nk.on) return; advShot(from, me.pos.clone().add(new V3(0, 0.6, 0)), 0x8a7a6a, 14, 13, "サイコキネシスの岩！", { r: 0.7, life: 4 }); const s = adv.shots[adv.shots.length - 1]; if (s) { world.remove(s.m); s.m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.8, 0), advMat(0x8a7a6a)); s.m.position.copy(from); world.add(s.m); } }, 900 + k * 220); } popText(f.pos.x, f.pos.y + 8, f.pos.z, "サイコキネシス！", "#d0a0ff"); return 2.6; },
+  slam(f) {
+    popText(f.pos.x, f.pos.y + 8, f.pos.z, "つかまれる！ はなれて！", "#ff6a6a"); play("roar");
+    setTimeout(() => { if (!nk.on || me.ko > 0) return; if (Math.hypot(me.pos.x - f.pos.x, me.pos.z - f.pos.z) > 13) { popText(me.pos.x, me.pos.y + 2, me.pos.z, "にげきった！", "#7cf0ff"); return; }
+      const ex = [NK.x - NK.hw + 2, NK.x + NK.hw - 2], ez = [NK.z - NK.hw + 2, NK.z + NK.hw - 2];
+      const opts = [[ex[0], me.pos.z], [ex[1], me.pos.z], [me.pos.x, ez[0]], [me.pos.x, ez[1]]]; const [wx, wz] = opts.sort((a, b) => Math.hypot(a[0] - me.pos.x, a[1] - me.pos.z) - Math.hypot(b[0] - me.pos.x, b[1] - me.pos.z))[0];
+      spawnMe(wx, NK.y + 0.3, wz, camYaw); shake = 0.6; play("boom"); getHit({ dx: 0, dz: 0, dmg: 20, pow: 2, why: "かべにたたきつけられた！" }); }, 1100);
+    return 2;
+  },
+  summon(f) { for (const k of ["akumun", "akumun", "alien", "zombie"]) { const x = f.pos.x + rand(-6, 6), z = f.pos.z + rand(-6, 6); const m = advFoe(k, x, NK.y, z, { hp: 50, dmg: 8, spd: 2.6, aggro: 40, name: k === "alien" ? "👽 宇宙人" : k === "zombie" ? "🧟 ゾンビ" : "😈 アクムン", ai: k === "alien" ? advShooter : advChase }); m.nekiMinion = true; } popText(f.pos.x, f.pos.y + 8, f.pos.z, "なかまを よんだ！", "#ffd0ff"); return 1.5; },
+  thunder(f) { for (let k = 0; k < 12; k++) { const x = me.pos.x + rand(-9, 9), z = me.pos.z + rand(-9, 9); advAoe(x, NK.y, z, 1.9, 0.6 + k * 0.12, 12, "かみなり！", 0xffff40, () => { adv.st2.para = 4; }); } popText(f.pos.x, f.pos.y + 8, f.pos.z, "⚡ かみなり！", "#ffff60"); return 2.4; },
+  spikes(f) { const dirX = Math.random() < 0.5; for (let r = -3; r <= 3; r++) for (let k = -6; k <= 6; k++) { if ((r + 30) % 2 === 0) continue; const x = NK.x + (dirX ? k * 6 : r * 6), z = NK.z + (dirX ? r * 6 : k * 6); advAoe(x, NK.y, z, 1.6, 1.3, 14, "下からトゲ！", 0xff4a6a, null); setTimeout(() => nkSpikeFx(x, z), 1300); } popText(f.pos.x, f.pos.y + 8, f.pos.z, "トゲ！", "#ff6a8a"); return 2; },
+  oldBoss(f) {
+    const k = pick(["meteor", "tears", "poison", "orbs", "dash"]);
+    if (k === "meteor") { for (let i = 0; i < 4; i++) advAoe(me.pos.x + rand(-3, 3), NK.y, me.pos.z + rand(-3, 3), 2.6, 1 + i * 0.25, 14, "ワルユメ・メテオ！", 0xff2a6a); popText(f.pos.x, f.pos.y + 8, f.pos.z, "ワルベの技！", "#ff6a9a"); }
+    if (k === "tears") { for (let i = 0; i < 5; i++) advAoe(me.pos.x + rand(-3, 3), NK.y, me.pos.z + rand(-3, 3), 1.7, 0.9 + i * 0.12, 6, "なみだ！", 0x6aa8ff, () => { adv.st.sad = 6; }); popText(f.pos.x, f.pos.y + 8, f.pos.z, "カナシンの技！", "#8ab8ff"); }
+    if (k === "poison") { for (let i = -1; i <= 1; i++) advShot(f.pos.clone().add(new V3(0, 3, 0)), me.pos.clone().add(new V3(i * 1.8, 0.4, 0)), 0x9aff3a, 6, 8, "どくのあわ！", { r: 0.3, eff: () => { adv.st.poison = 6; } }); popText(f.pos.x, f.pos.y + 8, f.pos.z, "クルシンの技！", "#9aff3a"); }
+    if (k === "orbs") { for (let i = -2; i <= 2; i++) advShot(f.pos.clone().add(new V3(0, 3, 0)), me.pos.clone().add(new V3(i * 2, 0.5, 0)), 0xc080ff, 9, 8, "むらさきの光！", { r: 0.35 }); popText(f.pos.x, f.pos.y + 8, f.pos.z, "300年の化け物の技！", "#c080ff"); }
+    if (k === "dash") { f.dash = 0.8; const d = me.pos.clone().sub(f.pos); d.y = 0; d.normalize(); f.dx = d.x; f.dz = d.z; f.dashHit = false; popText(f.pos.x, f.pos.y + 8, f.pos.z, "宇宙の化け物の技！ つっこんでくる！", "#7cff6a"); }
+    return 1.8;
+  },
+  copy(f) { for (let k = 0; k < 2; k++) nkCopy(f.pos.x + (k ? 5 : -5), f.pos.z + 4); popText(f.pos.x, f.pos.y + 8, f.pos.z, "プレイヤーのコピー！？", "#ffd0ff"); return 1.4; },
+  blackhole(f) { nkBlackHole(); return 2; },
+  hands(f) { for (let k = 0; k < 3; k++) setTimeout(() => { if (!nk.on) return; const d = me.pos.clone().sub(f.pos); advLine(f.pos.clone(), d, 60, 3, 0.9, 20, "のびてきた手につかまれた！", 0xd0b0ff, null, { y: NK.y, hand: true }); }, k * 900); popText(f.pos.x, f.pos.y + 8, f.pos.z, "手がのびてくる！", "#d0b0ff"); return 3; },
+  family(f) { for (let k = 0; k < 2; k++) nkGiant(f.pos.x + (k ? 8 : -8), f.pos.z); popText(f.pos.x, f.pos.y + 8, f.pos.z, "家族を よんだ！！", "#ffb0b0"); return 1.5; },
+  aliens(f) { for (let k = 0; k < 4; k++) { const a = advFoe("alien", f.pos.x + rand(-8, 8), NK.y, f.pos.z + rand(-8, 8), { hp: 40, dmg: 6, spd: 2.6, aggro: 50, name: "👽 宇宙人", ai: advShooter }); a.nekiMinion = true; } popText(f.pos.x, f.pos.y + 8, f.pos.z, "宇宙人を よんだ！", "#7cff6a"); return 1.4; },
+  illusion(f) { nk.illT = 8; document.body.classList.add("nkIll"); for (let k = 0; k < 4; k++) { const nid = MC_SPECIES.findIndex((s) => s.tier === 12); const d = advFoe("nkfake", f.pos.x + rand(-12, 12), NK.y, f.pos.z + rand(-12, 12), { hp: 1, name: "🌈 ネキラク？", mesh: () => mcMakeNekiraku(nid, 0, 3), ai: (q, dt) => { q.ry += dt; }, size: 3 }); d.nekiMinion = true; d.onDead = () => popText(d.pos.x, d.pos.y + 4, d.pos.z, "まぼろしだった！", "#ffd0ff"); setTimeout(() => { if (adv.foes.includes(d)) advRemoveFoe(d); }, 9000); } popText(f.pos.x, f.pos.y + 8, f.pos.z, "げんかく……！？", "#ffd0ff"); return 1.4; },
+  clones(f) { const nid = MC_SPECIES.findIndex((s) => s.tier === 12); for (let k = 0; k < 3; k++) { const c = advFoe("nkclone", f.pos.x + rand(-10, 10), NK.y, f.pos.z + rand(-10, 10), { hp: 350, name: "🌈 ネキラクの分身", mesh: () => mcMakeNekiraku(nid, 0, 1.8), ai: advShooter, size: 2, aggro: 60 }); c.shotCol = 0xff9af0; c.shotDmg = 7; c.shotWhy = "分身のこうげき！"; c.nekiMinion = true; setTimeout(() => { if (adv.foes.includes(c)) advRemoveFoe(c); }, 18000); } popText(f.pos.x, f.pos.y + 8, f.pos.z, "分身した！", "#ffd0ff"); return 1.6; },
+  giveUp(f) { nk.giveT = 7; $("nkGive").hidden = false; popText(f.pos.x, f.pos.y + 8, f.pos.z, "「……あきらめても、いいんだよ？」", "#ffd0ff"); return 1; },
+  stageMove(f) { nk.moveT = 7; nk.moveDir = new V3(rand(-1, 1), 0, rand(-1, 1)).normalize(); shake = 0.3; popText(f.pos.x, f.pos.y + 8, f.pos.z, "ステージが動く！", "#ffd0ff"); return 1; },
+};
+const NK_POOL = [["beamY", 3], ["beamP", 2], ["beamRapid", 2], ["bombs", 2], ["freeze", 1.5], ["slow", 1.5], ["barrage", 2], ["burn", 1.5], ["para", 1.5], ["fly", 1], ["teleport", 2], ["rocks", 2], ["slam", 1.2], ["summon", 1], ["thunder", 2], ["spikes", 1.5], ["oldBoss", 2.5], ["copy", 0.8], ["blackhole", 0.8], ["hands", 1.5], ["family", 0.7], ["aliens", 0.8], ["illusion", 0.8], ["clones", 0.8], ["giveUp", 0.4], ["stageMove", 0.8]];
+function nkPick() { const tot = NK_POOL.reduce((a, b) => a + b[1], 0); let r = Math.random() * tot; for (const [k, w] of NK_POOL) { r -= w; if (r <= 0) return k; } return "beamY"; }
+function nekiAI(f, dt) {
+  if (adv.cut) return;
+  const dx = me.pos.x - f.pos.x, dz = me.pos.z - f.pos.z, d = Math.hypot(dx, dz) || 1;
+  if (f.dash > 0) {
+    f.dash -= dt; f.pos.x += f.dx * 15 * dt; f.pos.z += f.dz * 15 * dt;
+    if (!f.dashHit && me.ko <= 0 && Math.hypot(me.pos.x - f.pos.x, me.pos.z - f.pos.z) < 3) { f.dashHit = true; getHit({ dx: f.dx, dz: f.dz, dmg: 18, pow: 2, why: "つっこまれた！" }); }
+  } else {
+    f.ry = lerpAngle(f.ry, Math.atan2(dx, dz), Math.min(1, dt * 3));
+    const want = d < 8 ? -1 : d > 15 ? 1 : 0.3 * Math.sin(f.t);
+    f.pos.x += (dx / d * want + (-dz / d) * 0.5) * 3 * dt; f.pos.z += (dz / d * want + (dx / d) * 0.5) * 3 * dt;
+  }
+  f.pos.x = clamp(f.pos.x, NK.x - NK.hw + 4, NK.x + NK.hw - 4); f.pos.z = clamp(f.pos.z, NK.z - NK.hw + 4, NK.z + NK.hw - 4);
+  // 空を飛ぶ
+  if (f.fly > 0) { f.fly -= dt; f.flyT = (f.flyT || 0) - dt; if (f.flyT <= 0) { f.flyT = 0.45; advShot(f.pos.clone().add(new V3(0, 2, 0)), me.pos.clone().add(new V3(rand(-1, 1), 0.4, rand(-1, 1))), 0xffd0ff, 7, 12, "空からのこうげき！", { r: 0.3 }); } }
+  const fy = f.fly > 0 ? 8 : 0; f.pos.y += (NK.y + fy + Math.sin(f.t * 2) * 0.4 - f.pos.y) * Math.min(1, dt * 3);
+  f.cd -= dt;
+  const rate = f.hp < f.max * 0.3 ? 0.55 : f.hp < f.max * 0.6 ? 0.75 : 1;
+  if (f.cd <= 0 && me.ko <= 0) { const k = nkPick(); f.cd = (NK_MOVES[k](f) || 1.5) * rate + rand(0.2, 0.7) * rate; f.atk = 0.6; }
+}
+// 必殺技：体力が 80%・60%・40%・20% になったら
+function nekiHp(f) {
+  if (f.hp <= 0 && !f.inv) { f.inv = true; f.hp = 1; nekiWin(f); return; }
+  for (const [k, th] of [["u1", 0.8], ["u2", 0.6], ["u3", 0.4], ["u4", 0.2]]) if (!nk.ults[k] && f.hp <= f.max * th) { nk.ults[k] = true; nkUltimate(k, f); break; }
+}
+function nkUltimate(k, f) {
+  hype(k === "u1" ? "🌊 ステージが水でいっぱいに！" : k === "u2" ? "🕳️ ブラックホール＋分身！" : k === "u3" ? "✨ 見たらアウトの光！" : "💥 ぜんぶのせ！！", k === "u1" ? "高い所に登れ！" : k === "u2" ? "すいこまれるな！" : k === "u3" ? "柱のうしろにかくれて！" : "がんばれ……！", "#ff9af0");
+  play("roar"); shake = 0.6;
+  if (k === "u1") { nk.waterT = 13; nk.water.visible = true; }
+  if (k === "u2") { nkBlackHole(); NK_MOVES.clones(f); }
+  if (k === "u3") nkDeathLight(f);
+  if (k === "u4") { NK_MOVES.thunder(f); NK_MOVES.bombs(f); setTimeout(() => nk.on && NK_MOVES.barrage(f), 900); setTimeout(() => nk.on && NK_MOVES.beamRapid(f), 2200); }
+}
+// 一回当たったらアウトの光（柱のうしろならだいじょうぶ）
+function nkDeathLight(f) {
+  nk.lightT = 4; document.body.classList.add("nkLight");
+  atoast("✨✨ ネキラクが光りはじめた！ <b>柱のうしろにかくれて！</b>（見られたらアウト）", 3500);
+}
+function nkDeathLightFire() {
+  const f = nk.f; document.body.classList.remove("nkLight");
+  const fl = $("advFade"); fl.style.background = "#ffffff"; advFade(true, 60); setTimeout(() => { advFade(false, 700); setTimeout(() => (fl.style.background = "#000"), 750); }, 120);
+  if (!f || me.ko > 0) return;
+  const seen = lineClear(f.pos.clone().add(new V3(0, 3.5, 0)), me.pos.clone().add(new V3(0, 0.6, 0)));
+  if (seen) { popText(me.pos.x, me.pos.y + 2, me.pos.z, "光を見てしまった……！", "#ffffff"); me.hp = 0; koMe("ネキラクの光を見てしまった……"); }
+  else { popText(me.pos.x, me.pos.y + 2, me.pos.z, "かくれてセーフ！！", "#7cf0ff"); play("clear"); }
+}
+function nkBlackHole() {
+  const p = new V3(NK.x + rand(-20, 20), NK.y + 2, NK.z + rand(-20, 20)), g = new THREE.Group(); g.position.copy(p); world.add(g);
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(1.6, 18, 14), new THREE.MeshBasicMaterial({ color: 0x000000 })));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(3, 0.35, 8, 40), new THREE.MeshBasicMaterial({ color: 0xb06aff, transparent: true, opacity: 0.8 })); ring.rotation.x = Math.PI / 2.4; g.add(ring);
+  if (nk.bh) world.remove(nk.bh.g);
+  nk.bh = { g, p, t: 7, ring, dt: 0 };
+  popText(p.x, p.y + 3, p.z, "ブラックホール！", "#d0a0ff");
+}
+function nkCopy(x, z) {
+  const m = makePlush(myTexture, myLook.limb, "🪞 コピー");
+  const f = advFoe("nkcopy", x, NK.y, z, { hp: 160, dmg: 10, spd: 3.4, aggro: 60, name: "🪞 プレイヤーのコピー", mesh: () => { const g = new THREE.Group(); return g; }, why: "コピーになぐられた！" });
+  f.nekiMinion = true; f.model = m; world.add(m.g); f.noBob = true;
+  const base = f.ai; f.ai = (q, dt) => { base(q, dt); m.g.position.copy(q.pos); m.g.rotation.y = q.ry; m.animate(dt, { speed: q.moving ? 4 : 0, air: false, limp: false, punch: q.atk > 0 ? 0.3 : 0, stun: 0, t: q.t }); };
+  const rm0 = f.onDead; f.onDead = () => { world.remove(m.g); };
+  setTimeout(() => { if (adv.foes.includes(f)) { world.remove(m.g); advRemoveFoe(f); } }, 20000);
+}
+function nkGiant(x, z) {
+  const g = new THREE.Group();
+  g.add(at(new THREE.Mesh(new THREE.BoxGeometry(2.2, 3.2, 1.4), advMat(pick([0x4a7ad8, 0xd85a6a, 0x6ab06a]))), 0, 3.6, 0));
+  g.add(at(new THREE.Mesh(new THREE.SphereGeometry(1.1, 14, 12), advMat(0xf0c8a0)), 0, 6, 0));
+  for (const s of [-1, 1]) { g.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.8, 2.2, 0.8), advMat(0x3a3a5a)), s * 0.6, 1, 0)); g.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.6, 0.6), advMat(0xf0c8a0)), s * 1.5, 3.6, 0)); g.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 6), advMat(0x111111)), s * 0.35, 6.1, 0.95)); }
+  toonify(g);
+  const f = advFoe("giant", x, NK.y, z, { hp: 300, dmg: 0, spd: 1.6, aggro: 60, name: "👨‍👩‍👧 家族（巨大）", mesh: () => g, size: 2.4, ai: (q, dt) => { advChase(q, dt); q.st = (q.st || 3) - dt; if (q.st <= 0) { q.st = 3; advAoe(q.pos.x + Math.sin(q.ry) * 2, NK.y, q.pos.z + Math.cos(q.ry) * 2, 3.5, 0.9, 16, "家族にふまれた！", 0xffb0b0); } } });
+  f.nekiMinion = true; f.reach = 0;
+  setTimeout(() => { if (adv.foes.includes(f)) advRemoveFoe(f); }, 20000);
+}
+function nkFallFx(x, z, col) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.4, 8, 6), advMat(col)); b.position.set(x, NK.y + 14, z); world.add(b); nk.objs.push(b); const t0 = gameTime; const iv = setInterval(() => { const t = gameTime - t0; b.position.y = NK.y + 14 - t * t * 10; if (b.position.y < NK.y + 0.3 || !nk.on) { clearInterval(iv); world.remove(b); } }, 30); }
+function nkSpikeFx(x, z) { if (!nk.on) return; const g = new THREE.Group(); for (let k = 0; k < 5; k++) { const s = new THREE.Mesh(new THREE.ConeGeometry(0.25, 1.6, 6), advMat(0xd0d0e0)); s.position.set(rand(-0.8, 0.8), 0.8, rand(-0.8, 0.8)); g.add(s); } g.position.set(x, NK.y, z); world.add(g); nk.objs.push(g); setTimeout(() => world.remove(g), 900); }
+// ---- 毎フレーム ----
+ADV_UPD2.neki = (dt, a) => {
+  if (!nk.on) return;
+  const f = nk.f;
+  if (a !== "neki" && !adv.cut) { nekiLose("ステージから出てしまった……"); return; }
+  if (me.ko > 0 && !adv.cut) { nekiLose("ネキラクは、強すぎた……"); return; }
+  if (adv.cut) return;
+  // 水
+  if (nk.waterT > 0) {
+    nk.waterT -= dt; nk.waterLv = Math.min(2.6, nk.waterLv + dt * 0.9); if (nk.waterT < 2) nk.waterLv = Math.max(0, nk.waterLv - dt * 1.6);
+    nk.water.position.y = NK.y - 0.2 + nk.waterLv;
+    if (me.pos.y < NK.y + nk.waterLv - 0.6 && me.ko <= 0) { me.vel.x *= 0.85; me.vel.z *= 0.85; nk.drown = (nk.drown || 0) + dt; if (nk.drown > 0.6) { nk.drown = 0; me.hp -= 5; popText(me.pos.x, me.pos.y + 1.5, me.pos.z, "-5 おぼれる！ 高い所へ！", "#7ab0ff"); if (me.hp <= 0) koMe("おぼれてしまった……"); } }
+    if (nk.waterT <= 0) { nk.water.visible = false; nk.waterLv = 0; }
+  }
+  // ブラックホール
+  if (nk.bh) {
+    const B = nk.bh; B.t -= dt; B.ring.rotation.z += dt * 4;
+    const dx = B.p.x - me.pos.x, dz = B.p.z - me.pos.z, d = Math.hypot(dx, dz);
+    if (d < 22 && me.ko <= 0) { const pull = Math.min(5.5, 60 / (d + 2)); me.pos.x += dx / (d || 1) * pull * dt; me.pos.z += dz / (d || 1) * pull * dt; }
+    if (d < 2.6) { B.dt += dt; if (B.dt > 0.5) { B.dt = 0; me.hp -= 8; popText(me.pos.x, me.pos.y + 1.5, me.pos.z, "-8 すいこまれる！", "#d0a0ff"); if (me.hp <= 0) koMe("ブラックホールにすいこまれた……"); } }
+    if (B.t <= 0) { world.remove(B.g); nk.bh = null; }
+  }
+  // 見たらアウトの光
+  if (nk.lightT > 0) { nk.lightT -= dt; adv.status = `✨ 光るまで ${Math.ceil(nk.lightT)}… 柱のうしろにかくれて！`; if (nk.lightT <= 0) nkDeathLightFire(); }
+  // げんかく
+  if (nk.illT > 0) { nk.illT -= dt; if (nk.illT <= 0) document.body.classList.remove("nkIll"); }
+  // ステージが動く
+  if (nk.moveT > 0) { nk.moveT -= dt; if (Math.floor(nk.moveT / 2) !== Math.floor((nk.moveT + dt) / 2)) nk.moveDir = new V3(rand(-1, 1), 0, rand(-1, 1)).normalize(); me.pos.x += nk.moveDir.x * 3.2 * dt; me.pos.z += nk.moveDir.z * 3.2 * dt; shake = Math.max(shake, 0.05); adv.status = "🌀 ステージが動いている！"; }
+  // あきらめるボタン
+  if (nk.giveT > 0) { nk.giveT -= dt; if (nk.giveT <= 0) $("nkGive").hidden = true; }
+  if (f && f.g) { f.g.rotation.z = Math.sin(gameTime * 2) * 0.05; }
+};
+$("nkGive").onclick = () => { if (!nk.on) return; $("nkGive").hidden = true; nekiLose("あきらめてしまった……<br><span class=\"small\">（ネキラク「……またね」）</span>"); };
+function nekiLose(why) {
+  nekiCleanup(); adv.boss = null;
+  setTimeout(() => { advToTown(-57.5, -49); showMsg("🌈 ネキラクに負けた……", `${why}<br><br><span class="small">タワーの番人に話すと、もう一度ちょうせんできるよ</span>`, [{ label: "OK", fn: () => { controls = true; } }]); }, 1500);
+}
+function nekiWin(f) {
+  advClearShots(); advClearLines();
+  for (const q of adv.foes.slice()) if (q.nekiMinion) { if (q.model) world.remove(q.model.g); advRemoveFoe(q); }
+  if (nk.bh) { world.remove(nk.bh.g); nk.bh = null; } nk.water.visible = false; nk.waterT = 0; nk.lightT = 0; nk.illT = 0; nk.moveT = 0;
+  document.body.classList.remove("nkIll", "nkLight"); $("nkGive").hidden = true;
+  advCut([
+    { d: 3, cap: "<b>ネキラクが、ひざをついた……！</b>", start: () => play("ko"), upd: (t) => { f.pos.y = NK.y + Math.max(0, 1 - t) * 2; }, cam: () => advLook(f.pos.clone().add(new V3(0, 3, 0)), 0.4, 11, 1.5) },
+    { d: 3.4, who: "ネキラク", cap: "…………。<br><span class=\"small\">（ネキラクは、にっこりわらって、うなずいた）</span>", cam: () => advLook(f.pos.clone().add(new V3(0, 4, 0)), 0, 7, 0.4) },
+    { d: 3.2, cap: "ネキラクから、<b style=\"color:#ffd84a\">にじ色にかがやく杖</b>をもらった！", start: () => play("rare"), cam: () => advLook(me.pos.clone().add(new V3(0, 1.2, 0)), Math.PI, 3.6, 0.6) },
+    { d: 1, start: () => advFade(true, 800) },
+  ], () => {
+    advRemoveFoe(f); nk.on = false; nk.f = null;
+    const s = advS(), first = !s.nekiDone; s.nekiDone = true; s.nekiWins = (s.nekiWins || 0) + 1; saveTown(true);
+    advToTown(-57.5, -49); advFade(false, 900);
+    const v = first ? 50000 : 2000;
+    setTimeout(() => { agotCoins(v, "🌈 ネキラクに勝った！！"); giveTitle(T42 + 1); hype("🏆 裏ボス撃破！！", `+${v}コイン`, "#ff9af0");
+      if (first) setTimeout(() => atoast("🌈 キャラメイクで「ネキラクの杖」を持てるようになった！", 4500), 2500); }, 900);
+  });
+}
 
 // 町モードで届いたメッセージ（onNet から呼ばれる）
 function onNetTown(d, conn) {
