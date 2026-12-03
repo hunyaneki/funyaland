@@ -630,7 +630,7 @@
     <button id="bUi" class="sub">🔀 ボタン配置：いまの</button>
     <button id="bWalk" class="pink">🚶 歩けフニャランド</button>
   </div>
-  <p class="small" style="opacity:.7;margin:2px 0">🆕 バージョン 12月3日-8（あきらめるとおにぎり5こになる）</p><p class="small" id="libMsg"></p>
+  <p class="small" style="opacity:.7;margin:2px 0">🆕 バージョン 12月4日-1（ネキラク新しい技・第二形態）</p><p class="small" id="libMsg"></p>
   <p id="fsHint" hidden></p>
 </div>
 
@@ -16337,6 +16337,270 @@ nekiAI = function (f, dt) {
     f.hcd -= dt;
     if (f.hcd <= 0 && d < 10) { f.hcd = 1.6; advAoe(T.x, T.y, T.z, 3, 0.8, 16, "柱の上で たたかれた！", 0xff5cff); }
   } else f.chase = false;
+};
+
+// =====================================================================
+//  47. ネキラクの新しい技（スワイプでよける・れんだでぬける・ぜったい当たる弱い技・5本指の手）
+//      ＋ 第二形態（体力はそのまま、技がパワーアップして増える、スピードアップ）
+// =====================================================================
+const nk47 = { hands: [], qte: null, mashMine: false };
+function nkSelfId() { return net.myId || "solo"; }
+// いまネキラクがねらっている人（みんなで戦うときは仲間のこともある）
+function nkCurTgtId() {
+  if (typeof ncoIsLeader === "function" && ncoIsLeader() && nco.tgt && nco.tgt !== "me" && net.players[nco.tgt] && me.pos === net.players[nco.tgt].pos) return nco.tgt;
+  return nkSelfId();
+}
+function nkTgtPos(id) {
+  if (id === nkSelfId()) return me.pos;
+  const r = net.players && net.players[id]; return r && r.pos ? r.pos : null;
+}
+// 自分か仲間に「その人だけの技」を出す
+function nkPersonal(kind, extra) {
+  const tgt = nkCurTgtId(), msg = { t: "nkEv", k: "p47", kind, tgt, ...extra };
+  if (typeof ncoIsLeader === "function" && ncoIsLeader() && nco.parts.size) ncoSendAll(msg);
+  nkPersonalRun(msg);
+}
+function nkPersonalRun(m) {
+  if (m.kind === "hand") { nkHandSpawn(m.tgt, new V3(...m.p), m.n || 0); return; }
+  if (m.kind === "wave") { nkWaveRun(); return; }
+  if (m.tgt !== nkSelfId()) return; // ほかの人がねらわれている
+  if (m.kind === "swipe") nkSwipeStart(m.dir, m.win || 1.3);
+  if (m.kind === "mash") nkMashStart();
+}
+// ---------------------------------------------------------------
+//  1) スワイプしないとよけられない「かまいたち」
+// ---------------------------------------------------------------
+const nkQteEl = document.createElement("div");
+nkQteEl.style.cssText = "position:fixed;left:50%;top:26%;transform:translate(-50%,-50%);z-index:60;pointer-events:none;text-align:center;font-weight:900;color:#fff;text-shadow:0 0 8px #000,0 0 18px #ff5cff;display:none";
+document.body.appendChild(nkQteEl);
+const NK_DIRS = { L: { ar: "⬅️", keys: ["ArrowLeft", "KeyA"], word: "左" }, R: { ar: "➡️", keys: ["ArrowRight", "KeyD"], word: "右" }, U: { ar: "⬆️", keys: ["ArrowUp", "KeyW"], word: "上" }, D: { ar: "⬇️", keys: ["ArrowDown", "KeyS"], word: "下" } };
+function nkSwipeStart(dir, win) {
+  if (nk47.qte || me.ko > 0) return;
+  const D = NK_DIRS[dir] || NK_DIRS.L;
+  nk47.qte = { dir, t: win, max: win, sx: 0, sy: 0, mx: 0, my: 0, down: false };
+  nkQteEl.innerHTML = `<div style="font-size:84px;line-height:1">${D.ar}</div><div style="font-size:24px">かまいたち！ <b>${D.word}にスワイプ！</b></div><div style="font-size:14px">（パソコンは 矢印キー か ${D.keys[1].slice(3)} キー、またはマウスをすばやく${D.word}へ）</div><div style="margin:8px auto 0;width:240px;height:10px;border-radius:6px;background:#0008;overflow:hidden"><i id="nkQteBar" style="display:block;height:100%;width:100%;background:#ff5cff"></i></div>`;
+  nkQteEl.style.display = "block"; play("roar");
+  popText(me.pos.x, me.pos.y + 2.2, me.pos.z, "⚠️ かまいたちが来る！", "#ff9af0");
+}
+function nkSwipeEnd(ok) {
+  const q = nk47.qte; if (!q) return; nk47.qte = null; nkQteEl.style.display = "none";
+  // 画面の向き（カメラ）で、よける方向を決める
+  const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
+  const v = q.dir === "L" ? [-rx, -rz] : q.dir === "R" ? [rx, rz] : q.dir === "U" ? [fx, fz] : [-fx, -fz];
+  nkSlashFx(ok);
+  if (!nk.on || me.ko > 0) return;
+  if (ok) { me.vel.x += v[0] * 14; me.vel.z += v[1] * 14; popText(me.pos.x, me.pos.y + 2, me.pos.z, "シュッ！ よけた！", "#7cf0ff"); play("jump"); }
+  else getHit({ dx: -v[0], dz: -v[1], dmg: nk.p2 ? 28 : 22, pow: 1.6, why: "かまいたちに 切られた！" });
+}
+function nkSlashFx(ok) {
+  const m = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.08, 4, 30, Math.PI), new THREE.MeshBasicMaterial({ color: ok ? 0xbfefff : 0xff5cff, transparent: true, opacity: 0.9 }));
+  m.position.copy(me.pos).add(new V3(0, 1, 0)); m.rotation.set(Math.PI / 2, 0, rand(0, Math.PI)); world.add(m);
+  const t0 = gameTime, iv = setInterval(() => { const t = gameTime - t0; m.scale.setScalar(1 + t * 3); m.material.opacity = Math.max(0, 0.9 - t * 3); if (t > 0.35) { clearInterval(iv); world.remove(m); } }, 30);
+}
+function nkQteTry(dir) { const q = nk47.qte; if (!q) return; if (dir === q.dir) nkSwipeEnd(true); }
+addEventListener("keydown", (e) => {
+  const q = nk47.qte; if (!q || e.repeat) return;
+  for (const [k, D] of Object.entries(NK_DIRS)) if (D.keys.includes(e.code)) { if (k === q.dir) nkSwipeEnd(true); return; }
+});
+addEventListener("pointerdown", (e) => { const q = nk47.qte; if (!q) return; q.down = true; q.sx = e.clientX; q.sy = e.clientY; }, true);
+addEventListener("pointermove", (e) => {
+  const q = nk47.qte; if (!q) return;
+  if (document.pointerLockElement) { q.mx += e.movementX || 0; q.my += e.movementY || 0; }
+  else if (q.down) { q.mx = e.clientX - q.sx; q.my = e.clientY - q.sy; }
+  const ax = Math.abs(q.mx), ay = Math.abs(q.my), th = document.pointerLockElement ? 140 : 60;
+  if (Math.max(ax, ay) < th) return;
+  const d = ax > ay ? (q.mx < 0 ? "L" : "R") : (q.my < 0 ? "U" : "D");
+  if (d === q.dir) nkSwipeEnd(true); else { q.mx = 0; q.my = 0; if (!document.pointerLockElement) { q.sx = e.clientX; q.sy = e.clientY; } }
+}, true);
+addEventListener("pointerup", () => { if (nk47.qte) nk47.qte.down = false; }, true);
+// ---------------------------------------------------------------
+//  2) れんだしないとぬけられない「にじのシャボン玉」
+// ---------------------------------------------------------------
+function nkMashStart() {
+  if (adv.mash || me.ko > 0) return;
+  nk47.mashMine = true;
+  const bub = new THREE.Mesh(new THREE.SphereGeometry(1.3, 18, 14), new THREE.MeshBasicMaterial({ color: 0xffb0ff, transparent: true, opacity: 0.35, depthWrite: false }));
+  world.add(bub); nk47.bub = bub;
+  play("roar");
+  advMashStart({
+    title: "🫧 にじのシャボン玉に とじこめられた！ れんだで わって！", btn: "👊 れんだ！（スペース）", time: nk.p2 ? 3 : 3.5, add: nk.p2 ? 6 : 7, decay: 10,
+    done: () => { nkMashEnd(); if (nk.on) { popText(me.pos.x, me.pos.y + 2, me.pos.z, "パチン！ ぬけだした！", "#7cf0ff"); play("clear"); } },
+    fail: () => { nkMashEnd(); if (nk.on && me.ko <= 0) getHit({ dx: 0, dz: 0, dmg: nk.p2 ? 32 : 26, pow: 1.2, why: "シャボン玉ごと ばくはつした！" }); },
+  });
+}
+function nkMashEnd() { nk47.mashMine = false; if (nk47.bub) { world.remove(nk47.bub); nk47.bub = null; } }
+// ---------------------------------------------------------------
+//  3) ぜったいよけられないけど、ダメージは少ない「にじのはどう」
+// ---------------------------------------------------------------
+function nkWaveRun() {
+  if (!nk.on) return;
+  atoast("🌈 ネキラクが にじのはどうを ためている……<b>（ぜったい よけられない！）</b>", 1400);
+  setTimeout(() => {
+    if (!nk.on) return;
+    const fl = $("advFade"); fl.style.background = "#ffd0ff"; advFade(true, 60); setTimeout(() => { advFade(false, 500); setTimeout(() => (fl.style.background = "#000"), 550); }, 100);
+    shake = Math.max(shake, 0.35); play("boom");
+    if (me.ko <= 0) getHit({ dx: 0, dz: 0, dmg: nk.p2 ? 8 : 5, pow: 0.3, why: "にじのはどう！" });
+  }, 1100);
+}
+// ---------------------------------------------------------------
+//  4) 5本指の手が飛んできて つかむ → かべに投げる
+// ---------------------------------------------------------------
+function nkHandMesh() {
+  const g = new THREE.Group(), mat = advMat(0xe0c8ff);
+  g.add(at(new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.45, 1.3), mat), 0, 0, 0));
+  for (let i = 0; i < 4; i++) { const fg = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.95, 8), mat); fg.rotation.x = Math.PI / 2; fg.position.set(-0.54 + i * 0.36, 0, 1.05); g.add(fg); }
+  const th = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.8, 8), mat); th.rotation.set(Math.PI / 2, 0, 0.9); th.position.set(0.95, 0, 0.35); g.add(th);
+  const wr = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 1.2, 10), mat); wr.rotation.x = Math.PI / 2; wr.position.z = -1.1; g.add(wr);
+  toonify(g); g.scale.setScalar(1.25);
+  return g;
+}
+function nkHandSpawn(tgt, p, n) {
+  const g = nkHandMesh(); g.rotation.order = "YXZ"; g.position.copy(p); world.add(g);
+  const h = { g, pos: p.clone(), vel: new V3(0, 2, 0), tgt, t: nk.p2 ? 6 : 5, sp: nk.p2 ? 8 : 6.5, grab: 0, delay: n * 0.6 };
+  nk47.hands.push(h);
+  popText(p.x, p.y + 1.5, p.z, "✋ 手が とんできた！", "#e0c8ff");
+}
+function nkHandRemove(h) { world.remove(h.g); nk47.hands = nk47.hands.filter((x) => x !== h); }
+ADV_UPD2.nkHand = (dt) => {
+  if (!nk47.hands.length) return;
+  if (!nk.on) { for (const h of nk47.hands.slice()) nkHandRemove(h); return; }
+  if (adv.cut) return;
+  for (const h of nk47.hands.slice()) {
+    const tp = nkTgtPos(h.tgt); h.t -= dt;
+    if (!tp || (h.t <= 0 && !(h.grab > 0))) { puff(h.pos.x, h.pos.y, h.pos.z, 10, 1); nkHandRemove(h); continue; }
+    if (h.delay > 0) { h.delay -= dt; h.pos.y += dt * 1.5; h.g.position.copy(h.pos); continue; }
+    const mine = h.tgt === nkSelfId();
+    if (h.grab > 0) { // つかんでいる
+      h.grab -= dt;
+      h.pos.set(tp.x, tp.y + 0.9, tp.z); h.g.position.copy(h.pos); h.g.rotation.z = Math.sin(gameTime * 30) * 0.3;
+      if (mine) { me.vel.set(0, 0, 0); me.stun = Math.max(me.stun, 0.3); }
+      if (h.grab <= 0) {
+        if (mine && nk.on && me.ko <= 0) { // いちばん近いかべに ぶん投げる
+          const ex = [NK.x - NK.hw + 2, NK.x + NK.hw - 2], ez = [NK.z - NK.hw + 2, NK.z + NK.hw - 2];
+          const opts = [[ex[0], me.pos.z], [ex[1], me.pos.z], [me.pos.x, ez[0]], [me.pos.x, ez[1]]].sort((a, b) => Math.hypot(a[0] - me.pos.x, a[1] - me.pos.z) - Math.hypot(b[0] - me.pos.x, b[1] - me.pos.z));
+          const [wx, wz] = opts[0], dx = wx - me.pos.x, dz = wz - me.pos.z, dl = Math.hypot(dx, dz) || 1;
+          spawnMe(wx, NK.y + 0.3, wz, camYaw); shake = 0.7; play("boom");
+          getHit({ dx: -dx / dl, dz: -dz / dl, dmg: nk.p2 ? 30 : 24, pow: 1.4, why: "5本指の手に つかまれて、かべに投げつけられた！" });
+        }
+        nkHandRemove(h);
+      }
+      continue;
+    }
+    // とんでいく（まがるのはゆっくり → ギリギリで横によけたり、ジャンプでかわせる）
+    const want = new V3(tp.x - h.pos.x, tp.y + 0.8 - h.pos.y, tp.z - h.pos.z); const dist = want.length() || 1;
+    want.multiplyScalar(h.sp / dist);
+    // 一度とおりすぎたら、もうまがらない（うまくよければ、それっきり）
+    if (!h.missed && dist < 4 && h.vel.x * want.x + h.vel.z * want.z < 0) { h.missed = true; h.t = Math.min(h.t, 1.2); popText(tp.x, tp.y + 2, tp.z, "よけた！", "#7cf0ff"); }
+    // 近くまで来たら、もう まっすぐ（そこで横に走れば よけられる）
+    if (!h.missed && dist > 5) h.vel.lerp(want, Math.min(1, dt * 1.6));
+    h.pos.addScaledVector(h.vel, dt); h.g.position.copy(h.pos);
+    h.g.rotation.y = Math.atan2(h.vel.x, h.vel.z); h.g.rotation.x = -Math.atan2(h.vel.y, Math.hypot(h.vel.x, h.vel.z));
+    const near = Math.hypot(h.pos.x - tp.x, h.pos.z - tp.z) < 1.3 && h.pos.y > tp.y - 0.2 && h.pos.y < tp.y + 1.5;
+    if (near) {
+      if (mine && me.ko <= 0 && !adv.hidden) { h.grab = 1.1; play("roar"); popText(me.pos.x, me.pos.y + 2.2, me.pos.z, "つかまった！！", "#ff6a6a"); }
+      else if (!mine) h.grab = 1.1;
+    }
+  }
+};
+// ---------------------------------------------------------------
+//  新しい技を ネキラクの技リストに入れる
+// ---------------------------------------------------------------
+function nkHandStart(f) { return f.pos.clone().add(new V3(rand(-2, 2), 4, rand(-2, 2))); }
+Object.assign(NK_MOVES, {
+  swipeDodge(f) { nkPersonal("swipe", { dir: pick(["L", "R", "U", "D"]), win: nk.p2 ? 1.0 : 1.3 }); popText(f.pos.x, f.pos.y + 8, f.pos.z, "かまいたち！", "#ff9af0"); return 1.8; },
+  mashTrap(f) { nkPersonal("mash"); popText(f.pos.x, f.pos.y + 8, f.pos.z, "にじのシャボン玉！", "#ffb0ff"); return 2.4; },
+  rainbowWave(f) { nkPersonal("wave"); popText(f.pos.x, f.pos.y + 8, f.pos.z, "にじのはどう！", "#ffd0ff"); return 1.6; },
+  grabHand(f) { const p = nkHandStart(f); nkPersonal("hand", { p: p.toArray(), n: 0 }); popText(f.pos.x, f.pos.y + 8, f.pos.z, "✋ 手が とんでくる！ よけて！", "#e0c8ff"); return 2; },
+  // ---- 第二形態だけの技 ----
+  doubleHand(f) { for (let n = 0; n < 2; n++) { const p = nkHandStart(f); nkPersonal("hand", { p: p.toArray(), n }); } popText(f.pos.x, f.pos.y + 8, f.pos.z, "✋✋ 手が2つ！", "#e0c8ff"); return 2.4; },
+  swipeCombo(f) { nkPersonal("swipe", { dir: pick(["L", "R", "U", "D"]), win: 1.0 }); setTimeout(() => { if (nk.on && nk.f) nkPersonal("swipe", { dir: pick(["L", "R", "U", "D"]), win: 0.9 }); }, 1500); popText(f.pos.x, f.pos.y + 8, f.pos.z, "かまいたち 2れんぞく！", "#ff9af0"); return 3.2; },
+  rainbowStorm(f) { NK_MOVES.thunder(f); setTimeout(() => nk.on && NK_MOVES.barrage(f), 600); popText(f.pos.x, f.pos.y + 8, f.pos.z, "にじのあらし！", "#ffd0ff"); return 3; },
+  megaBeam(f) { for (let k = -1; k <= 1; k++) { const d = me.pos.clone().sub(f.pos); const a = Math.atan2(d.x, d.z) + k * 0.35; advLine(f.pos.clone(), new V3(Math.sin(a), 0, Math.cos(a)), 70, 3.2, 1.0, 34, "3本のビーム！", 0xffe040, null, { y: NK.y }); } return 1.8; },
+});
+NK_POOL.push(["swipeDodge", 1.6], ["mashTrap", 1.1], ["rainbowWave", 1.2], ["grabHand", 1.6]);
+const NK_P2_POOL = [["doubleHand", 1.4], ["swipeCombo", 1.2], ["rainbowStorm", 1.2], ["megaBeam", 1.6], ["grabHand", 1], ["swipeDodge", 0.8]];
+nkPick = function () {
+  const pool = nk.p2 ? NK_POOL.concat(NK_P2_POOL) : NK_POOL;
+  const tot = pool.reduce((a, b) => a + b[1], 0); let r = Math.random() * tot;
+  for (const [k, w] of pool) { r -= w; if (r <= 0) return k; } return "beamY";
+};
+// ---------------------------------------------------------------
+//  第二形態（体力が半分になったら。体力はそのまま）
+// ---------------------------------------------------------------
+function nkP2Look(f) {
+  if (!f || !f.g || f.p2look) return; f.p2look = true;
+  f.g.scale.multiplyScalar(1.18);
+  const aura = new THREE.Group();
+  for (let i = 0; i < 3; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(2.2 + i * 0.5, 0.07, 6, 40), new THREE.MeshBasicMaterial({ color: [0xff3a8a, 0xffd040, 0x7cf0ff][i], transparent: true, opacity: 0.8 })); r.rotation.x = Math.PI / 2 + i * 0.5; r.position.y = 2.2 + i * 0.4; aura.add(r); }
+  f.g.add(aura); f.aura = aura;
+}
+function nkPhase2(f) {
+  nk.p2 = true; f.inv = true;
+  if (typeof ncoIsLeader === "function" && ncoIsLeader() && nco.parts.size) ncoSendAll({ t: "nkEv", k: "p47", kind: "p2" });
+  nkP2LookCut(f, () => { f.inv = false; });
+}
+function nkP2LookCut(f, after) {
+  advCut([
+    { d: 2.6, who: "ネキラク", cap: "<b style=\"font-size:1.3em\">…………！！！</b>", start: () => { play("roar"); shake = 0.8; }, upd: () => { shake = Math.max(shake, 0.2); }, cam: () => advLook(f.pos.clone().add(new V3(0, 4, 0)), 0.3, 11, 1) },
+    { d: 2.8, cap: "<b style=\"color:#ff5cff;font-size:1.25em\">🌈 ネキラク 第二形態！！</b><br><span class=\"small\">技がパワーアップして、ふえる！ スピードも上がる！</span>", start: () => { nkP2Look(f); play("rare"); }, cam: () => advLook(f.pos.clone().add(new V3(0, 4, 0)), -0.4, 15, 3) },
+  ], () => { hype("🌈 第二形態！", "スピードと技がパワーアップ！", "#ff5cff"); if (after) after(); });
+}
+const _nekiHp47 = nekiHp;
+nekiHp = function (f) {
+  const r = _nekiHp47(f);
+  if (nk.on && nk.f === f && !nk.p2 && f.hp > 1 && f.hp <= f.max * 0.5 && !f.inv) nkPhase2(f);
+  return r;
+};
+// 第二形態：ダメージ 1.3倍
+function nkBoost(dmg) { return nk.on && nk.p2 && nk.f && !nk.f.remoteLead && advArea() === "neki" ? Math.round(dmg * 1.3) : dmg; }
+const _advAoe47 = advAoe, _advShot47 = advShot, _advLine47 = advLine;
+advAoe = function (x, y, z, r, delay, dmg, why, col, eff) { return _advAoe47(x, y, z, r, delay, nkBoost(dmg), why, col, eff); };
+advShot = function (from, to, col, dmg, sp, why, o) { return _advShot47(from, to, col, nkBoost(dmg), sp, why, o); };
+advLine = function (A, dir, len, w, delay, dmg, why, col, eff, o) { return _advLine47(A, dir, len, w, delay, nkBoost(dmg), why, col, eff, o); };
+// 第二形態：動きが速い・こうげきの間かくが短い・ときどき技を2つ続けて出す
+const NK_NOCHAIN = new Set(["fly", "giveUp", "stageMove", "illusion", "blackhole", "family", "copy", "clones", "summon", "aliens", "mashTrap", "swipeDodge", "swipeCombo"]);
+const _nekiAI47 = nekiAI;
+nekiAI = function (f, dt) {
+  const x0 = f.pos.x, z0 = f.pos.z, cd0 = f.cd;
+  _nekiAI47(f, dt);
+  if (!nk.p2 || adv.cut) return;
+  if (!(f.dash > 0)) { f.pos.x += (f.pos.x - x0) * 0.7; f.pos.z += (f.pos.z - z0) * 0.7; f.pos.x = clamp(f.pos.x, NK.x - NK.hw + 4, NK.x + NK.hw - 4); f.pos.z = clamp(f.pos.z, NK.z - NK.hw + 4, NK.z + NK.hw - 4); }
+  f.cd -= dt * 0.5;
+  if (cd0 <= 0.05 && f.cd > cd0 + 0.2 && me.ko <= 0 && Math.random() < 0.35) {
+    let k = nkPick(); for (let i = 0; i < 5 && NK_NOCHAIN.has(k); i++) k = nkPick();
+    if (!NK_NOCHAIN.has(k)) { const tgtPos = me.pos; setTimeout(() => { if (!nk.on || nk.f !== f || adv.cut) return; const save = me.pos; me.pos = tgtPos; try { NK_MOVES[k](f); } finally { me.pos = save; } }, 450); }
+  }
+};
+// ---------------------------------------------------------------
+//  仲間の画面：新しい技・第二形態
+// ---------------------------------------------------------------
+const _onNetFun47 = onNetFun;
+onNetFun = function (d, conn) {
+  if (d && d.t === "nkEv" && d.k === "p47") {
+    if (!nco.active || d.from !== nco.lead || ncoIsLeader() || advArea() !== "neki" || !nk.on) return true;
+    if (d.kind === "p2") { nk.p2 = true; nkP2Look(nk.f); hype("🌈 ネキラク 第二形態！！", "技がパワーアップ！ スピードも上がる！", "#ff5cff"); play("roar"); shake = 0.8; return true; }
+    if (d.kind === "hand" && !Array.isArray(d.p)) return true;
+    nkPersonalRun({ ...d, tgt: String(d.tgt || "") });
+    return true;
+  }
+  return _onNetFun47(d, conn);
+};
+// ---- 戦いが終わったら、ぜんぶ片づける ----
+const _nekiCleanup47 = nekiCleanup;
+nekiCleanup = function () {
+  _nekiCleanup47();
+  nk.p2 = false;
+  for (const h of nk47.hands.slice()) nkHandRemove(h);
+  if (nk47.qte) { nk47.qte = null; nkQteEl.style.display = "none"; }
+  if (nk47.mashMine && adv.mash) { adv.mash = null; $("advMash").hidden = true; controls = true; }
+  nkMashEnd();
+};
+// 毎フレーム：かまいたちのタイマー・シャボン玉・オーラ
+ADV_UPD2.nk47 = (dt) => {
+  const q = nk47.qte;
+  if (q) { if (!nk.on || me.ko > 0) { nk47.qte = null; nkQteEl.style.display = "none"; } else if (!adv.cut) { q.t -= dt; const b = $("nkQteBar"); if (b) b.style.width = Math.max(0, q.t / q.max * 100) + "%"; if (q.t <= 0) nkSwipeEnd(false); } }
+  if (nk47.bub) nk47.bub.position.set(me.pos.x, me.pos.y + 0.8, me.pos.z);
+  if (nk.f && nk.f.aura) nk.f.aura.rotation.y += dt * 3;
 };
 
 // 町モードで届いたメッセージ（onNet から呼ばれる）
