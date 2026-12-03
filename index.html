@@ -630,7 +630,7 @@
     <button id="bUi" class="sub">🔀 ボタン配置：いまの</button>
     <button id="bWalk" class="pink">🚶 歩けフニャランド</button>
   </div>
-  <p class="small" style="opacity:.7;margin:2px 0">🆕 バージョン 12月4日-1（ネキラク新しい技・第二形態）</p><p class="small" id="libMsg"></p>
+  <p class="small" style="opacity:.7;margin:2px 0">🆕 バージョン 12月4日-2（地面の色が消える・むてき版）</p><p class="small" id="libMsg"></p>
   <p id="fsHint" hidden></p>
 </div>
 
@@ -12458,13 +12458,13 @@ function advShotsUpdate(dt) {
   for (const s of adv.shots) {
     s.m.position.addScaledVector(s.v, dt); s.life -= dt;
     const p = s.m.position;
-    if (me.ko <= 0 && !adv.hidden && Math.hypot(p.x - me.pos.x, p.z - me.pos.z) < 0.45 + s.r && p.y > me.pos.y - 0.2 && p.y < me.pos.y + 1.3) {
+    if (!s.aoe && me.ko <= 0 && !adv.hidden && Math.hypot(p.x - me.pos.x, p.z - me.pos.z) < 0.45 + s.r && p.y > me.pos.y - 0.2 && p.y < me.pos.y + 1.3) {
       s.life = 0; const hs = Math.hypot(s.v.x, s.v.z) || 1;
       getHit({ dx: s.v.x / hs, dz: s.v.z / hs, dmg: s.dmg, pow: 0.7, why: s.why });
       if (s.eff) s.eff();
     }
-    if (pointBlocked(p.x, p.y, p.z)) s.life = 0;
-    if (s.life <= 0) world.remove(s.m);
+    if (!s.aoe && pointBlocked(p.x, p.y, p.z)) s.life = 0; // 赤い丸は、じかんがきたら ドカン（とちゅうで消えない）
+    if (s.life <= 0) { world.remove(s.m); if (s.fill) world.remove(s.fill); }
   }
   adv.shots = adv.shots.filter((s) => s.life > 0);
 }
