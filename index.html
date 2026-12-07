@@ -630,7 +630,7 @@
     <button id="bUi" class="sub">🔀 ボタン配置：いまの</button>
     <button id="bWalk" class="pink">🚶 歩けフニャランド</button>
   </div>
-  <p class="small" style="opacity:.7;margin:2px 0">🆕 バージョン 12月4日-2（地面の色が消える・むてき版）</p><p class="small" id="libMsg"></p>
+  <p class="small" style="opacity:.7;margin:2px 0">🆕 ver.1</p><p class="small" id="libMsg"></p>
   <p id="fsHint" hidden></p>
 </div>
 
@@ -16602,6 +16602,645 @@ ADV_UPD2.nk47 = (dt) => {
   if (nk47.bub) nk47.bub.position.set(me.pos.x, me.pos.y + 0.8, me.pos.z);
   if (nk.f && nk.f.aura) nk.f.aura.rotation.y += dt * 3;
 };
+
+// =====================================================================
+//  48. ネキラクがワルベ・クルシン・カナシン・モンスターをよぶ／町の話せるぬいたち／温度と服
+// =====================================================================
+// ---------------------------------------------------------------
+//  A) ネキラクが、むかしのボスやモンスターをよぶ（時間がたつか、たおすと消える）
+// ---------------------------------------------------------------
+const NK_CALL = {
+  wa: { name: "👑 ワルベ（ネキラクがよんだ）", mesh: () => akMakeWarube(), size: 3.2, hp: 500, sp(q) { for (let i = 0; i < 3; i++) advAoe(me.pos.x + rand(-3, 3), me.pos.y, me.pos.z + rand(-3, 3), 2.6, 1 + i * 0.25, 12, "ワルユメ・メテオ！", 0xff2a6a); } },
+  ku: { name: "☠️ クルシン（ネキラクがよんだ）", mesh: () => akMakeKurushin(), size: 2.2, hp: 350, sp(q) { for (let i = -1; i <= 1; i++) advShot(q.pos.clone().add(new V3(0, 2, 0)), me.pos.clone().add(new V3(i * 1.8, 0.4, 0)), 0x9aff3a, 6, 8, "どくのあわ！", { r: 0.3, eff: () => { adv.st.poison = 5; } }); } },
+  ka: { name: "💧 カナシン（ネキラクがよんだ）", mesh: () => akMakeKanashin(), size: 2.2, hp: 350, sp(q) { for (let i = 0; i < 4; i++) advAoe(me.pos.x + rand(-3, 3), me.pos.y, me.pos.z + rand(-3, 3), 1.7, 0.9 + i * 0.12, 5, "なみだ！", 0x6aa8ff, () => { adv.st.sad = 5; }); } },
+};
+function nkCallBoss(f, k) {
+  const B = NK_CALL[k], x = clamp(f.pos.x + rand(-9, 9), NK.x - NK.hw + 5, NK.x + NK.hw - 5), z = clamp(f.pos.z + rand(-9, 9), NK.z - NK.hw + 5, NK.z + NK.hw - 5);
+  const q = advFoe("nkcall", x, NK.y, z, { hp: B.hp, dmg: 10, spd: 2.4, aggro: 70, reach: 2.2, name: B.name, mesh: B.mesh, size: B.size, why: `${B.name.split("（")[0]}に なぐられた！` });
+  q.nekiMinion = true; q.life = 22; q.sk = rand(2, 3); q.noBob = true;
+  q.ai = (o, dt) => {
+    advChase(o, dt); o.sk -= dt; o.life -= dt;
+    if (o.sk <= 0 && me.ko <= 0) { o.sk = rand(3, 4.5); B.sp(o); }
+    if (o.life <= 0) { puff(o.pos.x, o.pos.y + 1.5, o.pos.z, 20, 1.5); popText(o.pos.x, o.pos.y + 3, o.pos.z, "すうっと 消えた……", "#d0b0ff"); advRemoveFoe(o); }
+  };
+  puff(x, NK.y + 1.5, z, 24, 1.6); popText(x, NK.y + 4, z, `${B.name.split("（")[0]} が あらわれた！`, "#ff9af0");
+}
+function nkCallMonsters(f, n) {
+  const pool = MC_SPECIES.map((s, i) => ({ s, i })).filter((o) => o.s.tier >= 1 && o.s.tier <= 5);
+  for (let i = 0; i < n; i++) {
+    const P0 = pick(pool), S = P0.s, x = clamp(f.pos.x + rand(-10, 10), NK.x - NK.hw + 5, NK.x + NK.hw - 5), z = clamp(f.pos.z + rand(-10, 10), NK.z - NK.hw + 5, NK.z + NK.hw - 5);
+    const q = advFoe("nkmon", x, NK.y, z, { hp: 90, dmg: 7, spd: 2.8, aggro: 70, name: `${S.name || "モンスター"}`, mesh: () => mcMakeMesh(P0.i, 0, 1.1), size: 1.2, why: "モンスターに かまれた！" });
+    q.nekiMinion = true; q.life = 16;
+    q.ai = (o, dt) => { advChase(o, dt); o.life -= dt; if (o.life <= 0) { puff(o.pos.x, o.pos.y + 0.6, o.pos.z, 10, 1); advRemoveFoe(o); } };
+  }
+}
+Object.assign(NK_MOVES, {
+  callBoss(f) { const k = pick(["wa", "ku", "ka"]); nkCallBoss(f, k); if (nk.p2) nkCallBoss(f, pick(["wa", "ku", "ka"].filter((x) => x !== k))); popText(f.pos.x, f.pos.y + 8, f.pos.z, "むかしのボスを よんだ！", "#ff9af0"); return 1.6; },
+  callMonsters(f) { nkCallMonsters(f, nk.p2 ? 5 : 3); popText(f.pos.x, f.pos.y + 8, f.pos.z, "モンスターを よんだ！", "#ffd0ff"); return 1.4; },
+});
+NK_POOL.push(["callBoss", 1.1], ["callMonsters", 1]);
+if (typeof NK_P2_POOL !== "undefined") NK_P2_POOL.push(["callBoss", 1]);
+
+// ---------------------------------------------------------------
+//  B) 町の 話せるぬいたち（おどる・ひょっこり・チャンバラ・ランニング……）
+// ---------------------------------------------------------------
+const TNPC_DEF = [
+  { name: "💃 ダンサーのポップ", act: "dance", at: [8, 16], lines: ["ズンチャ♪ ズンチャ♪ おどるのって さいこう！", "いっしょに おどろうよ！ X キーで おどれるよ！", "あさから ずーっと おどってるの。つかれない！"] },
+  { name: "🙈 ひょっこりピョコ", act: "peek", at: [-12, 14], lines: ["ひょっこり〜！ ……びっくりした？", "かくれんぼ だいすき！ 見つかっちゃった〜", "この かんばんの うしろが ぼくの ひみつきち！"] },
+  { name: "⚔️ チャンバラのケンタ", act: "chan", at: [16, -8], pair: 1, lines: ["えいっ！ やあっ！ ジロウには まけないぞ！", "これは おもちゃの 刀だから いたくないよ！", "まいにち しゅぎょう してるんだ！"] },
+  { name: "⚔️ チャンバラのジロウ", act: "chan", at: [16, -8], pair: -1, lines: ["ケンタ、きょうこそ かつ！", "とりゃー！ ……あ、こんにちは！", "チャンバラは れいぎが だいじ！ はじめと おわりに おじぎ！"] },
+  { name: "🏃 ランナーのハシル", act: "run", at: [-20, -14], r: 7, lines: ["はっ、はっ……！ まいにち 10しゅう 走ってるんだ！", "走ると きもちいいよ！ いっしょに 走る？", "つぎの マラソン大会で 1位に なるんだ！"] },
+  { name: "🏃 ジョギングのトコトコ", act: "run", at: [26, 24], r: 6, sp: 2.4, lines: ["のんびり ジョギング〜♪", "はやく 走らなくて いいの。たのしく 走るのが だいじ！", "あ、ちょうちょ！"] },
+  { name: "👋 手ふりのフリル", act: "wave", at: [-6, 22], lines: ["やっほー！ やっほー！", "だれにでも 手を ふっちゃうの！", "Z キーで 手を ふりかえしてね！"] },
+  { name: "🌀 くるくるのクルリ", act: "spin", at: [30, -20], lines: ["くるくる〜 め、めが まわる〜", "まわるの とくい！ 100かい まわれるよ！", "せかいが ぐるぐる……"] },
+  { name: "🐰 ぴょんぴょんのピョン", act: "jump", at: [-28, 26], lines: ["ぴょーん！ ぴょーん！", "たかく とぶ れんしゅう ちゅう！", "いつか 雲の上まで とびたいな！"] },
+  { name: "🎤 うたうたいのメロ", act: "sing", at: [12, 30], lines: ["ら〜ら〜ら〜♪ うたっていい？", "広場の ピアノ、ひいてみた？ とっても いい音だよ！", "ふにゃふにゃランドの うたを つくってるの！"] },
+  { name: "🎓 ものしりハカセ", act: "idle", at: [-16, -26], lines: ["さむい日は コートを きるんじゃ。服屋で 買って、O キーで きがえられるぞ。", "ゆるっと島には めずらしい 動物が たくさん いるらしいのう。", "ネキラクは ……いや、なんでもない。", "たき火の そばは あったかいぞ。マシュマロも やけるしな！"] },
+  { name: "😴 ねぼすけのスヤ", act: "sleep", at: [34, 8], lines: ["むにゃむにゃ…… あと 5ふん……", "……はっ！ ねてないよ！ ……ぐう。", "ゆめの中で ケーキ たべてた……"] },
+  { name: "🤸 たいそうのイッチニ", act: "exercise", at: [-34, -6], lines: ["いっち、に！ さん、し！", "たいそうすると 体が ふにゃふにゃに なるよ！", "きみも いっしょに！ のびのび〜！"] },
+  { name: "🥺 まいごのミミ", act: "idle", at: [6, -30], lines: ["ママ どこ……？ ……あ、だいじょうぶ。ここで まってるの。", "ありがとう、話しかけてくれて。ちょっと げんきでた！", "ぬいぐるみの ママは ふわふわで あったかいの。"] },
+  { name: "🐾 おさんぽのモコ", act: "walk", at: [-40, 18], r: 5, sp: 1.2, lines: ["おさんぽ さいこう〜", "きょうは どこまで あるこうかな", "この町は どこを あるいても たのしい！"] },
+  { name: "🎨 絵かきのパレット", act: "paint", at: [40, -34], lines: ["いま 町の 絵を かいてるんだ。", "きみも 絵に いれて いい？ じっとしててね〜", "そらの 色って まいにち ちがうんだよ。"] },
+  { name: "⚔️ チャンバラのアカネ", act: "chan", at: [-30, -32], pair: 1, lines: ["やあっ！ ソウタ、すきあり！", "わたし、チャンバラ大会で ゆうしょうしたの！", "まけても なかよし！ それが チャンバラ！"] },
+  { name: "⚔️ チャンバラのソウタ", act: "chan", at: [-30, -32], pair: -1, lines: ["アカネ つよすぎ〜！", "つぎは まけないからね！", "しゅぎょうの あとの おにぎりが おいしいんだ。"] },
+];
+const tnpc = { list: [], built: false };
+function tnpcFree(x, z) { if (!onLand(x, z) || Math.abs(x) > CITY - 3 || Math.abs(z) > CITY - 3) return false; for (const [ox, oz] of [[0, 0], [0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]]) if (pointBlocked(x + ox, 0.6, z + oz)) return false; return true; }
+function tnpcFindSpot(x, z, need) { // 近くの、あいている場所をさがす
+  for (let r = 0; r < 14; r += 1) for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (need(px, pz)) return [px, pz]; if (r === 0) break; }
+  return null;
+}
+function tnpcMakeModel(name) {
+  const cv = document.createElement("canvas"); cv.width = 256; cv.height = 128;
+  const color = randomPattern(cv.getContext("2d"), 256, 128);
+  const m = makePlush(new THREE.CanvasTexture(cv), color, null);
+  try { m.setFace(pick(["big", "goro", "heart"]), pick(["smile", "o", "smile"])); } catch (e) {}
+  return m;
+}
+function tnpcBuild() {
+  if (tnpc.w === world) return; tnpc.w = world; tnpc.built = true; tnpc.list = [];
+  const pairs = {};
+  for (const D of TNPC_DEF) {
+    let base;
+    if (D.act === "chan") { const key = D.at.join(","); if (!pairs[key]) pairs[key] = tnpcFindSpot(D.at[0], D.at[1], (x, z) => tnpcFree(x - 1, z) && tnpcFree(x + 1, z)); base = pairs[key]; if (base) base = [base[0] + D.pair * 0.9, base[1]]; }
+    else if (D.act === "run" || D.act === "walk") base = tnpcFindSpot(D.at[0], D.at[1], (x, z) => { for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; if (!tnpcFree(x + Math.cos(a) * D.r, z + Math.sin(a) * D.r)) return false; } return true; });
+    else base = tnpcFindSpot(D.at[0], D.at[1], tnpcFree);
+    if (!base) continue;
+    const m = tnpcMakeModel(D.name); world.add(m.g);
+    const lab = makeLabel(D.name, "#fff", 0.9, { bg: "#3a6a5a" }); world.add(lab);
+    const n = { D, m, lab, bx: base[0], bz: base[1], pos: new V3(base[0], 0, base[1]), ry: D.act === "chan" ? (D.pair > 0 ? -Math.PI / 2 : Math.PI / 2) : rand(0, 6.28), t: Math.random() * 10, a: Math.random() * 6.28, talkT: 0 };
+    if (D.act === "peek") { // かくれる かんばん
+      const sign = new THREE.Group(); const bd = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 0.15), advMat(0xc89a5a)); bd.position.y = 1.2; sign.add(bd); for (const s of [-0.6, 0.6]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.6, 0.12), advMat(0x8a5a2a)); p.position.set(s, 0.3, 0); sign.add(p); }
+      const tx = makeLabel("ひみつきち", "#3a2a1a", 0.6); tx.position.set(0, 1.3, 0.12); sign.add(tx); toonify(sign);
+      sign.position.set(base[0], 0, base[1] + 0.5); world.add(sign); n.sign = sign; n.ry = Math.PI;
+    }
+    if (D.act === "chan") { const sw = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.0, 6), new THREE.MeshToonMaterial({ color: pick([0xff6a6a, 0x6aa8ff, 0xffd84a]) })); world.add(sw); n.sword = sw; }
+    n.spot = addSpot(n.pos.x, n.pos.z, () => `[E] 🗣️ ${D.name.replace(/^\S+\s/, "")}と話す`, () => { if (!adv.cut && !adv.mash) tnpcTalk(n); }, 2.2, 0);
+    if (n.spot && n.spot.ring) n.spot.ring.visible = false;
+    tnpc.list.push(n);
+  }
+}
+function tnpcTalk(n) {
+  n.talkT = 5; play("hmm");
+  const lines = n.D.lines.slice(); const a = pick(lines); const b = pick(lines.filter((x) => x !== a)) || a;
+  advTalk(n.D.name, [a, b]);
+}
+function tnpcUpdate(dt) {
+  if (mode !== "town") return;
+  if (tnpc.w !== world) tnpcBuild();
+  for (const n of tnpc.list) {
+    const far = Math.hypot(n.pos.x - me.pos.x, n.pos.z - me.pos.z) > 70;
+    n.m.g.visible = n.lab.visible = !far; if (n.sword) n.sword.visible = !far;
+    if (far) continue;
+    n.t += dt; let sp = 0, emote = null, punch = 0, air = false, y = 0;
+    const D = n.D, talking = n.talkT > 0; n.talkT -= dt;
+    if (talking) { n.ry = lerpAngle(n.ry, Math.atan2(me.pos.x - n.pos.x, me.pos.z - n.pos.z), Math.min(1, dt * 6)); emote = "wave"; }
+    else if (D.act === "dance" || D.act === "sing") { emote = "dance"; if (D.act === "sing" && Math.random() < dt * 0.8) popText(n.pos.x + rand(-0.4, 0.4), 2.2, n.pos.z, pick(["♪", "♫", "♬"]), "#ffd0ff"); if (D.act === "dance") n.ry += dt * 0.6; }
+    else if (D.act === "wave") emote = "wave";
+    else if (D.act === "spin") { n.ry += dt * 6; }
+    else if (D.act === "jump" || D.act === "exercise") { const ph = (n.t * (D.act === "jump" ? 1.4 : 1)) % 1; y = Math.max(0, Math.sin(ph * Math.PI)) * (D.act === "jump" ? 1.1 : 0.4); air = y > 0.05; if (D.act === "exercise") emote = Math.floor(n.t) % 2 ? "wave" : "dance"; }
+    else if (D.act === "run" || D.act === "walk") { const s = D.sp || 3.6; n.a += dt * s / D.r; n.pos.x = n.bx + Math.cos(n.a) * D.r; n.pos.z = n.bz + Math.sin(n.a) * D.r; n.ry = Math.atan2(-Math.sin(n.a), Math.cos(n.a)); sp = s; }
+    else if (D.act === "peek") { const ph = n.t % 4; const out = ph > 2.6 ? Math.min(1, (ph - 2.6) * 4) * Math.min(1, (4 - ph) * 4) : 0; n.pos.x = n.bx + out * 1.1; n.pos.z = n.bz + 0.9 - out * 0.2; n.ry = Math.PI * 0; if (out > 0.9 && !n.said) { n.said = true; popText(n.pos.x, 2.3, n.pos.z, "ひょっこり〜！", "#ffd84a"); emote = "wave"; } if (out < 0.1) n.said = false; if (out > 0.5) emote = "wave"; }
+    else if (D.act === "chan") { const ph = (n.t * 2.2 + (D.pair > 0 ? 0 : 1.1)) % 2.2; punch = ph < 0.35 ? 0.6 : 0; n.pos.x = n.bx + Math.sin(n.t * 1.3) * 0.15 * D.pair; if (Math.random() < dt * 0.25) popText(n.pos.x, 2.2, n.pos.z, pick(["えいっ！", "やあっ！", "とりゃー！", "カキーン！"]), "#ffffff"); }
+    else if (D.act === "sleep") { if (Math.random() < dt * 0.5) popText(n.pos.x, 1.9, n.pos.z, "💤", "#c0d8ff"); }
+    else if (D.act === "paint") { punch = Math.sin(n.t * 3) > 0.7 ? 0.3 : 0; }
+    n.m.g.position.set(n.pos.x, y, n.pos.z); n.m.g.rotation.y = n.ry;
+    n.m.animate(dt, { speed: sp, air, limp: false, punch, stun: 0, t: n.t, emote });
+    n.lab.position.set(n.pos.x, y + 2.05, n.pos.z);
+    if (n.spot) { n.spot.x = n.pos.x; n.spot.z = n.pos.z; }
+    if (n.sword) { const fx = Math.sin(n.ry), fz = Math.cos(n.ry), sw = punch > 0 ? -0.2 : 0.9; n.sword.position.set(n.pos.x + fx * 0.45 + fz * 0.25, 0.85 + y, n.pos.z + fz * 0.45 - fx * 0.25); n.sword.rotation.set(sw, n.ry, 0); }
+  }
+}
+ADV_UPD2.tnpc = (dt) => { try { tnpcUpdate(dt); } catch (e) {} };
+
+// ---------------------------------------------------------------
+//  C) 温度と服（さむい・あつい → 服をえらんで たえる）
+// ---------------------------------------------------------------
+// あったかい服・すずしい服を 服屋（ふにゃブティック）に 追加
+Object.assign(CLOTHES, {
+  tank: { slot: 0, name: "タンクトップ", e: "🎽", c: 0xfff0a0, price: 20 },
+  coat: { slot: 0, name: "コート", e: "🧥", c: 0x8a5a3a, pocket: true, price: 60 },
+  down: { slot: 0, name: "もこもこダウン", e: "🧣", c: 0xf4f4ff, pocket: true, price: 90 },
+});
+{ const it = SHOPS[0].items, at = it.findIndex((x) => x.kind === "nocloth"), add = ["tank", "coat", "down"].map((id) => ({ id, name: `${CLOTHES[id].e} ${CLOTHES[id].name}（服）`, price: CLOTHES[id].price, kind: "cloth", desc: id === "tank" ? "とても すずしい（あつい日に）" : id === "coat" ? "あったかい（雪の日に）" : "とても あったかい（すごく さむい所に）" })); it.splice(at < 0 ? it.length : at, 0, ...add); }
+// 服の あったかさ（体で かんじる温度に たす）
+const WARM = { tshirt: -3, stripe: -1, hoodie: 8, aloha: -5, suit: 6, dress: 0, tank: -8, coat: 15, down: 24, jeans: 2, shorts: -3, jersey: 3, boots: 1 };
+function wearWarm() { const o = myOutfit(); let w = o[0] ? 0 : -4; for (const k of o) if (k) w += WARM[k] || 0; return w; }
+function wearName() { const o = myOutfit(); return o[0] ? `${CLOTHES[o[0]].e}${CLOTHES[o[0]].name}` : "服なし"; }
+const tmpS = { shown: null, hurtT: 0, msgT: 0, state: "ok" };
+function envTemp() {
+  if (mode !== "town") return null;
+  const a = advArea();
+  if (a && ["neki", "memory", "akumu", "mansion", "stealth", "space", "myroom"].includes(a)) return null;
+  let t;
+  if (a === "ug") t = 13; else if (a === "sky") t = 4;
+  else {
+    t = { clear: 25, rain: 16, thunder: 15, snow: -3, money: 22, magma: 40 }[wx.cur] ?? 22;
+    const h = hourOf(worldT()); t += 6 * Math.cos((h - 14) / 24 * Math.PI * 2);
+  }
+  // たき火の近くは あったかい
+  if (typeof town !== "undefined" && townSave.placed) for (const p of townSave.placed) if (p.k === "campfire" && Math.hypot(p.x - me.pos.x, p.z - me.pos.z) < 4) t += 14;
+  return Math.round(t);
+}
+const tmpEl = document.createElement("div");
+tmpEl.style.cssText = "position:fixed;right:10px;top:200px;z-index:20;background:#0008;color:#fff;font-weight:800;font-size:13px;padding:4px 9px;border-radius:12px;cursor:pointer;user-select:none;display:none";
+tmpEl.title = "O キー：服をえらぶ"; tmpEl.onclick = () => clothMenu();
+document.body.appendChild(tmpEl);
+const tmpVig = document.createElement("div");
+tmpVig.style.cssText = "position:fixed;inset:0;z-index:15;pointer-events:none;opacity:0;transition:opacity 1s";
+document.body.appendChild(tmpVig);
+function clothMenu() {
+  if (mode !== "town") return;
+  const e = envTemp(), own = (townSave.clothes || []).filter((k) => CLOTHES[k]), o = myOutfit();
+  const btns = own.map((k) => { const C = CLOTHES[k], w = WARM[k] || 0; return { label: `${C.e} ${C.name}（${w > 0 ? "+" : ""}${w}℃）${o.includes(k) ? " ✅" : ""}`, fn: () => { controls = true; wearCloth(k); play("item"); atoast(`${C.e} ${C.name} を きた！`, 1600); } }; });
+  btns.push({ label: "とじる", fn: () => { controls = true; } });
+  showMsg("👕 服をきがえる", `いまの 気温：<b>${e == null ? "ー" : e + "℃"}</b>　体で かんじる温度：<b>${e == null ? "ー" : e + wearWarm() + "℃"}</b><br><span class="small">8℃〜32℃ なら へっちゃら。さむい日は <b>コート・もこもこダウン</b>、あつい日は <b>タンクトップ・短パン</b>！<br>服は 広場の 服屋「ふにゃブティック」で 買えるよ${own.length ? "" : "（まだ 服を 持っていないよ）"}</span>`, btns);
+}
+addEventListener("keydown", (e) => { if (e.code === "KeyO" && !e.repeat && mode === "town" && controls && !(typeof inst !== "undefined" && inst.on) && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) clothMenu(); });
+ADV_UPD2.temp = (dt) => {
+  const e = envTemp();
+  if (e == null || adv.cut) { tmpEl.style.display = "none"; tmpVig.style.opacity = 0; return; }
+  const felt = e + wearWarm();
+  tmpS.shown = tmpS.shown == null ? felt : tmpS.shown + (felt - tmpS.shown) * Math.min(1, dt * 0.8);
+  const f = Math.round(tmpS.shown), cold = f < 8, hot = f > 32;
+  tmpEl.style.display = "block";
+  tmpEl.innerHTML = `${cold ? "🥶" : hot ? "🥵" : "🌡️"} ${e}℃ ・ ${wearName()} → 体 ${f}℃`;
+  tmpEl.style.background = cold ? "#2a5aaacc" : hot ? "#c0501acc" : "#0008";
+  tmpVig.style.boxShadow = cold ? "inset 0 0 120px 40px #9fd8ffaa" : hot ? "inset 0 0 120px 40px #ff8a3aaa" : "none";
+  tmpVig.style.opacity = cold || hot ? 1 : 0;
+  if ((cold || hot) && me.ko <= 0) {
+    tmpS.hurtT += dt;
+    if (tmpS.hurtT > 2.5) { tmpS.hurtT = 0; if (me.hp > 10) { me.hp = Math.max(10, me.hp - 2); popText(me.pos.x, me.pos.y + 1.9, me.pos.z, cold ? "ぶるぶる…… さむい！" : "あつい…… ふにゃ〜", cold ? "#bfe8ff" : "#ffb070"); } }
+    tmpS.msgT -= dt;
+    if (tmpS.msgT <= 0) { tmpS.msgT = 25; atoast(cold ? "🥶 さむい！ O キー（🌡️ をタップ）で あったかい服に きがえよう（服屋で コートが 買えるよ）" : "🥵 あつい！ O キー（🌡️ をタップ）で すずしい服に きがえよう", 3000); }
+  } else { tmpS.hurtT = 0; tmpS.msgT = Math.min(tmpS.msgT, 3); }
+};
+
+// =====================================================================
+//  49. 駅と電車（ふにゃ駅 → ゆめゆめランド・メガシティ・のどか村）
+//      ほかの駅の場所は、動くものを少なくして 軽くしてある
+// =====================================================================
+Object.assign(AR, {
+  park:  { minX: 1580, maxX: 1820, minZ: -120, maxZ: 120, minY: -6, maxY: 90, name: "ゆめゆめランド" },
+  city:  { minX: 1580, maxX: 1820, minZ: 300, maxZ: 540, minY: -6, maxY: 120, name: "メガシティ" },
+  inaka: { minX: 1580, maxX: 1820, minZ: 700, maxZ: 940, minY: -6, maxY: 90, name: "のどか村" },
+  train: { minX: 1980, maxX: 2060, minZ: -20, maxZ: 20, minY: -6, maxY: 20, name: "電車の中" },
+});
+const _onLand49 = onLand;
+onLand = function (x, z) { if (_onLand49(x, z)) return true; for (const k of ["park", "city", "inaka", "train"]) { const a = AR[k]; if (x > a.minX && x < a.maxX && z > a.minZ && z < a.maxZ) return true; } return false; };
+const RAIL = {
+  st: {}, trip: null, built: false,
+  dest: {
+    funya: { name: "ふにゃ駅", short: "ふにゃふにゃランド", cx: -36, cz: 66, s: 1, price: 0, x0: -150 },
+    park:  { name: "ゆめゆめランド駅", short: "ゆめゆめランド", cx: 1700, cz: -100, s: -1, price: 60, x0: -150 },
+    city:  { name: "メガシティ駅", short: "メガシティ", cx: 1700, cz: 320, s: -1, price: 80, x0: -150 },
+    inaka: { name: "のどか村駅", short: "のどか村", cx: 1700, cz: 720, s: -1, price: 40, x0: -150 },
+  },
+};
+const TRAIN_IN = { x: 2020, z: 0 };
+function r49Mat(col, o = {}) { return new THREE.MeshToonMaterial({ color: col, gradientMap: TOON_GRADIENT, ...o }); }
+function r49Mesh(geo, col, x, y, z, o = {}) { const m = new THREE.Mesh(geo, o.mat || r49Mat(col)); m.position.set(x, y, z); if (o.ry) m.rotation.y = o.ry; if (o.parent) o.parent.add(m); else world.add(m); return m; }
+function B49(x, y, z, w, h, d, col, collide = true) { return addBox(x, y, z, w, h, d, col, { collide }); }
+function wall49(x, y, z, w, h, d) { colliders.push({ minX: x - w / 2, maxX: x + w / 2, minY: y, maxY: y + h, minZ: z - d / 2, maxZ: z + d / 2, hide: false }); }
+function pay49(v, what) { if (wallet < v) { toast(`コインが たりない…（${what}は ${v}コイン）`, 1800); play("hmm"); return false; } wallet -= v; saveWallet(); play("buy"); return true; }
+function noRing49(sp) { if (sp && sp.ring) sp.ring.visible = false; return sp; }
+function sign49(text, col, size, x, y, z, bg) { const l = makeLabel(text, col || "#fff", size || 1, bg ? { bg } : {}); l.position.set(x, y, z); world.add(l); return l; }
+// しきつめる地面のもよう
+function tex49(draw, w = 128, h = 128, rx = 1, ry = 1) { const cv = document.createElement("canvas"); cv.width = w; cv.height = h; draw(cv.getContext("2d"), w, h); const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return t; }
+function plane49(w, d, x, y, z, mat) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; world.add(m); return m; }
+// ---------------------------------------------------------------
+//  電車（外から見た形）
+// ---------------------------------------------------------------
+function r49MakeTrain(col) {
+  const g = new THREE.Group(), body = r49Mat(0xf6f6f8), stripe = r49Mat(col), win = r49Mat(0x23344a), dark = r49Mat(0x3a3a44);
+  g.doors = [];
+  for (let c = 0; c < 3; c++) {
+    const cx = (c - 1) * 12.6;
+    r49Mesh(new THREE.BoxGeometry(12.2, 2.9, 2.9), 0, cx, 1.85, 0, { mat: body, parent: g });
+    for (const s of [-1, 1]) {
+      r49Mesh(new THREE.BoxGeometry(12.22, 0.28, 0.02), 0, cx, 1.05, s * 1.46, { mat: stripe, parent: g });
+      r49Mesh(new THREE.BoxGeometry(11.4, 0.9, 0.02), 0, cx, 2.2, s * 1.46, { mat: win, parent: g });
+      for (const dx of [-3.6, 3.6]) { for (const h of [-1, 1]) { const d = r49Mesh(new THREE.BoxGeometry(0.66, 2.1, 0.04), 0, cx + dx + h * 0.34, 1.5, s * 1.47, { mat: r49Mat(0xdfe4ea), parent: g }); d.base = cx + dx + h * 0.34; d.h = h; g.doors.push(d); r49Mesh(new THREE.BoxGeometry(0.4, 0.6, 0.01), 0, 0, 0.35, s * 0.03, { mat: win, parent: d }); } }
+    }
+    r49Mesh(new THREE.BoxGeometry(11.6, 0.35, 2.4), 0, cx, 0.3, 0, { mat: dark, parent: g });
+    for (const wx of [-4.2, 4.2]) for (const s of [-1, 1]) r49Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.2, 12), 0, cx + wx, 0.42, s * 1.0, { mat: dark, parent: g }).rotation.x = Math.PI / 2;
+    if (c === 1) { const p = r49Mesh(new THREE.BoxGeometry(1.6, 0.06, 0.06), 0, cx, 3.75, 0, { mat: dark, parent: g }); p.rotation.z = 0.3; }
+  }
+  for (const s of [-1, 1]) { // 先頭の顔
+    const fx = s * 19.0;
+    r49Mesh(new THREE.BoxGeometry(0.4, 2.9, 2.9), 0, fx, 1.85, 0, { mat: stripe, parent: g });
+    r49Mesh(new THREE.BoxGeometry(0.05, 0.9, 2.2), 0, fx + s * 0.21, 2.35, 0, { mat: win, parent: g });
+    for (const z of [-0.95, 0.95]) r49Mesh(new THREE.SphereGeometry(0.14, 8, 6), 0, fx + s * 0.22, 1.1, z, { mat: new THREE.MeshBasicMaterial({ color: 0xfff6c0 }), parent: g });
+  }
+  toonify(g); return g;
+}
+// ---------------------------------------------------------------
+//  駅をつくる（cx,cz：駅の中心、s：線路が +z(1) か -z(-1) か）
+// ---------------------------------------------------------------
+function r49BuildStation(key) {
+  const D = RAIL.dest[key], { cx, s } = D, cz = D.cz, Z = (l) => cz + s * l;
+  const ST = { key, D, tstate: "idle", tx: D.x0, tt: 0, wait: 0 };
+  const trackZ = Z(6);
+  // 駅の建物（改札・きっぷ売り場）
+  const W = 22, back = Z(-8);
+  B49(cx, 0, Z(-4), W, 0.06, 8, 0xd8d4cc, false);
+  B49(cx - W / 2, 0, Z(-4), 0.4, 3.6, 8, 0xeae4d8); B49(cx + W / 2, 0, Z(-4), 0.4, 3.6, 8, 0xeae4d8);
+  B49(cx - 7, 0, back, 8, 3.6, 0.4, 0xeae4d8); B49(cx + 7, 0, back, 8, 3.6, 0.4, 0xeae4d8); B49(cx, 2.6, back, 6, 1, 0.4, 0xeae4d8);
+  B49(cx, 3.6, Z(-4), W + 1.2, 0.4, 9, 0x6a7a8a, false);
+  sign49(`🚉 ${D.name}`, "#ffffff", 2.2, cx, 4.9, back + s * -0.4, "#2a4a7a");
+  // きっぷの機械
+  for (let i = 0; i < 3; i++) { const mx = cx - 9.6, mz = Z(-6.5 + i * 1.6); B49(mx, 0, mz, 0.9, 1.7, 1.2, 0x3a7ad8); r49Mesh(new THREE.BoxGeometry(0.05, 0.5, 0.8), 0, mx + 0.46, 1.25, mz, { mat: new THREE.MeshBasicMaterial({ color: 0x9fe0ff }) }); }
+  sign49("🎫 きっぷうりば", "#ffffff", 0.9, cx - 9.6, 2.5, Z(-5), "#2a6ad8");
+  addSpot(cx - 8.8, Z(-5), () => "[E] 🎫 きっぷを 買う", () => r49TicketMenu(key), 2.6);
+  // 改札（タッチすると ピッ）
+  for (let i = -2; i <= 2; i++) { const gx = cx + i * 1.5; B49(gx, 0, Z(-1), 0.3, 1.0, 1.4, 0xb8bec8); r49Mesh(new THREE.BoxGeometry(0.22, 0.04, 0.22), 0, gx, 1.03, Z(-1.4), { mat: new THREE.MeshBasicMaterial({ color: 0x3aff9a }) }); }
+  sign49("改札", "#ffffff", 0.8, cx, 2.6, Z(-1), "#3a3a4a");
+  addSpot(cx, Z(-1), () => "[E] 🎫 改札に タッチ", () => { if (me.ticket) { play("coin"); popText(me.pos.x, me.pos.y + 2, me.pos.z, `ピッ！ ${RAIL.dest[me.ticket].short}行き`, "#3aff9a"); } else { play("hmm"); popText(me.pos.x, me.pos.y + 2, me.pos.z, "ピンポーン！ きっぷを 買ってね", "#ff6a6a"); } }, 2.4);
+  // 駅員さんの窓口
+  B49(cx + 9, 0, Z(-6), 2.6, 1.1, 2.6, 0xc8b89a); sign49("🙋 駅員室", "#ffffff", 0.7, cx + 9, 2.3, Z(-6), "#5a4a3a");
+  addSpot(cx + 9, Z(-4.4), () => "[E] 🙋 駅員さんと話す", () => advTalk("🙋 駅員さん", [`ようこそ、${D.name}へ！`, "きっぷを 買って、改札を 通ったら、ホームで 電車を まってね。電車が 来たら [E] で 乗れるよ。", "電車の中では、すわったり（K）、つり革に つかまったり できるよ。つかまらずに 立っていると、ゆれで よろけちゃうかも！"]), 2.6);
+  // ホーム
+  const P0 = 0, P1 = 4.6;
+  plane49(48, P1, cx, 0.02, Z(P1 / 2), r49Mat(0xbfbfc4));
+  plane49(48, 0.4, cx, 0.03, Z(P1 - 0.9), r49Mat(0xffd23a)); // 黄色い点字ブロック
+  plane49(48, 0.12, cx, 0.03, Z(P1 - 0.15), r49Mat(0xffffff));
+  for (let i = -3; i <= 3; i++) { B49(cx + i * 7, 0, Z(1.4), 0.3, 3.4, 0.3, 0x8a9aaa); }
+  B49(cx, 3.4, Z(2.2), 48, 0.25, 4.6, 0x7a8a9a, false);
+  for (const bx of [-16, -9, 9, 16]) { B49(cx + bx, 0, Z(0.5), 2.2, 0.45, 0.6, 0x3a6ab0); B49(cx + bx, 0.45, Z(0.25), 2.2, 0.5, 0.12, 0x3a6ab0, false); }
+  B49(cx + 21, 0, Z(0.6), 1.0, 1.8, 0.8, 0xe84a4a); sign49("🥤", "#fff", 0.8, cx + 21, 2.2, Z(0.6));
+  addSpot(cx + 21, Z(1.4), () => "[E] 🥤 じはんきで ジュース（10コイン・体力回復）", () => { if (pay49(10, "ジュース")) { me.hp = Math.min(100, me.hp + 30); popText(me.pos.x, me.pos.y + 2, me.pos.z, "ゴクゴク… 体力 +30", "#7cff9a"); } }, 2);
+  // 駅名の看板
+  const nb = sign49(`${D.name.replace("駅", "")}`, "#1a1a2a", 1.6, cx - 12, 2.4, Z(1.0), "#ffffff");
+  const others = Object.keys(RAIL.dest).filter((k) => k !== key).map((k) => RAIL.dest[k].short).join(" ・ ");
+  sign49(`← ${others}`, "#2a4a7a", 0.6, cx - 12, 1.7, Z(1.0), "#ffffff");
+  ST.board = sign49("🕒 つぎの電車：きっぷを 買ってね", "#ffb040", 0.75, cx, 2.95, Z(2.6), "#101418");
+  // 線路
+  const tieTex = tex49((c, w, h) => { c.fillStyle = "#8a7a6a"; c.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(${90 + Math.random() * 60},${80 + Math.random() * 50},${70 + Math.random() * 40},1)`; c.fillRect(Math.random() * w, Math.random() * h, 3, 3); } c.fillStyle = "#5a3a22"; c.fillRect(0, 10, w, h - 20); }, 32, 64, 1, 1);
+  const x0 = key === "funya" ? -150 : cx - 120, x1 = key === "funya" ? -8 : cx + 120, len = x1 - x0, mid = (x0 + x1) / 2;
+  tieTex.repeat.set(len / 0.9, 1);
+  const bed = plane49(len, 2.8, mid, 0.04, trackZ, new THREE.MeshToonMaterial({ map: tieTex, gradientMap: TOON_GRADIENT })); bed.rotation.z = 0;
+  // まくら木は横むき：テクスチャを90度
+  tieTex.rotation = Math.PI / 2; tieTex.center.set(0.5, 0.5); tieTex.repeat.set(1, len / 0.9);
+  for (const dz of [-0.72, 0.72]) B49(mid, 0.05, trackZ + dz, len, 0.16, 0.1, 0x6a6a74, false);
+  if (key === "funya") { // 海の上は 橋
+    B49(-118, -0.6, trackZ, 64, 0.6, 3.6, 0x8a8a92, false);
+    for (let x = -146; x <= -90; x += 14) B49(x, -6, trackZ, 1.2, 5.4, 1.2, 0x9a9aa2, false);
+    B49(x1 + 0.4, 0, trackZ, 0.6, 1.0, 2.6, 0xd83a3a); // 車止め
+  }
+  // 電車
+  ST.train = r49MakeTrain(key === "funya" ? 0xff7ab0 : key === "park" ? 0xffb03a : key === "city" ? 0x3a8ad8 : 0x4ab86a);
+  ST.train.position.set(cx + D.x0, 0.12, trackZ); ST.train.visible = false; world.add(ST.train);
+  ST.trackZ = trackZ;
+  addSpot(cx, Z(P1 - 0.6), () => (ST.tstate === "stop" && me.ticket) ? `[E] 🚃 電車に乗る（${RAIL.dest[me.ticket].short}行き）` : "", () => { if (ST.tstate === "stop" && me.ticket) r49Board(ST); }, 6);
+  ST.onPlat = () => Math.abs(me.pos.x - cx) < 24 && (me.pos.z - cz) * s > -0.5 && (me.pos.z - cz) * s < P1 + 0.3 && Math.abs(me.pos.y) < 2;
+  RAIL.st[key] = ST;
+}
+function r49TicketMenu(key) {
+  const D0 = RAIL.dest[key];
+  const btns = Object.keys(RAIL.dest).filter((k) => k !== key).map((k) => { const D = RAIL.dest[k], price = Math.max(D.price, D0.price, 40); return { label: `🎫 ${D.short} ゆき（${price}コイン）${me.ticket === k ? " ✅" : ""}`, fn: () => { controls = true; if (me.ticket === k) { toast("もう その きっぷを 持っているよ", 1400); return; } if (!pay49(price, "きっぷ")) return; me.ticket = k; play("coin"); atoast(`🎫 ${D.short}ゆきの きっぷを 買った！<br><span class="small">改札を 通って、ホームで 電車を まとう</span>`, 3000); } }; });
+  btns.push({ label: "やめる", fn: () => { controls = true; } });
+  showMsg("🎫 きっぷうりば", `どこへ 行く？<br><span class="small">いまの コイン：${wallet}　電車は 30びょうくらいで 着くよ</span>`, btns);
+}
+// ---------------------------------------------------------------
+//  電車に乗る → 中で30びょう → つく
+// ---------------------------------------------------------------
+function r49Board(ST) {
+  const to = me.ticket; if (!to) return;
+  advFade(true, 500); play("item");
+  setTimeout(() => {
+    me.ticket = null; me.strap = false;
+    RAIL.trip = { to, t: 30, from: ST.key, said: false, swayT: 2 };
+    advWarp(TRAIN_IN.x - 6, 0.3, TRAIN_IN.z, Math.PI / 2, "");
+    ST.tstate = "leave"; ST.tt = 0;
+    advFade(false, 700);
+    atoast(`🚃 この電車は <b>${RAIL.dest[to].short}</b> 行きです。<br>つぎは ${RAIL.dest[to].name.replace("駅", "")}、${RAIL.dest[to].name.replace("駅", "")}です。`, 4200);
+  }, 520);
+}
+function r49Arrive() {
+  const T = RAIL.trip; if (!T) return;
+  RAIL.trip = null; me.strap = false; if (me.sitting) me.sitting = null;
+  advFade(true, 500);
+  setTimeout(() => {
+    const D = RAIL.dest[T.to], ST = RAIL.st[T.to];
+    advWarp(D.cx + rand(-3, 3), 0.3, D.cz + D.s * 2.6, D.s > 0 ? 0 : Math.PI, "");
+    if (ST) { ST.tstate = "stop"; ST.tx = 0; ST.tt = 0; ST.wait = 3.5; ST.train.visible = true; ST.train.position.x = D.cx; ST.arrived = true; }
+    advFade(false, 700);
+    hype(`🚉 ${D.name}`, `${D.short}に つきました！`, "#9fe0ff");
+  }, 520);
+}
+// ---------------------------------------------------------------
+//  電車の中（すわる・つり革・立つ）
+// ---------------------------------------------------------------
+const r49In = { scen: [], straps: [] };
+function r49BuildInside() {
+  const { x: X, z: Z } = TRAIN_IN, L = 24, Wd = 3.2;
+  B49(X, -1, Z, L + 2, 1, Wd + 1, 0x8a8f9a);
+  plane49(L, Wd, X, 0.01, Z, r49Mat(0x9aa6b4));
+  // かべ（窓のところは とうめい）
+  for (const s of [-1, 1]) {
+    const wz = Z + s * (Wd / 2 + 0.1);
+    B49(X, 0, wz, L, 0.95, 0.2, 0xf0f0f4, false); B49(X, 2.05, wz, L, 0.75, 0.2, 0xf0f0f4, false);
+    for (let i = -5; i <= 5; i++) B49(X + i * 2.2, 0.95, wz, 0.35, 1.1, 0.2, 0xf0f0f4, false);
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(L, 1.1), new THREE.MeshBasicMaterial({ color: 0xbfe4ff, transparent: true, opacity: 0.15, depthWrite: false, side: THREE.DoubleSide })); gl.position.set(X, 1.5, wz); world.add(gl);
+    wall49(X, 0, wz, L, 3, 0.3);
+    // 長いすわる所
+    for (const sx of [-6.6, 0, 6.6]) { B49(X + sx, 0, Z + s * 1.25, 4.6, 0.45, 0.6, 0x3a5ac8, false); B49(X + sx, 0.45, Z + s * 1.5, 4.6, 0.55, 0.12, 0x3a5ac8, false);
+      for (const k of [-1.5, 0, 1.5]) noRing49(addSpot(X + sx + k, Z + s * 1.0, () => me.sitting ? "" : "[E] 🪑 すわる", () => { if (me.sitting) return; sitDown(X + sx + k, 0.5, Z + s * 1.25, s > 0 ? Math.PI : 0); me.strap = false; }, 0.9)); }
+    // ドア
+    for (const dx of [-9.9, -3.3, 3.3, 9.9]) { B49(X + dx, 0, wz - s * 0.02, 1.3, 2.05, 0.06, 0xd8dde4, false); r49Mesh(new THREE.BoxGeometry(0.02, 2.05, 0.04), 0, X + dx, 1.02, wz - s * 0.06, { mat: r49Mat(0x5a5a64) }); }
+    // つり革
+    for (let i = -10; i <= 10; i++) {
+      const sx = X + i * 1.05, sz = Z + s * 0.55;
+      r49Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.35, 4), 0xe0e0e0, sx, 2.25, sz);
+      const ring = r49Mesh(new THREE.TorusGeometry(0.09, 0.022, 6, 14), 0xf6f6f6, sx, 2.0, sz); ring.rotation.y = Math.PI / 2;
+      r49In.straps.push(ring);
+      if (i % 2 === 0) noRing49(addSpot(sx, sz, () => me.strap ? "" : "[E] ✊ つり革に つかまる", () => { me.strap = { x: sx, z: sz }; me.sitting = null; atoast("✊ つり革に つかまった！ これで ゆれても だいじょうぶ<br><span class=\"small\">歩くと はなすよ</span>", 2200); play("item"); }, 0.8));
+    }
+  }
+  B49(X, 2.8, Z, L, 0.2, Wd + 0.4, 0xf4f4f6, false);
+  for (let i = -5; i <= 5; i++) r49Mesh(new THREE.BoxGeometry(1.6, 0.04, 0.3), 0, X + i * 2.2, 2.78, Z, { mat: new THREE.MeshBasicMaterial({ color: 0xffffff }) });
+  B49(X, 2.4, Z, L, 0.04, 0.04, 0xc0c0c8, false); for (const s of [-1, 1]) B49(X, 2.42, Z + s * 0.55, L, 0.04, 0.04, 0xc0c0c8, false);
+  for (const s of [-1, 1]) { B49(X + s * (L / 2 + 0.1), 0, Z, 0.2, 2.8, Wd + 0.4, 0xe8e8ee); }
+  for (const dx of [-9.9, -3.3, 3.3, 9.9]) for (const s of [-1, 1]) B49(X + dx + 0.8, 0, Z + s * 0.9, 0.06, 2.8, 0.06, 0xd0d0d8, false);
+  // 中づり広告・案内
+  r49In.info = sign49("つぎは ……", "#ffb040", 0.7, X, 2.45, Z - 1.55, "#101418"); r49In.info.position.z = Z - 1.4;
+  r49In.info2 = sign49("つぎは ……", "#ffb040", 0.7, X, 2.45, Z + 1.4, "#101418");
+  for (const [i, t] of [[-7, "🍙 ふにゃふにゃおにぎり"], [0, "🎡 ゆめゆめランドへ ようこそ！"], [7, "🏙️ メガシティ デパート セール中"]]) { sign49(t, "#3a2a1a", 0.55, X + i, 2.6, Z - 1.2, "#fff6d8"); sign49(t, "#3a2a1a", 0.55, X - i, 2.6, Z + 1.2, "#fff6d8"); }
+  // 窓の外の けしき（うしろへ 流れていく）
+  const ground = plane49(400, 200, X, -0.9, Z, r49Mat(0x7ac05a)); r49In.ground = ground;
+  for (let i = 0; i < 46; i++) {
+    const side = i % 2 ? 1 : -1, dz = side * rand(5, 60), kind = Math.random();
+    let o;
+    if (kind < 0.45) { o = new THREE.Group(); const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 2, 6), r49Mat(0x8a5a3a)); tr.position.y = 1; o.add(tr); const lf = new THREE.Mesh(new THREE.SphereGeometry(rand(1.2, 2), 8, 6), r49Mat(pick([0x4aa04a, 0x5ab85a, 0xff9ac0, 0xe8a03a]))); lf.position.y = 2.8; o.add(lf); }
+    else if (kind < 0.75) { o = new THREE.Group(); const h = rand(2.5, 9); const b = new THREE.Mesh(new THREE.BoxGeometry(rand(3, 6), h, rand(3, 6)), r49Mat(pick([0xf0e0c8, 0xd8e8f0, 0xf8d8d8, 0xe0e0e0]))); b.position.y = h / 2; o.add(b); const rf = new THREE.Mesh(new THREE.ConeGeometry(3.4, 1.6, 4), r49Mat(pick([0xc84a3a, 0x3a5ac8, 0x4a4a4a]))); rf.position.y = h + 0.8; rf.rotation.y = Math.PI / 4; o.add(rf); }
+    else { o = new THREE.Group(); const p = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 6, 5), r49Mat(0x6a6a6a)); p.position.y = 3; o.add(p); }
+    o.position.set(X + rand(-120, 120), -0.9, Z + dz); toonify(o); world.add(o); r49In.scen.push(o);
+  }
+}
+// ---------------------------------------------------------------
+//  ゆめゆめランド（射的・服・ジェットコースター・お城・メリーゴーランド）
+// ---------------------------------------------------------------
+const r49P = { coaster: null, carousel: null, cups: null, wheel: null };
+function r49BuildPark() {
+  const X = 1700, Z = 0;
+  B49(X, -1, Z, 240, 1, 240, 0x8ad86a);
+  const path = r49Mat(0xf0dcb0); plane49(14, 190, X, 0.02, Z - 5, path); plane49(170, 12, X, 0.02, Z + 10, path);
+  for (const [x, z] of [[-118, 0], [118, 0]]) B49(X + x, 0, Z + z, 2, 1.2, 236, 0xff9ac0); B49(X, 0, Z + 118, 236, 1.2, 2, 0xff9ac0);
+  // 入口のアーチ
+  for (const s of [-1, 1]) { B49(X + s * 7, 0, Z - 78, 2, 7, 2, 0xff7ab0); r49Mesh(new THREE.SphereGeometry(1.3, 12, 10), 0xffd84a, X + s * 7, 7.8, Z - 78); }
+  B49(X, 6, Z - 78, 16, 1.6, 1.6, 0xffb0d8, false); sign49("🎡 ゆめゆめランド 🎢", "#ff3a8a", 2.4, X, 8.6, Z - 78, "#fff6fb");
+  // お城
+  const CX = X, CZ = Z + 70;
+  B49(CX, 0, CZ, 34, 12, 18, 0xf8e0f0); B49(CX, 12, CZ, 20, 8, 12, 0xfbe8f6);
+  for (const [dx, dz, h] of [[-17, -9, 20], [17, -9, 20], [-17, 9, 20], [17, 9, 20], [0, 0, 34]]) {
+    r49Mesh(new THREE.CylinderGeometry(2.6, 2.8, h, 14), 0xffeaf6, CX + dx, h / 2, CZ + dz);
+    r49Mesh(new THREE.ConeGeometry(3.4, 7, 14), 0x6a9aff, CX + dx, h + 3.5, CZ + dz);
+    r49Mesh(new THREE.BoxGeometry(0.08, 1, 1.4), 0xff5a9a, CX + dx + 0.7, h + 7.4, CZ + dz);
+  }
+  B49(CX, 0, CZ - 9.1, 6, 7, 0.4, 0x9a6a4a, false); sign49("🏰 ゆめのお城", "#6a3aa8", 1.6, CX, 14, CZ - 10);
+  // ジェットコースター
+  const pts = [], cxC = X - 60, czC = Z - 10;
+  for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, r = 30 + Math.sin(a * 3) * 8; const h = 3 + Math.max(0, Math.sin(a * 2 + 0.6)) * 26 + (i === 4 ? 6 : 0); pts.push(new V3(cxC + Math.cos(a) * r, h, czC + Math.sin(a) * r * 0.7)); }
+  const curve = new THREE.CatmullRomCurve3(pts, true);
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 400, 0.35, 6, true), r49Mat(0xff3a5a)); world.add(tube);
+  const tube2 = new THREE.Mesh(new THREE.TubeGeometry(curve, 400, 0.12, 4, true), r49Mat(0xffd84a)); tube2.position.y = -0.5; world.add(tube2);
+  for (let i = 0; i < 60; i++) { const p = curve.getPointAt(i / 60); if (p.y > 1.2) r49Mesh(new THREE.CylinderGeometry(0.18, 0.22, p.y, 5), 0xffffff, p.x, p.y / 2, p.z); }
+  const st0 = curve.getPointAt(0);
+  B49(st0.x, 0, st0.z + 3, 8, 0.5, 4, 0xffc0d8); sign49("🎢 ジェットコースター（20コイン）", "#ffffff", 1, st0.x, 4, st0.z + 3, "#d83a6a");
+  const cart = new THREE.Group(); const cb = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.7, 1.2), r49Mat(0xffd84a)); cb.position.y = 0.35; cart.add(cb); toonify(cart); cart.position.copy(st0); world.add(cart);
+  r49P.coaster = { curve, cart };
+  addSpot(st0.x, st0.z + 3, () => "[E] 🎢 ジェットコースターに 乗る（20コイン）", () => { if (pay49(20, "ジェットコースター")) r49Coaster(); }, 3);
+  // 射的
+  const SX = X + 34, SZ = Z - 40;
+  B49(SX, 0, SZ, 8, 3.2, 0.4, 0xd83a3a); B49(SX - 4, 0, SZ - 2, 0.4, 3.2, 4, 0xd83a3a); B49(SX + 4, 0, SZ - 2, 0.4, 3.2, 4, 0xd83a3a);
+  B49(SX, 3.2, SZ - 2, 8.6, 0.3, 4.6, 0xffffff, false); B49(SX, 0, SZ - 3.6, 7.6, 1.0, 0.6, 0x8a5a3a);
+  for (let i = -2; i <= 2; i++) r49Mesh(new THREE.SphereGeometry(0.25, 8, 6), pick([0xffd84a, 0x6aa8ff, 0xff8ac0]), SX + i * 1.3, 1.8, SZ - 0.4);
+  sign49("🎯 射的（15コイン）", "#ffffff", 1.2, SX, 4.2, SZ - 4.4, "#d83a3a");
+  addSpot(SX, SZ - 4.6, () => "[E] 🎯 射的で あそぶ（15コイン）", () => { if (pay49(15, "射的")) r49Shooting(); }, 2.6);
+  // 服やさん
+  const FX = X - 34, FZ = Z - 40;
+  B49(FX, 0, FZ, 8, 3.2, 6, 0xffb0d8); B49(FX, 3.2, FZ, 9, 0.4, 7, 0xff7ab0, false); sign49("👗 ゆめゆめ ブティック", "#ffffff", 1.1, FX, 4.4, FZ - 3.4, "#ff5a9a");
+  addSpot(FX, FZ - 3.8, () => "[E] 👗 服を 見る（服屋とおなじ品ぞろえ）", () => { try { openShop(SHOPS[0]); } catch (e) { clothMenu(); } }, 2.6);
+  // メリーゴーランド
+  const MG = new THREE.Group(); MG.position.set(X + 40, 0, Z + 30); world.add(MG);
+  r49Mesh(new THREE.CylinderGeometry(7, 7, 0.4, 24), 0xfff0c0, 0, 0.2, 0, { parent: MG }); r49Mesh(new THREE.ConeGeometry(8, 3.2, 24), 0xff7ab0, 0, 6.2, 0, { parent: MG }); r49Mesh(new THREE.CylinderGeometry(0.6, 0.6, 4.6, 10), 0xffd84a, 0, 2.5, 0, { parent: MG });
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; r49Mesh(new THREE.CylinderGeometry(0.06, 0.06, 4.4, 5), 0xffd84a, Math.cos(a) * 5.2, 2.4, Math.sin(a) * 5.2, { parent: MG }); const h = r49Mesh(new THREE.BoxGeometry(1.4, 0.7, 0.45), pick([0xffffff, 0xffd0e8, 0xd0e8ff]), Math.cos(a) * 5.2, 1.4, Math.sin(a) * 5.2, { parent: MG }); h.rotation.y = -a; }
+  toonify(MG); r49P.carousel = MG; sign49("🎠 メリーゴーランド", "#ff3a8a", 1, X + 40, 8.6, Z + 30);
+  // コーヒーカップ
+  const CU = new THREE.Group(); CU.position.set(X - 30, 0, Z + 36); world.add(CU);
+  r49Mesh(new THREE.CylinderGeometry(8, 8, 0.3, 24), 0xd0f0ff, 0, 0.15, 0, { parent: CU });
+  for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; r49Mesh(new THREE.CylinderGeometry(1.3, 0.9, 1.2, 14), pick([0xff8ac0, 0x8ac0ff, 0xffd84a, 0x8aff9a]), Math.cos(a) * 5, 0.9, Math.sin(a) * 5, { parent: CU }); }
+  toonify(CU); r49P.cups = CU; sign49("☕ コーヒーカップ", "#3a6ad8", 1, X - 30, 3.6, Z + 36);
+  // ふうせん・ポップコーン・ふんすい・花だん
+  for (let i = 0; i < 14; i++) { const x = X + rand(-60, 60), z = Z + rand(-60, 50); if (Math.abs(x - X) < 9) continue; r49Mesh(new THREE.SphereGeometry(0.5, 10, 8), pick([0xff5a7a, 0xffd84a, 0x6aa8ff, 0x8aff9a, 0xd08aff]), x, 4 + rand(0, 2), z); r49Mesh(new THREE.CylinderGeometry(0.01, 0.01, 4, 3), 0xffffff, x, 2, z); }
+  for (const [x, z, t] of [[12, -20, "🍿 ポップコーン"], [-12, -20, "🍦 ソフトクリーム"], [12, 30, "🌭 ホットドッグ"]]) { B49(X + x, 0, Z + z, 2.4, 1.2, 1.6, 0xfff0d0); r49Mesh(new THREE.ConeGeometry(1.8, 1, 4), 0xff5a7a, X + x, 2.6, Z + z).rotation.y = Math.PI / 4; sign49(t, "#3a2a1a", 0.7, X + x, 3.6, Z + z, "#ffffff"); addSpot(X + x, Z + z - 1.6, () => `[E] ${t}を 買う（10コイン）`, () => { if (pay49(10, t)) { me.hp = Math.min(100, me.hp + 20); if (me.hunger != null) me.hunger = Math.min(100, me.hunger + 30); popText(me.pos.x, me.pos.y + 2, me.pos.z, "おいしい！ 体力 +20", "#ffd84a"); } }, 2); }
+  r49Mesh(new THREE.CylinderGeometry(5, 5.4, 0.8, 24), 0xe8e8f0, X, 0.4, Z + 10); const wat = r49Mesh(new THREE.CylinderGeometry(4.5, 4.5, 0.1, 24), 0x6ac8ff, X, 0.8, Z + 10); wat.material.transparent = true; wat.material.opacity = 0.8; r49Mesh(new THREE.CylinderGeometry(0.4, 0.6, 3, 10), 0xffffff, X, 1.5, Z + 10);
+  for (let i = 0; i < 30; i++) { const x = X + rand(-100, 100), z = Z + rand(-90, 100); if (Math.abs(x - X) < 10 || Math.hypot(x - cxC, (z - czC) / 0.7) < 42) continue; r49Mesh(new THREE.SphereGeometry(0.3, 6, 5), pick([0xff5a7a, 0xffd84a, 0xffffff, 0xd08aff]), x, 0.3, z); }
+  // 観覧車
+  const FW = new THREE.Group(); FW.position.set(X + 72, 22, Z + 72); world.add(FW);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(18, 0.35, 6, 48), r49Mat(0xffffff)); FW.add(rim);
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; const sp = new THREE.Mesh(new THREE.BoxGeometry(0.2, 18, 0.2), r49Mat(0xffffff)); sp.position.set(Math.cos(a) * 9, Math.sin(a) * 9, 0); sp.rotation.z = a - Math.PI / 2; FW.add(sp); const cab = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.8, 1.8), r49Mat([0xff7ab0, 0xffd84a, 0x6aa8ff, 0x8aff9a][i % 4])); cab.position.set(Math.cos(a) * 18, Math.sin(a) * 18 - 1.4, 0); cab.cab = true; FW.add(cab); }
+  toonify(FW); r49P.wheel = FW;
+  for (const s of [-1, 1]) { const leg = r49Mesh(new THREE.CylinderGeometry(0.4, 0.6, 24, 6), 0xd0d0e0, X + 72 + s * 5, 11, Z + 72); leg.rotation.z = s * 0.2; }
+  sign49("🎡 だいかんらんしゃ", "#ff3a8a", 1.2, X + 72, 3, Z + 60);
+  // 木（ふちに ならべる）
+  for (let i = 0; i < 46; i++) { const side = i % 4, t = rand(-110, 110); const x = X + (side === 0 ? -110 : side === 1 ? 110 : t), z = Z + (side === 2 ? -110 : side === 3 ? 110 : t); if (Math.abs(x - X) < 12 && side === 2) continue; const g = new THREE.Group(); const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.4, 2.6, 6), r49Mat(0x8a5a3a)); tr.position.y = 1.3; g.add(tr); const lf = new THREE.Mesh(i % 3 ? new THREE.SphereGeometry(rand(2, 3), 8, 6) : new THREE.ConeGeometry(2.4, 5, 8), r49Mat(pick([0x4aa04a, 0x5ab85a, 0xff9ac0, 0x6ac06a]))); lf.position.y = i % 3 ? 3.8 : 4.6; g.add(lf); toonify(g); g.position.set(x, 0, z); world.add(g); }
+  // 街灯
+  for (let i = -4; i <= 4; i++) for (const s of [-1, 1]) { if (i === 0) continue; r49Mesh(new THREE.CylinderGeometry(0.1, 0.12, 4, 6), 0x5a3a6a, X + s * 8.5, 2, Z + i * 18); r49Mesh(new THREE.SphereGeometry(0.4, 8, 6), 0, X + s * 8.5, 4.2, Z + i * 18, { mat: new THREE.MeshBasicMaterial({ color: 0xfff0b0 }) }); }
+}
+function r49Coaster() {
+  const C = r49P.coaster; if (!C) return;
+  // 高さで はやさが かわる（上は ゆっくり・下は はやい）
+  const N = 400, tab = [0]; let tt = 0, ymax = 0; for (let i = 0; i <= N; i++) ymax = Math.max(ymax, C.curve.getPointAt(i / N).y);
+  for (let i = 1; i <= N; i++) { const p = C.curve.getPointAt(i / N), q = C.curve.getPointAt((i - 1) / N); const v = 6 + Math.sqrt(Math.max(0, 2 * 9.8 * (ymax + 1 - p.y))) * 0.9; tt += p.distanceTo(q) / v; tab.push(tt); }
+  const total = tab[N] * 2; // 2しゅう
+  const uAt = (t) => { const lap = tab[N]; let r = t % lap; let lo = 0, hi = N; while (lo < hi) { const m = (lo + hi) >> 1; if (tab[m] < r) lo = m + 1; else hi = m; } return lo / N; };
+  play("item");
+  advCut([{ d: total, live: false, cap: "🎢 キャーーー！！ <span class=\"small\">（クリックで おりる）</span>", upd: (t) => { const u = uAt(t), p = C.curve.getPointAt(u); C.cart.position.copy(p); const q = C.curve.getPointAt((u + 0.004) % 1); C.cart.lookAt(q); if (Math.random() < 0.02) play("jump"); }, cam: (t) => { const u = uAt(t), p = C.curve.getPointAt((u + 0.996) % 1).clone().add(new V3(0, 2.2, 0)), l = C.curve.getPointAt((u + 0.03) % 1).clone().add(new V3(0, 0.8, 0)); return { p, l }; } }], () => { C.cart.position.copy(C.curve.getPointAt(0)); atoast("🎢 たのしかった〜！", 1800); });
+}
+// 射的のミニゲーム（クリック・タップで まとを うつ）
+function r49Shooting() {
+  const ov = document.createElement("div");
+  ov.style.cssText = "position:fixed;inset:0;z-index:80;background:#2a0a14e6;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:900;user-select:none;touch-action:none";
+  ov.innerHTML = `<div style="font-size:22px">🎯 射的！ まとを クリック・タップで うとう <span id="sh49t"></span></div><canvas id="sh49c" width="640" height="380" style="max-width:96vw;background:#ffe9c8;border:8px solid #d83a3a;border-radius:10px;cursor:crosshair"></canvas><div id="sh49s" style="font-size:18px;margin-top:6px"></div>`;
+  document.body.appendChild(ov); controls = false; if (document.exitPointerLock) document.exitPointerLock();
+  const cv = ov.querySelector("canvas"), c = cv.getContext("2d");
+  const T = [], E = ["🦆", "🐻", "🎁", "⭐", "🐰"]; let score = 0, shots = 12, time = 25, last = performance.now(), done = false;
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) T.push({ x: i * 180 + r * 60, y: 80 + r * 110, v: (r % 2 ? -1 : 1) * (70 + r * 40), e: pick(E), hit: 0, pt: r === 2 ? 3 : r === 1 ? 2 : 1 });
+  const fx = [];
+  function draw(now) {
+    if (done) return; const dt = Math.min(0.05, (now - last) / 1000); last = now; time -= dt;
+    c.fillStyle = "#ffe9c8"; c.fillRect(0, 0, 640, 380);
+    for (let r = 0; r < 3; r++) { c.fillStyle = "#c8864a"; c.fillRect(0, 108 + r * 110, 640, 10); }
+    c.font = "52px serif"; c.textAlign = "center"; c.textBaseline = "middle";
+    for (const t of T) { t.x += t.v * dt; if (t.x > 700) t.x -= 760; if (t.x < -60) t.x += 760; if (t.hit > 0) { t.hit -= dt; if (t.hit <= 0) t.e = pick(E); continue; } c.fillText(t.e, t.x, t.y); }
+    for (const f of fx) { f.t -= dt; c.fillStyle = `rgba(255,80,80,${f.t})`; c.font = "26px sans-serif"; c.fillText(f.s, f.x, f.y - (1 - f.t) * 30); }
+    ov.querySelector("#sh49t").textContent = `のこり ${Math.max(0, Math.ceil(time))}びょう`;
+    ov.querySelector("#sh49s").textContent = `たま：${"🟠".repeat(shots)}　とくてん：${score}`;
+    if (time <= 0 || shots <= 0) { end(); return; }
+    requestAnimationFrame(draw);
+  }
+  cv.addEventListener("pointerdown", (e) => {
+    if (done || shots <= 0) return; e.preventDefault(); const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * 640 / r.width, y = (e.clientY - r.top) * 380 / r.height; shots--; play("jump");
+    for (const t of T) if (t.hit <= 0 && Math.hypot(t.x - x, t.y - y) < 34) { t.hit = 1.2; score += t.pt; fx.push({ x: t.x, y: t.y, t: 1, s: `+${t.pt}` }); play("coin"); break; }
+  });
+  function end() {
+    done = true; const prize = score * 4;
+    setTimeout(() => { ov.remove(); controls = true; if (prize > 0) agotCoins(prize, `🎯 射的 ${score}点！ けいひん`); else atoast("🎯 ざんねん！ また ちょうせんしてね", 2000); if (score >= 15) hype("🎯 射的の 名人！", `${score}点`, "#ffd84a"); }, 900);
+  }
+  requestAnimationFrame(draw);
+}
+// ---------------------------------------------------------------
+//  メガシティ（高いビル・道路・大きな画面・コンビニ）
+// ---------------------------------------------------------------
+function r49BuildCity() {
+  const X = 1700, Z = 420;
+  B49(X, -1, Z, 240, 1, 240, 0x9a9aa0);
+  const road = r49Mat(0x3a3a42);
+  for (let i = -3; i <= 3; i++) { plane49(236, 9, X, 0.02, Z + i * 30 + 15, road); plane49(9, 236, X + i * 30 + 15, 0.021, Z, road); }
+  const stripe = r49Mat(0xffffff);
+  for (let i = -3; i <= 3; i++) for (let k = -3; k <= 3; k++) for (let j = -3; j <= 3; j++) { plane49(0.6, 3, X + i * 30 + 15 + j * 1.2, 0.03, Z + k * 30 + 15 - 7, stripe); }
+  const winTex = [0, 1, 2].map((v) => tex49((c, w, h) => { c.fillStyle = ["#5a6a7a", "#7a8a9a", "#4a5a6a"][v]; c.fillRect(0, 0, w, h); for (let y = 4; y < h; y += 16) for (let x = 4; x < w; x += 16) { c.fillStyle = Math.random() < 0.35 ? "#ffe9a0" : "#9fc8e8"; c.fillRect(x, y, 9, 10); } }, 64, 64));
+  for (let i = -3; i <= 3; i++) for (let k = -3; k <= 2; k++) {
+    const bx = X + i * 30, bz = Z + k * 30; if (Math.abs(bz - (Z - 90)) < 20 && Math.abs(bx - X) < 30) continue;
+    const n = Math.random() < 0.5 ? 1 : 2;
+    for (let q = 0; q < n; q++) {
+      const w = n === 1 ? rand(14, 20) : rand(8, 11), d = rand(12, 18), h = rand(18, 75), ox = n === 1 ? 0 : (q ? 6 : -6);
+      const t = winTex[(i + k + q + 9) % 3].clone(); t.needsUpdate = true; t.repeat.set(w / 4, h / 4);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshToonMaterial({ map: t, gradientMap: TOON_GRADIENT })); m.position.set(bx + ox, h / 2, bz); world.add(m);
+      colliders.push({ minX: bx + ox - w / 2, maxX: bx + ox + w / 2, minY: 0, maxY: h, minZ: bz - d / 2, maxZ: bz + d / 2, hide: true });
+      if (Math.random() < 0.3) r49Mesh(new THREE.CylinderGeometry(0.1, 0.1, 6, 4), 0xff3a3a, bx + ox, h + 3, bz);
+    }
+  }
+  // タワー
+  r49Mesh(new THREE.CylinderGeometry(1.4, 4, 90, 6), 0xd83a3a, X + 90, 45, Z + 90); r49Mesh(new THREE.CylinderGeometry(4, 4, 4, 10), 0xffffff, X + 90, 60, Z + 90); sign49("🗼 メガタワー", "#ffffff", 2, X + 90, 96, Z + 90);
+  // 大きな画面
+  const scr = sign49("🥤 ふにゃふにゃコーラ　のめば ふにゃふにゃ！", "#ffffff", 3, X, 22, Z - 60, "#ff3a6a"); r49P.screen = scr;
+  // しんごう
+  for (const [x, z] of [[15, 15], [-15, 15], [15, -15], [-15, -15], [45, -45], [-45, 45]]) { r49Mesh(new THREE.CylinderGeometry(0.1, 0.1, 4, 6), 0x3a3a3a, X + x + 5, 2, Z + z + 5); B49(X + x + 5, 4, Z + z + 5, 0.4, 1.1, 0.4, 0x2a2a2a, false); for (const [y, c] of [[4.85, 0x3aff6a], [4.5, 0xffd84a], [4.15, 0xff3a3a]]) r49Mesh(new THREE.SphereGeometry(0.12, 6, 5), 0, X + x + 5, y, Z + z + 5.21, { mat: new THREE.MeshBasicMaterial({ color: c }) }); }
+  // とまっている車
+  for (let i = 0; i < 14; i++) { const lane = pick([-75, -45, -15, 15, 45]) + 2, x = X + rand(-110, 110); const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1, 1.7), r49Mat(pick([0xd83a3a, 0x3a6ad8, 0xffffff, 0x2a2a2a, 0xffd84a]))); b.position.y = 0.7; g.add(b); const t = new THREE.Mesh(new THREE.BoxGeometry(2, 0.7, 1.5), r49Mat(0x9fc8e8)); t.position.y = 1.5; g.add(t); toonify(g); g.position.set(x, 0, Z + lane); world.add(g); }
+  // コンビニ
+  const KX = X + 16, KZ = Z - 82;
+  B49(KX, 0, KZ, 12, 4, 8, 0xffffff); B49(KX, 4, KZ, 12.4, 0.6, 8.4, 0x3aa86a, false); sign49("🏪 ふにゃマート", "#ffffff", 1.4, KX, 5.2, KZ - 4.4, "#3aa86a");
+  addSpot(KX, KZ - 5, () => "[E] 🏪 ふにゃマートで おにぎりを 買う（10コイン）", () => { if (foodBag().length >= foodBagMax()) { toast("バッグが いっぱい！", 1500); return; } if (pay49(10, "おにぎり")) { foodBag().push("onigiri"); saveTown(true); try { ateShow(); } catch (e) {} atoast("🍙 おにぎりを 買った！（Q で 食べる）", 1800); } }, 2.6);
+  // デパート
+  B49(X - 20, 0, Z - 82, 18, 14, 10, 0xf0d8c0); sign49("🏬 メガデパート", "#ffffff", 1.6, X - 20, 15.5, Z - 87.4, "#a83a6a");
+  addSpot(X - 20, Z - 88, () => "[E] 🏬 デパートの 服うりば", () => { try { openShop(SHOPS[0]); } catch (e) { clothMenu(); } }, 2.6);
+}
+// ---------------------------------------------------------------
+//  のどか村（田んぼ・川・山・家・神社）
+// ---------------------------------------------------------------
+function r49BuildInaka() {
+  const X = 1700, Z = 820;
+  B49(X, -1, Z, 240, 1, 240, 0x7ac05a);
+  const dirt = r49Mat(0xc8a878); plane49(6, 200, X, 0.02, Z, dirt); plane49(200, 5, X, 0.021, Z + 10, dirt);
+  // 田んぼ
+  const paddy = r49Mat(0x6ac0a0, { transparent: true, opacity: 0.9 });
+  for (let i = 0; i < 8; i++) { const px = X + (i % 4 < 2 ? -1 : 1) * (14 + (i % 2) * 22), pz = Z - 40 + Math.floor(i / 4) * 30; plane49(20, 20, px, 0.03, pz, paddy); for (let r = 0; r < 6; r++) for (let q = 0; q < 6; q++) r49Mesh(new THREE.ConeGeometry(0.15, 0.6, 4), 0x4aa03a, px - 8.5 + r * 3.4, 0.3, pz - 8.5 + q * 3.4); }
+  // 川と橋
+  const river = plane49(16, 240, X + 70, 0.04, Z, r49Mat(0x4a9ad8, { transparent: true, opacity: 0.85 }));
+  B49(X + 70, 0.2, Z + 10, 18, 0.4, 4, 0xa07a4a); for (const s of [-1, 1]) B49(X + 70, 0.6, Z + 10 + s * 1.9, 18, 0.6, 0.2, 0x8a5a3a, false);
+  // 家（かやぶき屋根）
+  for (const [x, z] of [[-40, 40], [-60, 20], [30, 45], [-30, 70], [40, 75]]) { B49(X + x, 0, Z + z, 9, 3.6, 7, 0xe8d8b8); const rf = r49Mesh(new THREE.ConeGeometry(7.6, 5, 4), 0xa08a5a, X + x, 6, Z + z); rf.rotation.y = Math.PI / 4; rf.scale.z = 0.8; }
+  // 山
+  for (const [x, z, r, h, c] of [[-80, 110, 30, 40, 0x5a9a4a], [0, 115, 40, 55, 0x4a8a4a], [80, 112, 28, 36, 0x6aa85a]]) { r49Mesh(new THREE.ConeGeometry(r, h, 10), c, X + x, h / 2, Z + z); r49Mesh(new THREE.ConeGeometry(r * 0.25, h * 0.2, 10), 0xffffff, X + x, h * 0.92, Z + z); }
+  // 神社
+  const TX = X - 60, TZ = Z - 30;
+  for (const s of [-1, 1]) B49(TX + s * 2.4, 0, TZ, 0.5, 4.4, 0.5, 0xd83a2a);
+  B49(TX, 4.2, TZ, 6.4, 0.4, 0.7, 0xd83a2a, false); B49(TX, 3.4, TZ, 5.4, 0.3, 0.4, 0xd83a2a, false);
+  B49(TX, 0, TZ + 8, 6, 3, 5, 0xc89a6a); const sr = r49Mesh(new THREE.ConeGeometry(5, 2.4, 4), 0x5a4a3a, TX, 4.2, TZ + 8); sr.rotation.y = Math.PI / 4;
+  sign49("⛩️ のどか神社", "#ffffff", 1, TX, 5.4, TZ, "#a83a2a");
+  addSpot(TX, TZ + 5, () => "[E] 🙏 おまいり する（5コイン）", () => { if (pay49(5, "おさいせん")) { const r = pick(["大吉！ きょうは いいこと あるかも！", "中吉！ ふにゃふにゃな 一日に なるよ", "小吉！ おにぎりが おいしいよ", "吉！ ゆっくり あそぼう"]); play("rare"); showMsg("⛩️ おみくじ", `🙏 パンパン！<br><br><b style="font-size:22px">${r}</b>`, [{ label: "とじる", fn: () => { controls = true; } }]); } }, 2.4);
+  // かかし・ひまわり・じはんき・バス停
+  for (const [x, z] of [[-14, -40], [36, -10]]) { const g = new THREE.Group(); const p = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.2, 5), r49Mat(0x8a5a3a)); p.position.y = 1.1; g.add(p); const a = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.1, 0.1), r49Mat(0x8a5a3a)); a.position.y = 1.6; g.add(a); const h = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), r49Mat(0xf0e0c0)); h.position.y = 2.3; g.add(h); const hat = new THREE.Mesh(new THREE.ConeGeometry(0.6, 0.3, 10), r49Mat(0xe8c86a)); hat.position.y = 2.65; g.add(hat); toonify(g); g.position.set(X + x, 0, Z + z); world.add(g); }
+  for (let i = 0; i < 40; i++) { const x = X + 20 + (i % 8) * 1.4, z = Z + 20 + Math.floor(i / 8) * 1.4; r49Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.8, 4), 0x4a9a3a, x, 0.9, z); r49Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.08, 10), 0xffd23a, x, 1.85, z).rotation.x = 1.2; }
+  B49(X + 6, 0, Z - 6, 1.0, 1.8, 0.8, 0x3a8ad8); sign49("🥤", "#fff", 0.8, X + 6, 2.2, Z - 6);
+  addSpot(X + 6, Z - 5, () => "[E] 🥤 じはんきで 麦茶（10コイン・体力回復）", () => { if (pay49(10, "麦茶")) { me.hp = Math.min(100, me.hp + 30); popText(me.pos.x, me.pos.y + 2, me.pos.z, "ひんやり！ 体力 +30", "#7cff9a"); } }, 2);
+  r49Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.4, 5), 0x8a8a8a, X - 6, 1.2, Z - 70); sign49("🚏 のどか村役場前", "#3a3a3a", 0.6, X - 6, 2.6, Z - 70, "#ffffff");
+  for (let i = 0; i < 30; i++) { const x = X + rand(-110, 110), z = Z + rand(-100, 100); if (Math.abs(x - X) < 6 || Math.abs(x - X - 70) < 10) continue; const g = new THREE.Group(); const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 2.4, 6), r49Mat(0x8a5a3a)); tr.position.y = 1.2; g.add(tr); const lf = new THREE.Mesh(new THREE.SphereGeometry(rand(1.6, 2.4), 8, 6), r49Mat(pick([0x4a9a3a, 0x5aa84a, 0x3a8a3a]))); lf.position.y = 3.2; g.add(lf); toonify(g); g.position.set(x, 0, z); world.add(g); }
+}
+// ---------------------------------------------------------------
+//  はじめて町に入ったら つくる・毎フレーム
+// ---------------------------------------------------------------
+function r49Build() {
+  if (RAIL.w === world) return; RAIL.w = world; RAIL.built = true; RAIL.st = {}; RAIL.trip = null; r49In.scen = []; r49In.straps = []; r49In.infoTxt = null;
+  for (const k of Object.keys(RAIL.dest)) r49BuildStation(k);
+  r49BuildInside(); r49BuildPark(); r49BuildCity(); r49BuildInaka();
+}
+ADV_UPD2.rail = (dt, a) => {
+  if (mode !== "town") return;
+  if (RAIL.w !== world) { try { r49Build(); } catch (e) { console.error("rail build", e); } }
+  // 駅の電車
+  for (const ST of Object.values(RAIL.st)) {
+    const D = ST.D, near = Math.hypot(me.pos.x - D.cx, me.pos.z - D.cz) < 120;
+    if (!near) continue;
+    if (ST.tstate === "idle") {
+      ST.train.visible = false;
+      if (me.ticket && ST.onPlat() && !RAIL.trip) { ST.tstate = "arrive"; ST.tt = 0; ST.train.visible = true; atoast(`🔔 まもなく ${D.name.replace("駅", "")}に ${RAIL.dest[me.ticket].short}行きが まいります。<br>黄色い線の 内側まで おさがりください。`, 3600); play("item"); }
+    } else if (ST.tstate === "arrive") {
+      ST.tt += dt; const u = Math.min(1, ST.tt / 6), e = 1 - Math.pow(1 - u, 3); ST.tx = D.x0 * (1 - e);
+      if (u >= 1) { ST.tstate = "stop"; ST.tt = 0; ST.wait = 35; play("item"); }
+    } else if (ST.tstate === "stop") {
+      ST.tt += dt; ST.tx = 0; ST.wait -= dt;
+      if (ST.wait <= 0 && !(ST.onPlat() && me.ticket && !ST.arrived)) { ST.tstate = "leave"; ST.tt = 0; }
+      if (ST.arrived && ST.wait <= 0) { ST.tstate = "leave"; ST.tt = 0; ST.arrived = false; }
+    } else if (ST.tstate === "leave") {
+      ST.tt += dt; const u = Math.min(1, ST.tt / 6); ST.tx = (ST.key === "funya" ? D.x0 : -D.x0) * u * u;
+      if (u >= 1) { ST.tstate = "idle"; ST.tx = D.x0; }
+    }
+    ST.train.position.x = D.cx + ST.tx;
+    const open = ST.tstate === "stop" ? Math.min(1, ST.tt * 2) * (ST.wait > 0.8 ? 1 : ST.wait / 0.8) : 0;
+    for (const d of ST.train.doors) d.position.x = d.base + d.h * 0.62 * open;
+    // 発車の 案内板
+    const txt = ST.tstate === "stop" ? `🚃 ${me.ticket ? RAIL.dest[me.ticket].short + "行き　ドアが あいています" : "とうちゃく"}` : ST.tstate === "arrive" ? "🔔 電車が まいります" : me.ticket ? `🕒 ${RAIL.dest[me.ticket].short}行き　ホームで おまちください` : "🕒 きっぷを 買ってね";
+    if (ST.boardTxt !== txt) { ST.boardTxt = txt; relabel(ST.board, txt, "#ffb040"); }
+  }
+  if (me.ticket) adv.status = (adv.status ? adv.status + " " : "") + `🎫 ${RAIL.dest[me.ticket].short}行き`;
+  if (a === "park") { if (r49P.wheel) { r49P.wheel.rotation.z += dt * 0.08; for (const c of r49P.wheel.children) if (c.cab) c.rotation.z = -r49P.wheel.rotation.z; } if (r49P.carousel) r49P.carousel.rotation.y += dt * 0.5; if (r49P.cups) { r49P.cups.rotation.y -= dt * 0.4; } }
+  // 電車の中
+  const T = RAIL.trip;
+  if (T && a === "train") {
+    if (!adv.cut) T.t -= dt;
+    const sp = T.t > 27 ? (30 - T.t) / 3 * 24 : T.t < 4 ? Math.max(2, T.t / 4 * 24) : 24;
+    for (const o of r49In.scen) { o.position.x -= sp * dt; if (o.position.x < TRAIN_IN.x - 130) o.position.x += 260; }
+    for (const r of r49In.straps) r.rotation.z = Math.sin(gameTime * 2.4 + r.position.x) * 0.12 * Math.min(1, sp / 24);
+    const nm = RAIL.dest[T.to].name.replace("駅", "");
+    const it = `つぎは ${nm}　あと ${Math.max(0, Math.ceil(T.t))}びょう`; if (r49In.infoTxt !== it) { r49In.infoTxt = it; relabel(r49In.info, it, "#ffb040"); relabel(r49In.info2, it, "#ffb040"); }
+    // ゆれ：すわっていない・つかまっていないと よろける
+    if (me.strap && Math.hypot(me.pos.x - me.strap.x, me.pos.z - me.strap.z) > 0.9) me.strap = false;
+    if (me.strap) me.emote = "wave";
+    T.swayT -= dt;
+    if (T.swayT <= 0) { T.swayT = rand(2.5, 4.5); shake = Math.max(shake, 0.12); if (!me.sitting && !me.strap && me.ko <= 0) { me.vel.x += rand(-3.5, 3.5); me.vel.z += rand(-1.2, 1.2); popText(me.pos.x, me.pos.y + 2, me.pos.z, "おっとっと……！", "#ffd84a"); } }
+    if (!T.said && T.t < 6) { T.said = true; atoast(`🔔 まもなく ${nm}、${nm}です。<br>お出口は 左がわです。おわすれものの ないように。`, 3600); play("item"); }
+    if (T.t <= 0) r49Arrive();
+  } else if (T && a !== "train" && !adv.cut) { RAIL.trip = null; }
+};
+// 温度：電車の中は ちょうどいい・村は すずしい・都会は あたたかい
+const _envTemp49 = envTemp;
+envTemp = function () { const a = mode === "town" ? advArea() : null; if (a === "train") return 22; const t = _envTemp49(); if (t == null) return t; return a === "inaka" ? t - 3 : a === "city" ? t + 2 : t; };
+// 町の地図・ハカセに 駅のことを教えてもらう
+TNPC_DEF.find((d) => d.name.includes("ハカセ"))?.lines.push("町の 北がわに「ふにゃ駅」が できたぞ！ 電車で ゆうえんちや 都会や 田舎に 行けるんじゃ。");
 
 // 町モードで届いたメッセージ（onNet から呼ばれる）
 function onNetTown(d, conn) {
