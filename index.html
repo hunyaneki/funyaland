@@ -628,9 +628,9 @@
     <button id="bGfx" class="sub">⚙️ 画質：ふつう</button>
     <button id="bMovie" class="pink">🎬 ムービー</button>
     <button id="bUi" class="sub">🔀 ボタン配置：いまの</button>
-    <button id="bWalk" class="pink">🚶 歩けフニャランド</button>
+    <button id="bWalk" class="pink" hidden style="display:none">🚶 歩けフニャランド</button>
   </div>
-  <p class="small" style="opacity:.7;margin:2px 0">🆕 ver.1</p><p class="small" id="libMsg"></p>
+  <p class="small" style="opacity:.7;margin:2px 0">🆕 ver.2</p><p class="small" id="libMsg"></p>
   <p id="fsHint" hidden></p>
 </div>
 
@@ -4798,7 +4798,7 @@ function buildCity() {
   ISLETS.forEach((it) => { const L = Math.hypot(it.x, it.z), ux = it.x / L, uz = it.z / L; buildCannon(ux * 83 + uz * 6, uz * 83 - ux * 6, it.x - ux * 9, it.z - uz * 9, it.name); });
   // ---- 走っている車 ----
   town.traffic = { cars: [], parked: [], nextId: 1 };
-  RINGS.forEach((R, k) => { const n = k === 0 ? 6 : 8, per = (R - 1.5) * 8; for (let i = 0; i < n; i++) { const ci = Math.floor(Math.random() * CAR_COLORS.length); town.traffic.cars.push({ loop: R, s: per * i / n + rand(0, 6), speed: 0, max: rand(7, 9.5), ci, m: makeCarMesh(CAR_COLORS[ci], true), taken: false, respawn: 0, x: 0, z: 0, ry: 0, hitCD: 0 }); } });
+  RINGS.forEach((R, k) => { const n = k === 0 ? 3 : 4, per = (R - 1.5) * 8; for (let i = 0; i < n; i++) { const ci = Math.floor(Math.random() * CAR_COLORS.length); town.traffic.cars.push({ loop: R, s: per * i / n + rand(0, 6), speed: 0, max: rand(7, 9.5), ci, m: makeCarMesh(CAR_COLORS[ci], true), taken: false, respawn: 0, x: 0, z: 0, ry: 0, hitCD: 0 }); } });
   if (net.isHost) for (const [x, z] of [[-62, 54], [-57, 54], [-52, 54], [-62, 61], [-52, 61]]) addParked(x, z, 0, Math.floor(Math.random() * CAR_COLORS.length));
   // ---- サッカーボール ----
   town.ball = { pos: new V3(FIELD.x, 0.55, FIELD.z), vel: new V3(), m: makeBall(), last: null };
@@ -9462,8 +9462,8 @@ function onNetArmy(d, conn) {
 // =====================================================================
 // ---- 画質（きれい／ふつう／かるい） ----
 const GFX = {
-  high: { name: "きれい", ratio: 1.75, shadow: true, map: 2048, dist: 75, extras: true, outline: true },
-  mid: { name: "ふつう", ratio: 1.25, shadow: true, map: 1024, dist: 55, extras: true, outline: true },
+  high: { name: "きれい", ratio: 1.5, shadow: true, map: 2048, dist: 75, extras: true, outline: true },
+  mid: { name: "ふつう", ratio: 1, shadow: true, map: 1024, dist: 45, extras: true, outline: true },
   low: { name: "かるい", ratio: 1, shadow: false, map: 512, dist: 38, extras: false, outline: false },
 };
 let gfxKey = "mid";
@@ -17037,10 +17037,7 @@ function r49BuildPark() {
   for (let i = -2; i <= 2; i++) r49Mesh(new THREE.SphereGeometry(0.25, 8, 6), pick([0xffd84a, 0x6aa8ff, 0xff8ac0]), SX + i * 1.3, 1.8, SZ - 0.4);
   sign49("🎯 射的（15コイン）", "#ffffff", 1.2, SX, 4.2, SZ - 4.4, "#d83a3a");
   addSpot(SX, SZ - 4.6, () => "[E] 🎯 射的で あそぶ（15コイン）", () => { if (pay49(15, "射的")) r49Shooting(); }, 2.6);
-  // 服やさん
-  const FX = X - 34, FZ = Z - 40;
-  B49(FX, 0, FZ, 8, 3.2, 6, 0xffb0d8); B49(FX, 3.2, FZ, 9, 0.4, 7, 0xff7ab0, false); sign49("👗 ゆめゆめ ブティック", "#ffffff", 1.1, FX, 4.4, FZ - 3.4, "#ff5a9a");
-  addSpot(FX, FZ - 3.8, () => "[E] 👗 服を 見る（服屋とおなじ品ぞろえ）", () => { try { openShop(SHOPS[0]); } catch (e) { clothMenu(); } }, 2.6);
+  r50ParkShops(X, Z);
   // メリーゴーランド
   const MG = new THREE.Group(); MG.position.set(X + 40, 0, Z + 30); world.add(MG);
   r49Mesh(new THREE.CylinderGeometry(7, 7, 0.4, 24), 0xfff0c0, 0, 0.2, 0, { parent: MG }); r49Mesh(new THREE.ConeGeometry(8, 3.2, 24), 0xff7ab0, 0, 6.2, 0, { parent: MG }); r49Mesh(new THREE.CylinderGeometry(0.6, 0.6, 4.6, 10), 0xffd84a, 0, 2.5, 0, { parent: MG });
@@ -17122,7 +17119,7 @@ function r49BuildCity() {
   for (let i = -3; i <= 3; i++) for (let k = -3; k <= 3; k++) for (let j = -3; j <= 3; j++) { plane49(0.6, 3, X + i * 30 + 15 + j * 1.2, 0.03, Z + k * 30 + 15 - 7, stripe); }
   const winTex = [0, 1, 2].map((v) => tex49((c, w, h) => { c.fillStyle = ["#5a6a7a", "#7a8a9a", "#4a5a6a"][v]; c.fillRect(0, 0, w, h); for (let y = 4; y < h; y += 16) for (let x = 4; x < w; x += 16) { c.fillStyle = Math.random() < 0.35 ? "#ffe9a0" : "#9fc8e8"; c.fillRect(x, y, 9, 10); } }, 64, 64));
   for (let i = -3; i <= 3; i++) for (let k = -3; k <= 2; k++) {
-    const bx = X + i * 30, bz = Z + k * 30; if (Math.abs(bz - (Z - 90)) < 20 && Math.abs(bx - X) < 30) continue;
+    const bx = X + i * 30, bz = Z + k * 30; if (Math.abs(bz - (Z - 90)) < 20 && Math.abs(bx - X) < 30) continue; if (k === -2 && Math.abs(bx - X) <= 30) continue;
     const n = Math.random() < 0.5 ? 1 : 2;
     for (let q = 0; q < n; q++) {
       const w = n === 1 ? rand(14, 20) : rand(8, 11), d = rand(12, 18), h = rand(18, 75), ox = n === 1 ? 0 : (q ? 6 : -6);
@@ -17140,13 +17137,7 @@ function r49BuildCity() {
   for (const [x, z] of [[15, 15], [-15, 15], [15, -15], [-15, -15], [45, -45], [-45, 45]]) { r49Mesh(new THREE.CylinderGeometry(0.1, 0.1, 4, 6), 0x3a3a3a, X + x + 5, 2, Z + z + 5); B49(X + x + 5, 4, Z + z + 5, 0.4, 1.1, 0.4, 0x2a2a2a, false); for (const [y, c] of [[4.85, 0x3aff6a], [4.5, 0xffd84a], [4.15, 0xff3a3a]]) r49Mesh(new THREE.SphereGeometry(0.12, 6, 5), 0, X + x + 5, y, Z + z + 5.21, { mat: new THREE.MeshBasicMaterial({ color: c }) }); }
   // とまっている車
   for (let i = 0; i < 14; i++) { const lane = pick([-75, -45, -15, 15, 45]) + 2, x = X + rand(-110, 110); const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1, 1.7), r49Mat(pick([0xd83a3a, 0x3a6ad8, 0xffffff, 0x2a2a2a, 0xffd84a]))); b.position.y = 0.7; g.add(b); const t = new THREE.Mesh(new THREE.BoxGeometry(2, 0.7, 1.5), r49Mat(0x9fc8e8)); t.position.y = 1.5; g.add(t); toonify(g); g.position.set(x, 0, Z + lane); world.add(g); }
-  // コンビニ
-  const KX = X + 16, KZ = Z - 82;
-  B49(KX, 0, KZ, 12, 4, 8, 0xffffff); B49(KX, 4, KZ, 12.4, 0.6, 8.4, 0x3aa86a, false); sign49("🏪 ふにゃマート", "#ffffff", 1.4, KX, 5.2, KZ - 4.4, "#3aa86a");
-  addSpot(KX, KZ - 5, () => "[E] 🏪 ふにゃマートで おにぎりを 買う（10コイン）", () => { if (foodBag().length >= foodBagMax()) { toast("バッグが いっぱい！", 1500); return; } if (pay49(10, "おにぎり")) { foodBag().push("onigiri"); saveTown(true); try { ateShow(); } catch (e) {} atoast("🍙 おにぎりを 買った！（Q で 食べる）", 1800); } }, 2.6);
-  // デパート
-  B49(X - 20, 0, Z - 82, 18, 14, 10, 0xf0d8c0); sign49("🏬 メガデパート", "#ffffff", 1.6, X - 20, 15.5, Z - 87.4, "#a83a6a");
-  addSpot(X - 20, Z - 88, () => "[E] 🏬 デパートの 服うりば", () => { try { openShop(SHOPS[0]); } catch (e) { clothMenu(); } }, 2.6);
+  r50CityShops(X, Z);
 }
 // ---------------------------------------------------------------
 //  のどか村（田んぼ・川・山・家・神社）
@@ -17241,6 +17232,229 @@ const _envTemp49 = envTemp;
 envTemp = function () { const a = mode === "town" ? advArea() : null; if (a === "train") return 22; const t = _envTemp49(); if (t == null) return t; return a === "inaka" ? t - 3 : a === "city" ? t + 2 : t; };
 // 町の地図・ハカセに 駅のことを教えてもらう
 TNPC_DEF.find((d) => d.name.includes("ハカセ"))?.lines.push("町の 北がわに「ふにゃ駅」が できたぞ！ 電車で ゆうえんちや 都会や 田舎に 行けるんじゃ。");
+
+// =====================================================================
+//  50. かるくする（遠くの場所は見えなくする）・遊園地の乗り物・中に入れるお店・ふにゃモール
+// =====================================================================
+// ---- 遠くの場所は、そこにいる時だけ 見えるようにする ----
+const vis50 = { w: null, lists: {}, cur: undefined };
+const VIS50_SKIP = { mansion: 1 }; // 町から見える島はそのまま
+function vis50Classify() {
+  vis50.w = world; vis50.lists = {}; vis50.cur = undefined;
+  const keys = Object.keys(AR).filter((k) => !VIS50_SKIP[k]);
+  const box = new THREE.Box3(), c = new V3();
+  for (const o of world.children) {
+    if (o === (me.model && me.model.g) || o.isLight) continue;
+    let k = o.userData && o.userData.area50;
+    if (!k) {
+      let p = o.position;
+      if (p.x === 0 && p.y === 0 && p.z === 0) { box.setFromObject(o); if (box.isEmpty()) continue; box.getSize(c); if (c.x > 300 || c.z > 300) continue; box.getCenter(c); p = c; }
+      for (const key of keys) { const a = AR[key]; if (p.x > a.minX - 15 && p.x < a.maxX + 15 && p.z > a.minZ - 15 && p.z < a.maxZ + 15 && p.y > a.minY - 15 && p.y < a.maxY + 60) { k = key; break; } }
+    }
+    if (k) (vis50.lists[k] = vis50.lists[k] || []).push(o);
+  }
+}
+function vis50Apply(a) {
+  if (vis50.cur === a) return;
+  vis50.cur = a;
+  for (const k in vis50.lists) {
+    const on = k === a;
+    for (const o of vis50.lists[k]) {
+      if (on) { if (o.userData.v50 !== undefined) { o.visible = o.userData.v50; delete o.userData.v50; } }
+      else if (o.userData.v50 === undefined) { o.userData.v50 = o.visible; o.visible = false; }
+    }
+  }
+}
+ADV_UPD2.vis50 = (dt, a) => {
+  if (mode !== "town") return;
+  if (RAIL.w !== world) return; // 駅などが できてから
+  if (vis50.w !== world) vis50Classify();
+  vis50Apply(a || null);
+};
+
+// ---- 中に入れるお店（building をつかう。新聞配達や地図には入れない） ----
+function bld50(x, z, fx, fz, name, color, opt) {
+  const nd = (town.doors || []).length, nm = (town.mapRects || []).length;
+  const b = building(x, z, fx, fz, name, color, opt);
+  if (town.doors) town.doors.length = nd; if (town.mapRects) town.mapRects.length = nm;
+  return b;
+}
+function shop50(name, items) { return { name, items }; }
+function foodItems50() { return SHOPS.find((s) => s.id === "food").items.filter((it) => it.kind === "food" || it.kind === "count"); }
+function clothItems50(slots) { return Object.entries(CLOTHES).filter(([, C]) => slots.includes(C.slot)).map(([id, C]) => ({ id, name: `${C.e} ${C.name}`, price: C.price, kind: "cloth", desc: SLOT_NAME[C.slot] })); }
+function hatItems50() {
+  const base = SHOPS[0].items.filter((it) => it.kind === "hat");
+  const extra = Object.keys(HAT_NAMES).filter((id) => !base.some((b) => b.id === id)).map((id) => ({ id, price: 60, kind: "hat", desc: "めずらしい ぼうし" }));
+  return [...base, ...extra, ...SHOPS[0].items.filter((it) => it.kind === "hatcolor" || it.kind === "nohat")];
+}
+// くつを ふやす
+Object.assign(CLOTHES, {
+  sandal: { slot: 2, name: "サンダル", e: "🩴", c: 0x8a5a3a, price: 15 },
+  nekoshoe: { slot: 2, name: "ねこの くつ", e: "🐾", c: 0xffffff, price: 40 },
+  rainbowshoe: { slot: 2, name: "にじいろシューズ", e: "🌈", c: 0xd08aff, price: 70 },
+  highcut: { slot: 2, name: "ハイカット", e: "👟", c: 0x2a2a3a, tall: true, price: 35 },
+});
+
+// ---- ゆめゆめランドのお店 ----
+function r50ParkShops(X, Z) {
+  const b1 = bld50(X - 34, Z - 40, 1, 0, "👗 ゆめゆめブティック", 0xff7ab0, { size: [10, 8], short: "ブティック", floor: 0xffe0f0, wall: 0xfff0f8 });
+  addSpot(b1.sx, b1.sz, () => "[E] 👗 服と ぼうしを 買う", () => openShop(shop50("👗 ゆめゆめブティック", SHOPS[0].items)), 2);
+  const b2 = bld50(X + 34, Z - 10, -1, 0, "🎁 おみやげ屋さん", 0xffb03a, { size: [10, 8], short: "おみやげ" });
+  addSpot(b2.sx, b2.sz, () => "[E] 🎁 おみやげを 買う", () => openShop(shop50("🎁 ゆめゆめ おみやげ屋さん", [...hatItems50().filter((it) => ["ribbon", "party", "crown", "cat", "bunny", "halo"].includes(it.id)), ...SHOPS.find((s) => s.id === "toys").items])), 2);
+  const b3 = bld50(X + 24, Z - 64, -1, 0, "🍝 ゆめゆめレストラン", 0x3ac0a0, { size: [10, 8], short: "レストラン" });
+  addSpot(b3.sx, b3.sz, () => "[E] 🍝 ごはんを 食べる", () => openShop(shop50("🍝 ゆめゆめレストラン", foodItems50())), 2);
+  r50BuildRides(X, Z);
+}
+
+// ---- 遊園地の乗り物（ぜんぶ乗れる） ----
+const ride50 = { tower: null, ship: null };
+function r50BuildRides(X, Z) {
+  // ドロップタワー
+  const TX = X - 70, TZ = Z + 72;
+  r49Mesh(new THREE.CylinderGeometry(1.4, 1.8, 44, 10), 0xd8d8e8, TX, 22, TZ);
+  r49Mesh(new THREE.ConeGeometry(2.4, 3, 10), 0xff3a5a, TX, 45.5, TZ);
+  const seat = new THREE.Group(); const ring = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.5, 8, 20), r49Mat(0xffd84a)); ring.rotation.x = Math.PI / 2; seat.add(ring); toonify(seat); seat.position.set(TX, 2, TZ); world.add(seat);
+  ride50.tower = { seat, x: TX, z: TZ };
+  sign49("🗼 ドロップタワー（15コイン）", "#ffffff", 1.1, TX, 6, TZ - 4, "#d83a6a");
+  addSpot(TX, TZ - 4, () => "[E] 🗼 ドロップタワーに 乗る（15コイン）", () => { if (pay49(15, "ドロップタワー")) r50Ride("tower"); }, 2.6);
+  // バイキング（ゆれる船）
+  const VX = X + 70, VZ = Z - 12;
+  for (const s of [-1, 1]) for (const d of [-1, 1]) { const leg = r49Mesh(new THREE.CylinderGeometry(0.3, 0.4, 13, 6), 0x8a5a3a, VX + d * 3.2, 6, VZ + s * 2); leg.rotation.x = s * 0.33; }
+  const piv = new THREE.Group(); piv.position.set(VX, 12, VZ); world.add(piv);
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(3.8, 1.8, 11), r49Mat(0xa0603a)); hull.position.y = -10; piv.add(hull);
+  for (const s of [-1, 1]) { const tip = new THREE.Mesh(new THREE.ConeGeometry(1.4, 2.4, 4), r49Mat(0xa0603a)); tip.rotation.x = s * Math.PI / 2; tip.position.set(0, -9.6, s * 6.6); piv.add(tip); }
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.3, 11.5), r49Mat(0xd8a868)); deck.position.y = -9; piv.add(deck);
+  const seatM = new THREE.Object3D(); seatM.position.set(0, -7.6, 4.6); piv.add(seatM); const lookM = new THREE.Object3D(); lookM.position.set(0, -8.6, 16); piv.add(lookM);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 9, 6), r49Mat(0xffffff)); mast.position.y = -4.5; piv.add(mast);
+  const flag = new THREE.Mesh(new THREE.BoxGeometry(2, 1.2, 0.05), r49Mat(0x2a2a2a)); flag.position.set(1, -1, 0); piv.add(flag);
+  toonify(piv); ride50.ship = { piv, x: VX, z: VZ, t: 0, seatM, lookM };
+  sign49("🏴‍☠️ バイキング（10コイン）", "#ffffff", 1.1, VX, 4, VZ - 6, "#6a3a1a");
+  addSpot(VX, VZ - 6.5, () => "[E] 🏴‍☠️ バイキングに 乗る（10コイン）", () => { if (pay49(10, "バイキング")) r50Ride("ship"); }, 2.6);
+  // メリーゴーランド・コーヒーカップ・観覧車にも乗れる
+  const MG = r49P.carousel, CU = r49P.cups, FW = r49P.wheel;
+  if (MG) addSpot(MG.position.x, MG.position.z - 8, () => "[E] 🎠 メリーゴーランドに 乗る（10コイン）", () => { if (pay49(10, "メリーゴーランド")) r50Ride("carousel"); }, 2.6);
+  if (CU) addSpot(CU.position.x, CU.position.z - 9, () => "[E] ☕ コーヒーカップに 乗る（10コイン）", () => { if (pay49(10, "コーヒーカップ")) r50Ride("cups"); }, 2.6);
+  if (FW) addSpot(FW.position.x, FW.position.z - 6, () => "[E] 🎡 観覧車に 乗る（10コイン）", () => { if (pay49(10, "観覧車")) r50Ride("wheel"); }, 3);
+}
+function r50Ride(kind) {
+  const W = new V3(), L = new V3();
+  play("item");
+  const done = () => { atoast(pick(["たのしかった〜！", "もう一回 乗りたい！", "ふにゃ〜 目が まわった〜"]), 1800); };
+  if (kind === "carousel") {
+    const MG = r49P.carousel, m = new THREE.Object3D(); m.position.set(5.2, 2.6, 0); MG.add(m);
+    advCut([{ d: 22, cap: "🎠 くるくる〜 ♪ <span class=\"small\">（クリックで おりる）</span>", upd: (t, dt) => { MG.rotation.y += dt * 0.4; m.position.y = 2.6 + Math.sin(t * 2.4) * 0.4; },
+      cam: () => { m.getWorldPosition(W); const a = MG.rotation.y; L.set(W.x - Math.sin(a) * 3 + Math.cos(a) * 3, W.y - 0.3, W.z - Math.cos(a) * 3 - Math.sin(a) * 3); return { p: W.clone(), l: L.clone() }; } }], () => { MG.remove(m); done(); });
+  } else if (kind === "cups") {
+    const CU = r49P.cups, m = new THREE.Object3D(); m.position.set(5, 1.9, 0); CU.add(m); let spin = 0;
+    advCut([{ d: 18, cap: "☕ ぐるぐるぐる〜！！ <span class=\"small\">（クリックで おりる）</span>", upd: (t, dt) => { CU.rotation.y -= dt * 0.8; spin += dt * (2 + t * 0.25); },
+      cam: () => { m.getWorldPosition(W); L.set(W.x + Math.cos(spin) * 5, W.y - 0.4, W.z + Math.sin(spin) * 5); return { p: W.clone(), l: L.clone() }; } }], () => { CU.remove(m); if (me.stun != null) me.stun = Math.max(me.stun, 1.2); done(); });
+  } else if (kind === "wheel") {
+    const FW = r49P.wheel, cab = FW.children.find((c) => c.cab);
+    advCut([{ d: 30, cap: "🎡 たかーい！ 遊園地が ぜんぶ 見えるよ <span class=\"small\">（クリックで おりる）</span>", upd: (t, dt) => { FW.rotation.z += dt * 0.2; for (const c of FW.children) if (c.cab) c.rotation.z = -FW.rotation.z; },
+      cam: () => { cab.getWorldPosition(W); W.y += 0.4; W.z -= 1.4; L.set(1700, 4, 0); return { p: W.clone(), l: L.clone() }; } }], done);
+  } else if (kind === "tower") {
+    const T = ride50.tower;
+    const yAt = (t) => t < 9 ? 2 + (t / 9) * 38 : t < 12 ? 40 : t < 13.6 ? 40 - Math.pow((t - 12) / 1.6, 2) * 37 : 3 - Math.min(1, (t - 13.6) / 1.5) * 1;
+    advCut([{ d: 16, cap: "🗼 ゆっくり 上がっていく…… ドキドキ", upd: (t) => { T.seat.position.y = yAt(t); if (Math.abs(t - 12) < 0.03) play("whoosh"); if (t > 12 && t < 13.6) shake = Math.max(shake, 0.15); C50cap(t < 9 ? "🗼 ゆっくり 上がっていく…… ドキドキ" : t < 12 ? "🗼 てっぺん！ ……まだ？ まだ？" : t < 13.6 ? "🗼 キャーーーーー！！！" : "🗼 ふにゃ〜…… こわかった……"); },
+      cam: (t) => { const y = yAt(t) + 1.2; W.set(T.x, y, T.z - 2.6); L.set(T.x + (t > 12 ? 0 : -8), t > 12 && t < 13.6 ? y - 30 : y - 6, T.z - 20); return { p: W.clone(), l: L.clone() }; } }], () => { T.seat.position.y = 2; done(); });
+  } else if (kind === "ship") {
+    const S = ride50.ship;
+    advCut([{ d: 20, cap: "🏴‍☠️ ゆら〜ん…… ゆら〜ん……！ <span class=\"small\">（クリックで おりる）</span>", upd: (t) => { const amp = Math.min(1.25, t * 0.12) * (t > 16 ? (20 - t) / 4 : 1); S.piv.rotation.x = Math.sin(t * 1.6) * amp; },
+      cam: () => { S.seatM.getWorldPosition(W); S.lookM.getWorldPosition(L); return { p: W.clone(), l: L.clone() }; } }], () => { S.piv.rotation.x = 0; done(); });
+  }
+}
+// ムービーの字幕を とちゅうで かえる
+function C50cap(txt) { const el = document.getElementById("advCapTxt"); if (el && el.dataset.c50 !== txt) { el.dataset.c50 = txt; el.innerHTML = txt; } }
+
+// ---- メガシティ：コンビニ・ふにゃモール（イオンみたいな大きいお店） ----
+function r50CityShops(X, Z) {
+  const k = bld50(X + 16, Z - 82, 0, -1, "🏪 ふにゃマート", 0x3aa86a, { size: [12, 8], short: "コンビニ" });
+  addSpot(k.sx, k.sz, () => "[E] 🏪 ふにゃマートで 買う", () => openShop(shop50("🏪 ふにゃマート", foodItems50())), 2);
+  r50Mall(X, Z - 58);
+}
+function r50Booth(x, z, title, col, act, deco) {
+  B49(x, 0, z - 1.4, 6, 1.0, 0.8, col);
+  B49(x, 0, z + 1.6, 7, 2.6, 0.6, 0xf4efe6);
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) r49Mesh(new THREE.BoxGeometry(0.7, 0.5, 0.4), 0, x - 2.6 + i * 1.3, 1.0 + j * 0.9, z + 1.2, { mat: r49Mat(pick(deco)) });
+  B49(x, 3.2, z - 0.5, 7, 0.5, 3.6, col, false);
+  sign49(title, "#ffffff", 1.0, x, 4.2, z - 2.4, "#" + new THREE.Color(col).multiplyScalar(0.8).getHexString());
+  addClerk(x, z + 0.4, Math.PI, "店員さん");
+  addSpot(x, z - 2.6, () => `[E] ${title}`, act, 2);
+}
+function r50Mall(MX, MZ) {
+  const W = 56, D = 26, H = 9, front = MZ - D / 2, back = MZ + D / 2, col = 0xe8473a;
+  // ゆか・かべ・やね
+  const ft = tex49((c, w, h) => { c.fillStyle = "#cfc6b8"; c.fillRect(0, 0, w, h); c.fillStyle = "#bdb3a4"; c.fillRect(0, 0, w / 2, h / 2); c.fillRect(w / 2, h / 2, w / 2, h / 2); c.strokeStyle = "#a89e90"; c.lineWidth = 2; c.strokeRect(0, 0, w, h); }, 64, 64, W / 4, D / 4);
+  plane49(W, D, MX, 0.06, MZ, new THREE.MeshLambertMaterial({ map: ft }));
+  B49(MX, 0, back, W, H, 0.6, 0xfaf6ee); B49(MX - W / 2, 0, MZ, 0.6, H, D, 0xfaf6ee); B49(MX + W / 2, 0, MZ, 0.6, H, D, 0xfaf6ee);
+  B49(MX - 16, 0, front, W / 2 - 4, H, 0.6, 0xfaf6ee); B49(MX + 16, 0, front, W / 2 - 4, H, 0.6, 0xfaf6ee); B49(MX, 4.5, front, 8, H - 4.5, 0.6, 0xfaf6ee);
+  for (const s of [-1, 1]) { const gl = new THREE.Mesh(new THREE.PlaneGeometry(18, 3), new THREE.MeshBasicMaterial({ color: 0x9fd0f0, transparent: true, opacity: 0.55 })); gl.position.set(MX + s * 16, 2.2, front - 0.32); gl.rotation.y = Math.PI; world.add(gl); }
+  B49(MX, H, MZ, W + 1, 0.5, D + 1, 0xd8d0c4, false);
+  B49(MX, H - 0.2, front - 1.2, W + 1, 0.4, 2.4, col, false);
+  sign49("🛍️ ふにゃモール", "#ffffff", 3.2, MX, H + 2, front - 0.8, "#e8473a");
+  sign49("じどうドア", "#3a3a3a", 0.6, MX, 3.6, front - 0.5, "#ffffff");
+  // 中の明かり・まん中の ひろば
+  for (let i = -3; i <= 3; i++) r49Mesh(new THREE.BoxGeometry(5, 0.08, 1), 0, MX + i * 7.5, H - 0.05, MZ, { mat: new THREE.MeshBasicMaterial({ color: 0xffffff }) });
+  r49Mesh(new THREE.CylinderGeometry(2.4, 2.6, 0.6, 20), 0xd8dde4, MX, 0.3, MZ - 2); const wt = r49Mesh(new THREE.CylinderGeometry(2.1, 2.1, 0.08, 20), 0x6ac8ff, MX, 0.62, MZ - 2); wt.material = new THREE.MeshBasicMaterial({ color: 0x6ac8ff });
+  for (const [x, z] of [[-5, -6], [5, -6], [-5, 2], [5, 2]]) { B49(MX + x, 0, MZ + z, 2.4, 0.45, 0.7, 0x8a6a4a); }
+  for (const [x, z] of [[-8, 4], [8, 4], [-8, -8], [8, -8]]) { r49Mesh(new THREE.CylinderGeometry(0.4, 0.3, 0.8, 8), 0xc8b8a0, MX + x, 0.4, MZ + z); r49Mesh(new THREE.SphereGeometry(0.9, 8, 6), 0x4aa04a, MX + x, 1.5, MZ + z); }
+  // エスカレーター（かざり）
+  const es = r49Mesh(new THREE.BoxGeometry(2, 0.3, 9), 0xa0a8b0, MX, 2.2, MZ + 6); es.rotation.x = -0.45;
+  sign49("2F は じゅんびちゅう", "#3a3a3a", 0.5, MX, 1.6, MZ + 1.2, "#ffffff");
+  // 案内板
+  sign49("👕服 👟くつ 🎩ぼうし 🧸おもちゃ　🕹️ゲーセン　🍔フードコート 🛒スーパー", "#2a2a2a", 0.75, MX, 3, MZ - 9, "#fff6d8");
+  // おくの お店
+  const BZ = back - 2.6;
+  r50Booth(MX - 20, BZ, "👕 ふにゃユニ（服）", 0x3a6ad8, () => openShop(shop50("👕 ふにゃユニ", [...clothItems50([0, 1]), ...SHOPS[0].items.filter((it) => it.kind === "nocloth")])), [0xffffff, 0x3a5aa8, 0xff5c7a, 0x6a8ad8]);
+  r50Booth(MX - 10, BZ, "👟 くつのフニャマート", 0xd8803a, () => openShop(shop50("👟 くつのフニャマート", clothItems50([2]))), [0xff3a3a, 0xffd84a, 0xffffff, 0x2a2a3a]);
+  r50Booth(MX + 10, BZ, "🎩 ぼうしや ハットン", 0x8a5ad8, () => openShop(shop50("🎩 ぼうしや ハットン", hatItems50())), [0xffd84a, 0xff8ac0, 0x6aa8ff, 0x2a2a2a]);
+  r50Booth(MX + 20, BZ, "🧸 おもちゃの ドカーン", 0xff9a3a, () => { openPanel("🧸 おもちゃの ドカーン", `持っているコイン：<b style="color:#ffd84a">${wallet}</b>まい`, [{ name: "🧸 おもちゃを 買う", desc: "バナナの皮・風船", btn: "見る", fn: () => { openShop(SHOPS.find((s) => s.id === "toys")); return false; } }, { name: "🎰 ガチャ", desc: "ぼうしや エフェクトが 出るよ", btn: "まわす", fn: () => { closeShop(); openGacha(); return false; } }, { name: "🦸 フィギュア", desc: "フィギュアの パック", btn: "見る", fn: () => { closeShop(); openFigShop(); return false; } }]); }, [0xff5a7a, 0xffd84a, 0x6aa8ff, 0x8aff9a]);
+  // 左がわ：ゲームセンター
+  B49(MX - 21, 0.07, MZ - 4, 12, 0.02, 14, 0x3a2a5a, false);
+  sign49("🕹️ ゲームセンター", "#ffffff", 1.2, MX - 21, 5, MZ - 4, "#ff5ca8");
+  buildUfo(MX - 25, MZ - 1); buildUfo(MX - 21.5, MZ - 1);
+  B49(MX - 17, 0, MZ - 8, 1.6, 2.2, 1.0, 0x2a2a3a); r49Mesh(new THREE.BoxGeometry(1.2, 0.8, 0.05), 0, MX - 17, 1.6, MZ - 8.52, { mat: new THREE.MeshBasicMaterial({ color: 0xff6a3a }) }); sign49("🔫 シューティング", "#fff", 0.6, MX - 17, 2.7, MZ - 8.6);
+  addSpot(MX - 17, MZ - 9.4, () => "[E] 🔫 シューティングゲーム（15コイン）", () => { if (pay49(15, "シューティング")) r49Shooting(); }, 1.6);
+  B49(MX - 25, 0, MZ - 8, 2, 1.0, 1.6, 0x3aa86a); r49Mesh(new THREE.BoxGeometry(1.8, 0.05, 1.4), 0, MX - 25, 1.03, MZ - 8, { mat: r49Mat(0x2a2a2a) }); sign49("🔨 モグラたたき", "#fff", 0.6, MX - 25, 2.2, MZ - 8.6);
+  addSpot(MX - 25, MZ - 9.4, () => "[E] 🔨 モグラたたき（10コイン）", () => { if (pay49(10, "モグラたたき")) r50Mole(); }, 1.6);
+  B49(MX - 21, 0, MZ - 8, 1.4, 1.8, 1.0, 0xffd84a); sign49("🎰 メダル", "#fff", 0.6, MX - 21, 2.5, MZ - 8.6);
+  addSpot(MX - 21, MZ - 9.4, () => "[E] 🎰 メダルゲーム（5コイン）", () => { if (!pay49(5, "メダルゲーム")) return; const r = Math.random(), w = r < 0.04 ? 60 : r < 0.2 ? 15 : r < 0.5 ? 6 : 0; if (w) agotCoins(w, `🎰 ジャラジャラ！ +${w}`); else atoast("🎰 ざんねん……", 1400); if (w >= 60) hype("🎰 大当たり！", `+${w}コイン`, "#ffd84a"); }, 1.6);
+  // 右がわ：フードコートとスーパー
+  B49(MX + 22, 0, MZ - 1, 7, 1.0, 0.8, 0xff9a3a); sign49("🍔 フードコート", "#ffffff", 1.1, MX + 22, 3.6, MZ - 1, "#ff7a2a"); addClerk(MX + 22, MZ + 0.4, Math.PI, "店員さん");
+  addSpot(MX + 22, MZ - 2.4, () => "[E] 🍔 フードコートで 食べる", () => openShop(shop50("🍔 フードコート", foodItems50())), 2);
+  for (const [x, z] of [[17, -6], [22, -6], [17, -10], [22, -10]]) { r49Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.08, 12), 0xffffff, MX + x, 0.85, MZ + z); r49Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.8, 6), 0x8a8a8a, MX + x, 0.42, MZ + z); for (const s of [-1, 1]) B49(MX + x + s * 1.1, 0, MZ + z, 0.5, 0.45, 0.5, 0xff9a3a, false); }
+  for (let i = 0; i < 3; i++) { B49(MX + 14, 0, MZ - 9 + i * 3, 0.8, 1.6, 2.2, 0xd8e8f0); for (let j = 0; j < 4; j++) r49Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), 0, MX + 13.5, 0.5 + (j % 2) * 0.6, MZ - 9.6 + i * 3 + j * 0.4, { mat: r49Mat(pick([0xff5a5a, 0x5ac05a, 0xffd84a, 0xffffff])) }); }
+  sign49("🛒 スーパー", "#ffffff", 0.8, MX + 14, 2.6, MZ - 6, "#3aa86a");
+  addSpot(MX + 12.6, MZ - 6, () => "[E] 🛒 スーパーで 買う（おにぎりは ストックへ）", () => openShop(shop50("🛒 スーパー", foodItems50())), 2);
+  (town.safe = town.safe || []).push({ x: MX, z: MZ, hw: W / 2 - 0.4, hd: D / 2 - 0.4 });
+}
+// ---- モグラたたき（クリック・タップ） ----
+function r50Mole() {
+  const ov = document.createElement("div");
+  ov.style.cssText = "position:fixed;inset:0;z-index:80;background:#0a2a14e6;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:900;user-select:none;touch-action:none";
+  ov.innerHTML = `<div style="font-size:22px">🔨 モグラたたき！ 出てきた モグラを たたこう <span id="ml50t"></span></div><div id="ml50g" style="display:grid;grid-template-columns:repeat(3,min(26vw,120px));gap:12px;margin:12px"></div><div id="ml50s" style="font-size:20px"></div>`;
+  document.body.appendChild(ov); controls = false; if (document.exitPointerLock) document.exitPointerLock();
+  const g = ov.querySelector("#ml50g"), holes = [];
+  for (let i = 0; i < 9; i++) { const h = document.createElement("div"); h.style.cssText = "height:min(26vw,120px);border-radius:50%;background:radial-gradient(#2a1a0a 55%,#5a3a1a);display:flex;align-items:center;justify-content:center;font-size:min(16vw,70px);cursor:pointer"; h.onpointerdown = (e) => { e.preventDefault(); hit(i); }; g.appendChild(h); holes.push({ el: h, up: 0, kind: "" }); }
+  let score = 0, time = 25, done = false, spawn = 0, last = performance.now();
+  function hit(i) { const H = holes[i]; if (done || H.up <= 0) return; play(H.kind === "💣" ? "boom" : "punch"); score += H.kind === "💣" ? -3 : H.kind === "🌟" ? 3 : 1; H.up = 0; H.el.textContent = H.kind === "💣" ? "💥" : "💫"; setTimeout(() => { if (holes[i].up <= 0) holes[i].el.textContent = ""; }, 250); }
+  function tick(now) {
+    if (done) return; const dt = Math.min(0.05, (now - last) / 1000); last = now; time -= dt; spawn -= dt;
+    if (spawn <= 0) { spawn = Math.max(0.35, 0.9 - (25 - time) * 0.02); const free = holes.filter((h) => h.up <= 0); if (free.length) { const H = pick(free); const r = Math.random(); H.kind = r < 0.12 ? "💣" : r < 0.22 ? "🌟" : "🐹"; H.up = Math.max(0.6, 1.2 - (25 - time) * 0.02); H.el.textContent = H.kind; } }
+    for (const H of holes) if (H.up > 0) { H.up -= dt; if (H.up <= 0) H.el.textContent = ""; }
+    ov.querySelector("#ml50t").textContent = `のこり ${Math.max(0, Math.ceil(time))}びょう`;
+    ov.querySelector("#ml50s").textContent = `とくてん：${score}　（💣は たたかないでね・🌟は 3点）`;
+    if (time <= 0) { done = true; const prize = Math.max(0, score) * 2; setTimeout(() => { ov.remove(); controls = true; if (prize) agotCoins(prize, `🔨 モグラたたき ${score}点！`); else atoast("🔨 また ちょうせんしてね", 1600); if (score >= 25) hype("🔨 モグラ名人！", `${score}点`, "#ffd84a"); }, 800); return; }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+// 電車の 窓の外の けしきは 電車の中だけ
+const _r49BuildInside50 = r49BuildInside;
+r49BuildInside = function () { _r49BuildInside50(); for (const o of r49In.scen) o.userData.area50 = "train"; if (r49In.ground) r49In.ground.userData.area50 = "train"; };
+// あそぶ時に ゆめゆめランドの遊具を 動かす（乗っていない時もゆっくり）
+const _railUpd50 = ADV_UPD2.rail;
+ADV_UPD2.rail = (dt, a) => { _railUpd50(dt, a); if (a === "park" && ride50.ship && !adv.cut) { ride50.ship.t += dt; ride50.ship.piv.rotation.x = Math.sin(ride50.ship.t * 0.8) * 0.15; } };
 
 // 町モードで届いたメッセージ（onNet から呼ばれる）
 function onNetTown(d, conn) {
