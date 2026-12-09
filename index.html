@@ -630,7 +630,7 @@
     <button id="bUi" class="sub">🔀 ボタン配置：いまの</button>
     <button id="bWalk" class="pink" hidden style="display:none">🚶 歩けフニャランド</button>
   </div>
-  <p class="small" style="opacity:.7;margin:2px 0">🆕 ver.3</p><p class="small" id="libMsg"></p>
+  <p class="small" style="opacity:.7;margin:2px 0">🆕 ver.4</p><p class="small" id="libMsg"></p>
   <p id="fsHint" hidden></p>
 </div>
 
@@ -18569,6 +18569,335 @@ r49BuildInaka = function () {
   sign49("🚤 ふにゃ田舎島 ゆき（10コイン）", "#ffffff", 1, x, 3, z, "#3a6a8a");
   addSpot(x, z, () => "[E] 🚤 ボートで ふにゃ田舎島へ（10コイン）", () => { if (pay49(10, "ボート")) shGoIsland(); }, 2.6);
 };
+
+// =====================================================================
+//  54. 紹介ムービー ver.3（2分半・字幕は キャンバスに かく・録画できる ?trailer=1&rec=1）
+// =====================================================================
+const TR2 = { rec: /[?&]rec=1/.test(location.search), S: [], total: 0, ov: null, oc: null, big: null, conf: [], cv: null, rc: null, mr: null, chunks: [], dest: null, mus: null, logo: null, flash: 0, ui: {} };
+if (TRAILER) { saveTown = function () {}; saveWallet = function () {}; } // ムービーでは セーブしない
+TR2.logo = new Image(); TR2.logo.src = LOGO_ICON;
+// ---- カメラの べんり関数 ----
+const trEase = (u) => (u < 0 ? 0 : u > 1 ? 1 : u * u * (3 - 2 * u));
+function trOrbit(c, r, h, a0, sp, ly = 0) { return (lt) => { const a = a0 + lt * sp; return [[c[0] + Math.cos(a) * r, c[1] + h, c[2] + Math.sin(a) * r], [c[0], c[1] + ly, c[2]]]; }; }
+function trDolly(p0, p1, l0, l1, dur) { return (lt) => { const u = trEase(lt / dur), L = (a, b) => a.map((v, i) => v + (b[i] - v) * u); return [L(p0, p1), L(l0, l1)]; }; }
+function trBolt() {
+  if (!shima.bolt) return; shima.flash = 0.3; play("thunder"); shake = Math.max(shake, 0.12); TR2.flash = 0.55;
+  const P = camera.position, bx = P.x + rand(-40, 40), bz = P.z - rand(40, 90), gy = shH(bx, bz), pts = shima.bolt.geometry.attributes.position;
+  for (let i = 0; i < 9; i++) pts.setXYZ(i, bx + (i ? rand(-4, 4) : 0), 110 - i * (110 - gy) / 8, bz + (i ? rand(-4, 4) : 0)); pts.needsUpdate = true; shima.bolt.visible = true;
+}
+function trOpenSpot() {
+  if (TR2.open && TR2.open.w === shima.g) return TR2.open;
+  const trees = [], M = new THREE.Matrix4(), P = new V3();
+  shima.g.traverse((o) => { if (o.isInstancedMesh && o.count > 150 && o.geometry.type !== "DodecahedronGeometry" && o.material.color && o.count < 6000 && !(o.material instanceof THREE.MeshBasicMaterial)) for (let i = 0; i < o.count; i += 1) { o.getMatrixAt(i, M); P.setFromMatrixPosition(M); const gp = o.geometry.parameters || {}; if ((o.geometry.type === "ConeGeometry" && gp.radius < 0.2) || (o.geometry.type === "CylinderGeometry" && gp.radiusTop < 0.1)) continue; trees.push(P.x, P.z); } });
+  const rnd = fdRng(77); let best = null;
+  for (let t = 0; t < 900; t++) { const x = SHIMA.cx + (rnd() - 0.5) * 420, z = (rnd() - 0.5) * 420, h = shH(x, z); if (h < 2.5 || h > 22) continue; if (Math.hypot(shH(x + 3, z) - shH(x - 3, z), shH(x, z + 3) - shH(x, z - 3)) > 1.5) continue; let md = 1e9; for (let i = 0; i < trees.length; i += 2) { const d = (trees[i] - x) ** 2 + (trees[i + 1] - z) ** 2; if (d < md) md = d; } if (!best || md > best.md) best = { x, z, md }; }
+  TR2.open = { x: best.x, z: best.z, w: shima.g, md: Math.sqrt(best.md) }; return TR2.open;
+}
+function trInArea(x, y, z) { me.pos.set(x, y, z); me.vel.set(0, 0, 0); if (me.model) { me.model.g.position.copy(me.pos); me.model.place && me.model.place(); } }
+function trIsland() {
+  townSave.shimaSeed = 424242;
+  if (shima.w !== world || shima.seed !== 424242) shBuild();
+  shima.wxT = 9999; shima.gotPeak = true;
+}
+const TR_OLD = TR_SCENES.slice();
+// ---- 2Dの画面（ダンジョン・パズル）を キャンバスに かく ----
+function trRound(c, x, y, w, h, r) { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); }
+function trUiBg(c, W, H, c1, c2) { const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, c1); g.addColorStop(1, c2); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.globalAlpha = 0.08; c.fillStyle = "#fff"; for (let i = 0; i < 30; i++) { const x = (i * 197 + gameTime * 20) % (W + 100) - 50, y = (i * 113) % H; c.beginPath(); c.arc(x, y, 6 + (i % 5) * 6, 0, 7); c.fill(); } c.globalAlpha = 1; }
+function trDrawCard(c, src, x, y, w, h, tilt) {
+  c.save(); c.translate(x + w / 2, y + h / 2); c.rotate(tilt || 0);
+  c.shadowColor = "rgba(0,0,0,.45)"; c.shadowBlur = h * 0.06; c.shadowOffsetY = h * 0.03;
+  c.fillStyle = "#fff"; trRound(c, -w / 2 - 8, -h / 2 - 8, w + 16, h + 16, 18); c.fill(); c.shadowColor = "transparent";
+  if (src && src.width) c.drawImage(src, -w / 2, -h / 2, w, h); c.restore();
+}
+function trFdUi(c, W, H) {
+  trUiBg(c, W, H, "#2a1a4a", "#4a2a6a");
+  const cv = FD.el && FD.el.querySelector("#fdC"); if (!cv) return;
+  let bh = H * 0.5, bw = bh * cv.width / cv.height; if (bw > W * 0.55) { bh *= W * 0.55 / bw; bw = W * 0.55; } trDrawCard(c, cv, W * 0.06, H * 0.14, bw, bh, -0.015);
+  const m = FD.el.querySelector(".fdModal"); const txt = m ? m.innerText.split("\n").filter((s) => s.trim() && !/^(サイコロを ふる|こうげき|まほう|アイテム|にげる|すすむ|とまる|OK|つぎへ)/.test(s.trim())).slice(0, 6) : [];
+  const cards = FD.g ? FD.g.players : [];
+  const x0 = W * 0.65, cw = W * 0.31; let y = H * 0.15;
+  for (const P of cards) {
+    c.fillStyle = "rgba(255,255,255,.12)"; trRound(c, x0, y, cw, H * 0.1, 14); c.fill(); c.fillStyle = P.col || "#fff"; c.fillRect(x0, y, 8, H * 0.1);
+    c.fillStyle = "#fff"; c.font = `900 ${H * 0.032}px sans-serif`; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText(`${P.ch.e || "🧸"} ${P.ch.name}　マス${P.pos}`, x0 + 20, y + H * 0.035);
+    const hp = Math.max(0, P.hp) / (P.ch.maxHp || 100); c.fillStyle = "#0006"; c.fillRect(x0 + 20, y + H * 0.065, cw - 40, H * 0.018); c.fillStyle = "#ff5c7a"; c.fillRect(x0 + 20, y + H * 0.065, (cw - 40) * Math.min(1, hp), H * 0.018);
+    y += H * 0.12;
+  }
+  if (txt.length) {
+    const mh = H * 0.07 + txt.length * H * 0.048; c.fillStyle = "rgba(60,40,110,.95)"; c.strokeStyle = "#ffd84a"; c.lineWidth = 5; trRound(c, x0, y + 10, cw, mh, 18); c.fill(); c.stroke();
+    c.fillStyle = "#fff"; c.textAlign = "center"; txt.forEach((s, i) => { c.font = `${i ? 700 : 900} ${H * (i ? 0.03 : 0.04)}px sans-serif`; c.fillText(s.slice(0, 22), x0 + cw / 2, y + 10 + H * 0.05 + i * H * 0.048); });
+  }
+}
+function trPzUi(c, W, H, lt) {
+  trUiBg(c, W, H, "#0a4a5a", "#1a6a6a");
+  const s = H * 0.6, ks = ["picross", "pipes", "lights"];
+  ks.forEach((k, i) => { const cv = TR2.ui[k]; if (!cv) return; const pop = trEase((lt - i * 0.35) / 0.5); if (pop <= 0) return; const w = s * (i === 1 ? 1 : 0.86) * (0.6 + 0.4 * pop);
+    trDrawCard(c, cv, W * (0.2 + i * 0.3) - w / 2, H * 0.47 - w / 2, w, w, (i - 1) * 0.06);
+    c.fillStyle = "#fff"; c.font = `900 ${H * 0.036}px sans-serif`; c.textAlign = "center"; c.fillText(PZ_KINDS[k].n, W * (0.2 + i * 0.3), H * 0.47 + w / 2 + H * 0.06); });
+}
+function trPzSetup() {
+  TR2.pzEl = pz.el; pz.el = document.createElement("div"); pz.el.innerHTML = "<div id=\"pzInfo\"></div>";
+  for (const [k, st] of [["picross", 8], ["pipes", 6], ["lights", 4]]) {
+    const cv = TR2.ui[k] || (TR2.ui[k] = document.createElement("canvas")); cv.width = cv.height = 600;
+    pz.kind = k; pz.st = PZ_GEN[k](st, fdRng(st * 31 + 7)); TR2.ui[k + "S"] = pz.st;
+    if (k === "pipes") TR2.ui.pipeOrder = []; if (k === "picross") { TR2.ui.pcOrder = []; const S = pz.st; for (let y = 0; y < S.n; y++) for (let x = 0; x < S.n; x++) if (S.sol[y][x]) TR2.ui.pcOrder.push([x, y]); }
+  }
+  pz.kind = null;
+}
+function trPzUpdate(lt) {
+  const draw = (k) => { pz.kind = k; pz.st = TR2.ui[k + "S"]; PZ_DRAW[k](TR2.ui[k].getContext("2d"), 600); pz.kind = null; };
+  const P = TR2.ui.picrossS, ord = TR2.ui.pcOrder, n = Math.floor(Math.min(1, lt / 5.2) * ord.length);
+  for (let i = 0; i < n; i++) P.cur[ord[i][1]][ord[i][0]] = 1;
+  const Q = TR2.ui.pipesS; if (Math.floor(lt * 7) !== TR2.ui.pk) { TR2.ui.pk = Math.floor(lt * 7); outer: for (let y = 0; y < Q.n; y++) for (let x = 0; x < Q.n; x++) if (Q.rot[y][x] % 4) { Q.rot[y][x] = (Q.rot[y][x] + 1) % 4; break outer; } }
+  const L = TR2.ui.lightsS; if (Math.floor(lt * 3) !== TR2.ui.lk) { TR2.ui.lk = Math.floor(lt * 3); pzToggle(L.a, L.n, Math.floor(Math.random() * L.n * L.n)); }
+  for (const k of ["picross", "pipes", "lights"]) draw(k);
+}
+// ---- シーン ----
+const TRS = (o) => o;
+TR2.mallA = trDolly([1700, 11, 302], [1700, 10, 322], [1700, 8, 349], [1700, 9, 349], 2.6);
+TR2.mallB = trDolly([1708, 3.4, 352], [1688, 3, 352], [1698, 1.5, 370], [1676, 1.2, 360], 3.9);
+TR2.S = [
+  TRS({ dur: 6.5, logo: true, mus: "intro", setup() { trClean(); mcTravel(false); clk.my = 7.2; wx.cur = "clear"; trInArea(0, 0, 6); me.ry = 0; }, cam(lt) { const a = 0.4 + lt * 0.12; return [[Math.cos(a) * (60 - lt * 4), 30 - lt * 2.5, Math.sin(a) * (60 - lt * 4)], [0, 3, 0]]; } }),
+  { ...TR_OLD[1], dur: 5, mus: "main", cap: "ふにゃふにゃの ぬいぐるみに なって", sub: "大きな 町を 自由に 走りまわろう！", setup() { clk.my = 10.5; TR_OLD[1].setup(); } },
+  { ...TR_OLD[2], dur: 5, cap: "なぐって・ぶん投げて！", sub: "ふにゃふにゃの 体で 大あばれ" },
+  { ...TR_OLD[3], dur: 5, cap: "自分だけの ぬいぐるみを 作ろう", sub: "しっぽ・かみがた・角・はね・まゆげ…" },
+  { ...TR_OLD[4], dur: 7, cap: "スケボーで 技を きめろ！", sub: "コンボで 点が どんどん ふえる！" },
+  { ...TR_OLD[6], dur: 5, cap: "車を かいぞうして レース！", sub: "ステッカーも はれる" },
+  TRS({ dur: 7, cap: "🎢 ジェットコースター", sub: "一回転も あるよ！", setup() { trClean(); clk.my = 11; trInArea(5, 0, 52); me.coaster = { s: cst.L * 0.24, v: 4, cheer: 0, top: true, loop: false }; keys.Space = true; }, update() { keys.Space = true; }, cam() { return null; }, end() { keys.Space = false; if (me.coaster) { me.coaster = null; placeCoasterCars(0); } camera.up.set(0, 1, 0); } }),
+  TRS({ dur: 6.5, isNew: true, cap: "🚃 電車で 遠くの 町へ", sub: "遊園地・メガシティ・のどか村", setup() {
+      trClean(); clk.my = 9.5; const D = RAIL.dest.park; trInArea(D.cx + 6, 0.3, D.cz + D.s * 2.6); me.ry = Math.PI / 2;
+      const ST = RAIL.st.park; if (ST) { ST.tstate = "arrive"; ST.tt = 1.2; ST.train.visible = true; }
+    }, update() { const ST = RAIL.st.park; if (ST && ST.tstate === "stop") ST.wait = 30; },
+    cam(lt) { const D = RAIL.dest.park, ST = RAIL.st.park, tz = ST ? ST.train.position.z : D.cz; return [[D.cx + 22 - lt * 0.6, 2.0, D.cz + D.s * 4.4], [D.cx - 30, 1.8, tz]]; } }),
+  TRS({ dur: 4.5, isNew: true, cap: "電車の 中も 歩ける", sub: "まどの 外を けしきが 流れていく", setup() { trClean(); RAIL.trip = { to: "inaka", t: 999, from: "park", said: true, swayT: 999 }; trInArea(TRAIN_IN.x + 4, 0.3, TRAIN_IN.z - 0.6); me.ry = -Math.PI / 2; },
+    end() { RAIL.trip = null; }, cam(lt) { const X = TRAIN_IN.x, Z = TRAIN_IN.z; return [[X - 9 + lt * 0.8, 1.75, Z + 0.9], [X + 6, 1.3, Z - 1.4]]; } }),
+  TRS({ dur: 6.5, isNew: true, cap: "🎡 ゆめゆめランド", sub: "観覧車・メリーゴーランド・コーヒーカップ…", setup() { trClean(); clk.my = 16.4; trInArea(1700, 0.3, -20); },
+    cam(lt) { const a = 1.9 + lt * 0.09; return [[1700 + Math.cos(a) * 95, 42 - lt * 2, Math.sin(a) * 95], [1700, 6, 0]]; } }),
+  TRS({ dur: 6, isNew: true, cap: "絶叫マシンも いっぱい！", sub: "バイキング・フリーフォール", setup() { trClean(); clk.my = 16.8; const S = ride50.ship; trInArea(S.x + 10, 0.3, S.z + 14); TR2.drop = 0; },
+    update(lt) { const T = ride50.tower; if (T) T.seat.position.y = lt < 4.3 ? 2 + Math.min(1, lt / 3.6) * 36 : Math.max(2, 38 - Math.pow((lt - 4.3) / 0.9, 2) * 36); if (lt > 4.3 && !TR2.drop) { TR2.drop = 1; play("whoosh"); } },
+    end() { ride50.ship.piv.rotation.x = 0; if (ride50.tower) ride50.tower.seat.position.y = 2; },
+    cam(lt) { const S = ride50.ship, T = ride50.tower; S.piv.rotation.x = Math.sin(lt * 1.6) * Math.min(1.0, 0.5 + lt * 0.3); if (lt < 3 || !T) { return [[S.x + 15 - lt, 4.5, S.z + 15 - lt], [S.x, 4.5, S.z]]; } const y = T.seat.position.y; return [[T.x + 18, 6 + y * 0.35, T.z + 22], [T.x, y * 0.85, T.z]]; } }),
+  TRS({ dur: 6.5, isNew: true, cap: "🛍️ ふにゃモール", sub: "服・くつ・ぼうし・おもちゃ・ゲーセン！", setup() { trClean(); clk.my = 13; trInArea(1700, 0.3, 370); },
+    cam(lt) { if (lt < 2.6) return TR2.mallA(lt); return TR2.mallB(lt - 2.6); } }),
+  TRS({ dur: 5.5, isNew: true, cap: "🌾 のどか村", sub: "田んぼと 川の いなか町", setup() { trClean(); clk.my = 17.3; trInArea(1720, 0.3, 820); },
+    cam: trDolly([1640, 9, 880], [1720, 6, 880], [1700, 2, 810], [1770, 1, 800], 5.5) }),
+  TRS({ dur: 6.5, isNew: true, mus: "calm", cap: "🏝️ ふにゃ田舎島", sub: "ランダムに できる 大きな島を たんけん！", setup() { trClean(); clk.my = 10; trIsland(); shima.wx = "clear"; trInArea(shima.pier.x, shH(shima.pier.x, shima.pier.z) + 0.6, shima.pier.z); },
+    cam(lt) { const a = 0.3 + lt * 0.07; return [[SHIMA.cx + Math.cos(a) * (360 - lt * 12), 150 - lt * 6, Math.sin(a) * (360 - lt * 12)], [SHIMA.cx, 12, 0]]; } }),
+  TRS({ dur: 6, isNew: true, cap: "桜・紅葉・森", sub: "場所によって きせつが ちがう", setup() {
+      trClean(); trIsland(); clk.my = 15; shima.wx = "clear"; let best = null;
+      for (let i = 0; i < 600 && !best; i++) { const x = SHIMA.cx + rand(-200, 200), z = rand(-200, 200), h = shH(x, z); if (h > 5 && h < 16 && shSeason(shBiome(x - SHIMA.cx, z)) === (TR2.sea || "autumn")) best = { x, z, h }; }
+      TR2.spot = best || { x: SHIMA.cx, z: 0, h: shH(SHIMA.cx, 0) }; trInArea(TR2.spot.x, TR2.spot.h + 0.5, TR2.spot.z);
+    }, cam(lt) { const P = TR2.spot, a = lt * 0.12; return [[P.x + Math.cos(a) * 16, P.h + 4 + lt * 0.5, P.z + Math.sin(a) * 16], [P.x, P.h + 2, P.z]]; } }),
+  TRS({ dur: 5.5, isNew: true, cap: "どうぶつと なかよく", sub: "シカ・ウサギ・キツネ・クマ・ヒツジ…", setup() {
+      trClean(); trIsland(); clk.my = 9; shima.wx = "clear";
+      const sp = trOpenSpot(); TR2.anSp = sp; TR2.anDir = [1, 0];
+      
+      const pickA = (k) => shima.animals.find((q) => q.k === k);
+      [["deer", 0, 0], ["rabbit", 2.4, 1.6], ["fox", -2.2, 1.8], ["sheep", 1.2, -2.6], ["squirrel", -1.4, -1.6]].forEach(([k, dx, dz]) => { const q = pickA(k); if (!q) return; q.x = q.tx = sp.x + dx; q.z = q.tz = sp.z + dz; q.home = { x: q.x, z: q.z }; q.idle = k === "rabbit" ? 0.5 : 99; q.flee = 0; q.ry = Math.random() * 6; if (k === "rabbit") { q.tx = q.x + 3; } });
+      TR2.an = pickA("deer"); trInArea(sp.x + 45, shH(sp.x + 45, sp.z) + 0.5, sp.z);
+    }, update() { for (const q of shima.animals) q.flee = 0; },
+    cam(lt) { const s = TR2.anSp, [dx, dz] = TR2.anDir, y = shH(s.x, s.z), o = 0.5 - lt * 0.18, cx = s.x + (dx * Math.cos(o) - dz * Math.sin(o)) * (8 - lt * 0.4), cz = s.z + (dz * Math.cos(o) + dx * Math.sin(o)) * (8 - lt * 0.4); return [[cx, Math.max(y, shH(cx, cz)) + 1.8, cz], [s.x, y + 0.7, s.z]]; } }),
+  TRS({ dur: 5.5, isNew: true, cap: "雨・かみなり・雪", sub: "島の 天気は どんどん かわる", setup() { trClean(); trIsland(); clk.my = 14; shima.wx = "thunder"; TR2.bolts = [0.6, 2.4, 4.2]; const P = TR2.spot; trInArea(P.x, P.h + 0.5, P.z); },
+    update(lt) { if (TR2.bolts.length && lt > TR2.bolts[0]) { TR2.bolts.shift(); trBolt(); } },
+    cam(lt) { const P = TR2.spot; return [[P.x + 10 - lt, P.h + 3, P.z + 14], [P.x - 10, P.h + 8, P.z - 40]]; } }),
+  TRS({ dur: 7, isNew: true, cap: "雪山の ちょうじょうで", sub: "夕やけ → 星空", setup() { trClean(); trIsland(); shima.wx = "clear"; const P = shima.peak; trInArea(P.x, shH(P.x, P.z) + 0.5, P.z); me.ry = 0; },
+    update(lt) { clk.my = 17.4 + lt * 0.5; },
+    cam(lt) { const P = shima.peak, dx = P.x - SHIMA.cx, dz = P.z, l = Math.hypot(dx, dz) || 1, h = shH(P.x, P.z); return [[P.x + dx / l * 6 - dz / l * 3, h + 2.6, P.z + dz / l * 6 + dx / l * 3], [P.x - dx / l * 40, h - 6 + lt * 3, P.z - dz / l * 40]]; } }),
+  TRS({ dur: 10, isNew: true, mus: "hype", cap: "🎲 フニャダンジョンズ", sub: "サイコロで すすむ ダンジョンすごろく！", setup() {
+      trClean(); clk.my = 12; trInArea(0, 0, 6); fdOpen(); FD.el.style.opacity = "0"; FD.el.style.pointerEvents = "none";
+      const mk = (ch, i) => ({ ch, cpu: true, col: FD_PCOL[i], hp: ch.maxHp, mp: ch.maxMp, pos: 0, st: {}, guard: 0, coins: 0, seq: 0, done: false });
+      const cs = [0, 1, 2, 3].map((i) => { const c = fdCpuChar(2); c.name = ["くまのすけ", "うさみ", "ねこまる", "ぱんだ"][i]; return c; });
+      fdStart(1, 4, cs.map(mk), "vs"); TR2.fdT = 0;
+    }, update(lt, dt) { TR2.fdT += dt; if (TR2.fdT > 0.55) { TR2.fdT = 0; const b = [...FD.el.querySelectorAll(".fdModal button")].find((x) => !x.disabled && !x.hidden); if (b) b.click(); } },
+    end() { FD.g = null; FD.el.hidden = true; FD.el.style.opacity = ""; FD.el.style.pointerEvents = ""; }, ui: trFdUi, cam(lt) { return [[0, 20, 30], [0, 0, 0]]; } }),
+  TRS({ dur: 6.5, isNew: true, cap: "🧩 パズルの部屋", sub: "5しゅるい × 20ステージ ＝ 100もん！", setup() { trPzSetup(); }, end() { pz.el = TR2.pzEl; pz.kind = null; }, update: trPzUpdate, ui: trPzUi, cam() { return [[0, 20, 30], [0, 0, 0]]; } }),
+  { ...TR_OLD[8], dur: 5.5, cap: "モンスター島で つかまえて", sub: "激レアや 突然変異も…！" },
+  { ...TR_OLD[9], dur: 5.5, cap: "育てて バトル！", sub: "CPU や 友だちと たいせん" },
+  TRS({ dur: 5.5, cap: "☁️ 天空の世界・宇宙へ", sub: "雲の島・UFO・宇宙人…", setup() { trClean(); if (mbt.on) mbClose(); mcTravel(false); clk.my = 11; trInArea(SKY.start.x, SKY.start.y, SKY.start.z); },
+    cam(lt) { const s = SKY.start, a = lt * 0.18 + 0.5; return [[s.x + Math.cos(a) * 26, s.y + 12 - lt, s.z + Math.sin(a) * 26], [s.x, s.y + 2, s.z - 6]]; } }),
+  { ...TR_OLD[7], dur: 5.5, cap: "朝も 夜もある 大きな 町", sub: "花火・お店・ホテル・温泉…", setup() { mcTravel(false); TR_OLD[7].setup(); } },
+  TRS({ dur: 9, end: true, mus: "end", setup() { trClean(); clk.my = 17.8; trInArea(0, 0, 6); }, cam(lt) { const a = 2.2 + lt * 0.08; return [[Math.cos(a) * (24 + lt * 3), 9 + lt * 1.2, Math.sin(a) * (24 + lt * 3)], [0, 3, 0]]; } }),
+];
+let _acc = 0; for (const S of TR2.S) { S.t0 = _acc; _acc += S.dur; } TR2.total = _acc;
+// ---- 音楽（120BPM・場面で 曲が かわる） ----
+const TRM = { bpm: 120 };
+function trMusSection(t) { let m = "main"; for (const S of TR2.S) { if (S.t0 > t + 0.01) break; if (S.mus) m = S.mus; } return m; }
+function trMusic2() {
+  if (!actx) return;
+  const ac = actx, out = ac.createGain(); out.gain.value = 0.32; out.connect(ac.destination); tr.out = out; if (TR2.dest) out.connect(TR2.dest);
+  const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(out);
+  const rev = ac.createConvolver(), len = ac.sampleRate * 2.2, ib = ac.createBuffer(2, len, ac.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = ib.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+  rev.buffer = ib; const rg = ac.createGain(); rg.gain.value = 0.28; rev.connect(rg); rg.connect(comp);
+  const noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  TR2.mus = { ac, comp, rev, noise, t0: ac.currentTime + 0.08, bar: 0 };
+  trMusTick();
+}
+function trMusTick() {
+  const M = TR2.mus; if (!M || !tr.on) return;
+  const bar = 60 / TRM.bpm * 4;
+  while (M.t0 + M.bar * bar < M.ac.currentTime + 1.2 && M.bar * bar < TR2.total + 2) { trMusBar(M, M.bar, M.t0 + M.bar * bar, bar); M.bar++; }
+}
+function trMusBar(M, n, st, bar) {
+  const ac = M.ac, b = bar / 4, sec = trMusSection(n * bar + 0.05), hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  const nextSec = trMusSection((n + 1) * bar + 0.05);
+  const tone = (f, t, d, type, vol, o = {}) => {
+    const os = ac.createOscillator(), g = ac.createGain(); os.type = type; os.frequency.setValueAtTime(f, t); if (o.glide) os.frequency.exponentialRampToValueAtTime(o.glide, t + d);
+    if (o.det) os.detune.value = o.det;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + (o.a || 0.01)); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    let node = os; if (o.lp) { const f2 = ac.createBiquadFilter(); f2.type = "lowpass"; f2.frequency.value = o.lp; os.connect(f2); node = f2; }
+    node.connect(g); g.connect(M.comp); if (o.rev) { const s = ac.createGain(); s.gain.value = o.rev; g.connect(s); s.connect(M.rev); }
+    os.start(t); os.stop(t + d + 0.05);
+  };
+  const nz = (t, d, vol, type, freq, q = 1) => { const s = ac.createBufferSource(); s.buffer = M.noise; const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(f); f.connect(g); g.connect(M.comp); s.start(t); s.stop(t + d + 0.05); };
+  const kick = (t, v = 0.9) => tone(150, t, 0.32, "sine", v, { glide: 42, a: 0.003 });
+  const snare = (t, v = 0.35) => { nz(t, 0.18, v, "bandpass", 1900, 0.8); tone(220, t, 0.1, "triangle", v * 0.5, { glide: 140 }); };
+  const hat = (t, v = 0.09, d = 0.05) => nz(t, d, v, "highpass", 8000);
+  const PROG = { intro: [[60, 64, 67, 71], [57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 62, 65]], main: [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]], calm: [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59]], hype: [[53, 57, 60], [55, 59, 62], [52, 55, 59], [57, 60, 64]], end: [[60, 64, 67, 72]] };
+  const MEL = {
+    main: [[72, -1, 76, 79, 76, 74, 72, -1], [71, -1, 74, 79, 74, 71, 67, -1], [72, -1, 76, 81, 79, 76, 72, 74], [77, 76, 74, 72, 74, -1, -1, -1], [72, -1, 76, 79, 76, 74, 72, -1], [71, -1, 74, 79, 74, 71, 67, -1], [72, -1, 76, 81, 79, 76, 72, 74], [77, 76, 74, 76, 79, -1, -1, -1]],
+    hype: [[81, -1, 81, 79, 77, -1, 77, 79], [79, -1, 79, 77, 74, -1, 74, 77], [76, -1, 79, 83, 81, 79, 76, 79], [81, -1, -1, 84, 83, 81, 79, 76]],
+    calm: [[76, -1, -1, -1, 72, -1, -1, -1], [74, -1, -1, -1, 71, -1, -1, -1], [72, -1, -1, 74, 76, -1, -1, -1], [71, -1, 72, -1, 67, -1, -1, -1]],
+  };
+  const ch = PROG[sec][n % PROG[sec].length];
+  if (sec === "end") {
+    for (const m of [48, 60, 64, 67, 72, 76, 79, 84]) tone(hz(m), st, bar * 2.2, m < 55 ? "triangle" : "sawtooth", m < 55 ? 0.35 : 0.05, { lp: 2400, rev: 0.6, a: 0.02, det: (m % 3) * 6 });
+    nz(st, 2.6, 0.25, "highpass", 5000); kick(st, 1);
+    return;
+  }
+  // パッド
+  const padV = sec === "calm" ? 0.05 : sec === "intro" ? 0.05 : 0.035;
+  for (const m of ch) for (const d of [-7, 7]) tone(hz(m), st, bar * 1.02, "sawtooth", padV * 0.6, { lp: sec === "calm" ? 1200 : 1800, a: 0.25, rev: 0.5, det: d });
+  // ベース
+  if (sec === "main" || sec === "hype") { const r = ch[0] - 24; const pat = sec === "hype" ? [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5] : [0, 1.5, 2, 3, 3.5]; for (const p of pat) tone(hz(r + (p === 3.5 ? 12 : 0)), st + p * b, b * 0.45, "sawtooth", 0.22, { lp: 600 }); }
+  if (sec === "calm") tone(hz(ch[0] - 24), st, bar, "triangle", 0.18, { a: 0.1 });
+  // アルペジオ（キラキラ）
+  if (sec !== "main" || n % 2) { const arp = [...ch, ch[1] + 12, ch[2] + 12]; for (let k = 0; k < 8; k++) tone(hz(arp[(k * 3) % arp.length] + 12), st + k * b / 2, b * 0.4, sec === "calm" ? "sine" : "square", sec === "calm" ? 0.05 : 0.025, { rev: 0.4, lp: 5000 }); }
+  // メロディ
+  const mel = MEL[sec];
+  if (mel && !(sec === "main" && n < 4)) { const row = mel[n % mel.length]; for (let k = 0; k < 8; k++) { const m = row[k]; if (m < 0) continue; let L = 1; while (k + L < 8 && row[k + L] < 0 && L < 3) L++; tone(hz(m), st + k * b / 2, b / 2 * L * 0.95, "triangle", sec === "calm" ? 0.11 : 0.15, { rev: 0.35, a: 0.012 }); if (sec !== "calm") tone(hz(m + 12), st + k * b / 2, b / 2 * L * 0.7, "square", 0.02, { lp: 3000 }); } }
+  // ドラム
+  if (sec === "main") { for (let k = 0; k < 4; k++) { if (k % 2 === 0) kick(st + k * b); else snare(st + k * b); } kick(st + 2.5 * b, 0.6); for (let k = 0; k < 8; k++) hat(st + k * b / 2, k % 2 ? 0.05 : 0.09); }
+  if (sec === "hype") { for (let k = 0; k < 4; k++) { kick(st + k * b); if (k % 2) { snare(st + k * b, 0.4); } } for (let k = 0; k < 16; k++) hat(st + k * b / 4, k % 4 === 2 ? 0.1 : 0.045); }
+  if (sec === "calm") for (let k = 0; k < 8; k++) hat(st + k * b / 2, 0.025, 0.08);
+  if (sec === "intro") { tone(hz(ch[0] + 24), st, bar, "sine", 0.05, { rev: 0.8 }); }
+  // 場面が かわる前の もりあげ（スネアロール・シュワー）
+  if (nextSec !== sec && nextSec !== "calm") { for (let k = 0; k < 8; k++) snare(st + 2 * b + k * b / 4, 0.08 + k * 0.03); nz(st, bar, 0.0001, "highpass", 2000); const s = ac.createBufferSource(); s.buffer = M.noise; s.loop = true; const f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.setValueAtTime(400, st); f.frequency.exponentialRampToValueAtTime(8000, st + bar); const g = ac.createGain(); g.gain.setValueAtTime(0.0001, st); g.gain.exponentialRampToValueAtTime(0.18, st + bar * 0.98); g.gain.linearRampToValueAtTime(0, st + bar); s.connect(f); f.connect(g); g.connect(M.comp); s.start(st); s.stop(st + bar); }
+  if (sec !== nextSec && nextSec === "calm") nz(st + bar * 0.5, bar * 0.5, 0.06, "lowpass", 900);
+}
+// ---- 字幕・ロゴ・紙ふぶき（キャンバス） ----
+function trOvEnsure() {
+  if (!TR2.ov) { const c = document.createElement("canvas"); c.id = "trOv"; c.style.cssText = "position:fixed;inset:0;width:100%;height:100%;z-index:31;pointer-events:none"; document.body.appendChild(c); TR2.ov = c; TR2.oc = c.getContext("2d"); }
+  const R = renderer.domElement; if (TR2.ov.width !== R.width || TR2.ov.height !== R.height) { TR2.ov.width = R.width; TR2.ov.height = R.height; }
+  return TR2.oc;
+}
+function trText(c, s, x, y, size, fill, stroke, lw, align = "center") {
+  c.font = `900 ${size}px "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Yu Gothic UI","Meiryo",sans-serif`; c.textAlign = align; c.textBaseline = "middle"; c.lineJoin = "round";
+  if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.strokeText(s, x, y); } c.fillStyle = fill; c.fillText(s, x, y);
+}
+function trOvDraw() {
+  const c = trOvEnsure(), W = TR2.ov.width, H = TR2.ov.height; c.clearRect(0, 0, W, H);
+  if (!tr.on) return;
+  const S = TR2.S[tr.i]; if (!S) return; const lt = tr.lt;
+  if (S.ui) S.ui(c, W, H, lt);
+  // ふちの くらさ（ビネット）
+  const vg = c.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 0.95); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.35)"); c.fillStyle = vg; c.fillRect(0, 0, W, H);
+  // 黒い帯（映画っぽく）
+  const bar = H * 0.075; c.fillStyle = "#000"; c.fillRect(0, 0, W, bar); c.fillRect(0, H - bar, W, bar);
+  // ロゴ
+  if (S.logo || S.end === true) {
+    const u = trEase((lt - (S.logo ? 1.2 : 0.4)) / 0.8), sc = 0.6 + 0.4 * u + Math.sin(lt * 3) * 0.01; c.save(); c.globalAlpha = u; c.translate(W / 2, H * 0.4); c.scale(sc, sc);
+    const s = H * 0.13; if (TR2.logo.complete) c.drawImage(TR2.logo, -s * 3.7, -s * 0.62, s * 1.1, s * 1.1);
+    trText(c, "ふにゃふにゃランド", s * 0.55, 0, s, "#ffe070", "#c0306a", s * 0.16);
+    trText(c, S.logo ? "ぬいぐるみたちの、ふにゃふにゃな まいにち" : "いますぐ 遊ぼう！ ― PC・スマホで 無料 ―", 0, s * 0.95, s * 0.32, "#fff", "#3a1a4a", s * 0.08);
+    if (S.end === true) { trText(c, "フニャダンジョンズ・パズル・ふにゃ田舎島も 遊べる！", 0, s * 1.55, s * 0.24, "#9fe0ff", "#1a2a4a", s * 0.06); trText(c, "hunyaneki.github.io/funyaland", 0, s * 2.1, s * 0.3, "#ffffff", "#c0306a", s * 0.08); }
+    c.restore();
+    // きらきら
+    c.fillStyle = "#fff"; for (let i = 0; i < 14; i++) { const a = lt * 1.3 + i * 0.45, x = W / 2 + Math.cos(a + i) * W * 0.36, y = H * 0.4 + Math.sin(a * 1.4 + i) * H * 0.18, r = (Math.sin(lt * 5 + i) + 1) * H * 0.006; c.globalAlpha = u * 0.8; c.beginPath(); c.moveTo(x, y - r * 3); c.lineTo(x + r, y); c.lineTo(x, y + r * 3); c.lineTo(x - r, y); c.fill(); } c.globalAlpha = 1;
+  }
+  // 字幕
+  if (S.cap) {
+    const u = trEase((lt - 0.25) / 0.45), out = trEase((S.dur - lt - 0.1) / 0.3), x = W * 0.06 - (1 - u) * W * 0.5, y = H - bar - H * 0.17, fs = H * 0.068;
+    c.save(); c.globalAlpha = Math.min(u, out);
+    c.font = `900 ${fs}px "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Yu Gothic UI","Meiryo",sans-serif`; const tw = c.measureText(S.cap).width;
+    const g = c.createLinearGradient(x, 0, x + tw + fs * 2, 0); g.addColorStop(0, "rgba(255,92,150,.95)"); g.addColorStop(1, "rgba(255,92,150,0)"); c.fillStyle = g; c.fillRect(x - fs * 0.5, y - fs * 0.75, tw + fs * 3, fs * 1.5);
+    trText(c, S.cap, x, y, fs, "#fff", "#5a1a4a", fs * 0.16, "left");
+    if (S.sub) { const su = trEase((lt - 0.55) / 0.45); c.globalAlpha = Math.min(su, out); trText(c, S.sub, x + fs * 0.1, y + fs * 1.05, fs * 0.5, "#ffe070", "#3a1a4a", fs * 0.1, "left"); }
+    if (false) { const p = trEase((lt - 0.6) / 0.3), s = fs * 0.55; c.globalAlpha = Math.min(p, out); c.save(); c.translate(x + tw + s * 1.6, y - fs * 0.55); c.rotate(-0.18 + Math.sin(lt * 6) * 0.05); c.scale(0.5 + p * 0.5, 0.5 + p * 0.5); c.fillStyle = "#ff3a3a"; trRound(c, -s * 1.3, -s * 0.6, s * 2.6, s * 1.2, s * 0.4); c.fill(); trText(c, "NEW!", 0, 0, s * 0.85, "#fff", null); c.restore(); }
+    c.restore();
+  }
+  // 大きい文字（hype の かわり）
+  if (TR2.big) { const B = TR2.big; B.t += TR2.odt || 1 / 60; const p = B.t < 0.25 ? trEase(B.t / 0.25) * 1.15 : 1 + Math.max(0, 0.15 - (B.t - 0.25) * 0.6), a = B.t > 1.6 ? Math.max(0, 1 - (B.t - 1.6) / 0.3) : 1; if (a <= 0) TR2.big = null; else { c.save(); c.globalAlpha = a; c.translate(W / 2, H * 0.36); c.scale(p, p); trText(c, B.text, 0, 0, H * 0.085, B.col, "#4a1a6a", H * 0.016); if (B.sub) trText(c, B.sub, 0, H * 0.08, H * 0.04, "#fff", "#3a1a4a", H * 0.009); c.restore(); } }
+  // 紙ふぶき
+  if (TR2.conf.length) { for (let st = 0; st < (TR2.odt ? 2 : 1); st++) for (const p of TR2.conf) { p.vy += 0.5; p.x += p.vx; p.y += p.vy; p.vx *= 0.985; p.r += p.vr; p.life--; } for (const p of TR2.conf) { c.save(); c.translate(p.x * W / 1000, p.y * H / 1000); c.rotate(p.r); c.fillStyle = p.col; c.fillRect(-p.s, -p.s / 2, p.s * 2, p.s); c.restore(); } TR2.conf = TR2.conf.filter((p) => p.life > 0 && p.y < 1100); }
+  // はじまりの 黒・フラッシュ
+  const fadeIn = tr.i === 0 ? 1 - trEase(lt / 1.2) : 1 - trEase(lt / 0.3); if (fadeIn > 0) { c.fillStyle = `rgba(0,0,0,${fadeIn})`; c.fillRect(0, 0, W, H); }
+  if (S.end === true && lt > S.dur - 1.2) { c.fillStyle = `rgba(0,0,0,${trEase((lt - (S.dur - 1.2)) / 1.2)})`; c.fillRect(0, 0, W, H); }
+  if (TR2.flash > 0) { c.fillStyle = `rgba(255,255,255,${TR2.flash})`; c.fillRect(0, 0, W, H); TR2.flash -= TR2.odt ? 0.08 : 0.04; }
+}
+function trConfetti(n, x = 50, y = 45) { for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = 6 + Math.random() * 16; TR2.conf.push({ x: x * 10, y: y * 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 12, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, s: 5 + Math.random() * 7, col: HYPE_COLS[i % HYPE_COLS.length], life: 140 }); } }
+const _hype54 = hype;
+hype = function (text, sub = "", col = "#ffe070") { if (!tr.on) return _hype54(text, sub, col); TR2.big = { text, sub, col, t: 0 }; trConfetti(60); play("clear"); };
+const _confetti54 = confetti;
+confetti = function (n, x, y) { if (!tr.on) return _confetti54(n, x, y); trConfetti(n, x, y); };
+// ---- 毎フレーム ----
+trUpdate = function (dt) {
+  if (!tr.on) return;
+  dt = tr.rdt != null ? tr.rdt : dt;
+  tr.t += dt; trMusTick();
+  if (tr.t >= TR2.total) { tr.on = false; tr.slow = 1; const S = TR2.S[tr.i]; if (S && typeof S.end === "function") S.end(); trOvDraw(); trRecStop(); $("trEnd").hidden = !!TR2.rec; return; }
+  let i = 0; while (i < TR2.S.length - 1 && tr.t >= TR2.S[i].t0 + TR2.S[i].dur) i++;
+  if (i !== tr.i) {
+    const P = TR2.S[tr.i]; if (P && typeof P.end === "function") P.end();
+    camera.up.set(0, 1, 0); tr.i = i; tr.slow = 1; const S = TR2.S[i];
+    try { S.setup && S.setup(); } catch (e) { console.error("trailer scene", i, e); }
+    if (i > 0 && !S.ui) { if (S.end === true || S.isNew) trConfetti(S.end === true ? 140 : 30, 50, 35); play("whoosh"); }
+  }
+  tr.lt = tr.t - TR2.S[i].t0;
+  const S = TR2.S[i];
+  try { if (S.update) S.update(tr.lt, dt); } catch (e) { console.error("trailer upd", i, e); }
+  me.hp = 100; me.hunger = 100;
+};
+trCamApply = function () {
+  if (!tr.on || tr.i < 0) return;
+  const S = TR2.S[tr.i], c = S.cam && S.cam(tr.lt);
+  if (!c) return;
+  camera.up.set(0, 1, 0); camera.position.set(...c[0]); camera.lookAt(...c[1]);
+};
+trStart = function () {
+  initAudio(); $("trStart").hidden = true; $("trEnd").hidden = true;
+  if (TR2.rec) trRecBegin();
+  tr.on = true; tr.t = 0; tr.i = -1; TR2.conf = []; TR2.big = null; trMusic2();
+};
+$("trPlay").onclick = () => trStart();
+$("trAgain").onclick = () => { trClean(); trStart(); };
+{ const s = $("trStart").querySelector(".small"); if (s) s.textContent = "ゲームを 本当に 動かして 映す ムービーだよ 🔊（約2分半）"; }
+// 画面に かいた あと：字幕を 重ねる・録画用に 合成する
+const _render54 = renderer.render.bind(renderer);
+renderer.render = function (s, c) {
+  _render54(s, c);
+  if (!TRAILER || s !== scene) return;
+  trOvDraw();
+  if (TR2.rc && TR2.mr) { const R = renderer.domElement, w = TR2.cv.width, h = TR2.cv.height; TR2.rc.drawImage(R, 0, 0, w, h); TR2.rc.drawImage(TR2.ov, 0, 0, w, h); }
+};
+// 録画（?trailer=1&rec=1）
+function trRecBegin() {
+  const R = renderer.domElement; TR2.cv = document.createElement("canvas"); TR2.cv.width = R.width; TR2.cv.height = R.height; TR2.rc = TR2.cv.getContext("2d");
+  TR2.dest = actx.createMediaStreamDestination(); if (master) master.connect(TR2.dest);
+  const stream = TR2.cv.captureStream(30); for (const t of TR2.dest.stream.getAudioTracks()) stream.addTrack(t);
+  const types = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"], mt = types.find((t) => MediaRecorder.isTypeSupported(t)) || "";
+  TR2.mr = new MediaRecorder(stream, { mimeType: mt, videoBitsPerSecond: 14000000, audioBitsPerSecond: 192000 }); TR2.chunks = [];
+  TR2.mr.ondataavailable = (e) => { if (e.data.size) TR2.chunks.push(e.data); };
+  TR2.mr.start(1000); TR2.recState = "rec";
+}
+function trRecStop() {
+  if (!TR2.mr || TR2.mr.state === "inactive") return;
+  TR2.mr.onstop = async () => { const blob = new Blob(TR2.chunks, { type: "video/webm" }); TR2.recState = "saving"; try { const r = await fetch("/save?name=funyaland_trailer.webm", { method: "POST", headers: { "x-raw": "1" }, body: blob }); TR2.recState = "saved " + (await r.text()); } catch (e) { TR2.recState = "err " + e.message; } };
+  setTimeout(() => TR2.mr.stop(), 400);
+}
+// 録画では きれいな画質（1280×720 → 1.5倍 ＝ 1920×1080）
+if (TRAILER) { const _ag54 = applyGfx; applyGfx = function () { gfxKey = "high"; _ag54(); if (TR2.rec) { renderer.setPixelRatio(1.5); renderer.setSize(innerWidth, innerHeight); } }; try { applyGfx(); } catch (e) {} }
+if (TRAILER) { const st = document.createElement("style"); st.textContent = "body.trailer > *:not(canvas):not(#trStart):not(#trEnd):not(script){visibility:hidden!important} body.trailer > #trStart, body.trailer > #trEnd{visibility:visible!important}"; document.head.appendChild(st); }
 
 // 町モードで届いたメッセージ（onNet から呼ばれる）
 function onNetTown(d, conn) {
