@@ -630,7 +630,7 @@
     <button id="bUi" class="sub">🔀 ボタン配置：いまの</button>
     <button id="bWalk" class="pink" hidden style="display:none">🚶 歩けフニャランド</button>
   </div>
-  <p class="small" style="opacity:.7;margin:2px 0">🆕 ver.2</p><p class="small" id="libMsg"></p>
+  <p class="small" style="opacity:.7;margin:2px 0">🆕 ver.3</p><p class="small" id="libMsg"></p>
   <p id="fsHint" hidden></p>
 </div>
 
@@ -17455,6 +17455,1120 @@ r49BuildInside = function () { _r49BuildInside50(); for (const o of r49In.scen) 
 // あそぶ時に ゆめゆめランドの遊具を 動かす（乗っていない時もゆっくり）
 const _railUpd50 = ADV_UPD2.rail;
 ADV_UPD2.rail = (dt, a) => { _railUpd50(dt, a); if (a === "park" && ride50.ship && !adv.cut) { ride50.ship.t += dt; ride50.ship.piv.rotation.x = Math.sin(ride50.ship.t * 0.8) * 0.15; } };
+
+// =====================================================================
+//  51. フニャダンジョンズ（サイコロで すすむ ダンジョン すごろく RPG・1〜5人）
+// =====================================================================
+const FD = { chars: [], cleared: {}, news: [], g: null, el: null };
+function fdLoad() { const s = townSave.fd || {}; FD.chars = s.chars || []; FD.cleared = s.cleared || {}; FD.news = s.news || []; }
+function fdSave() { townSave.fd = { chars: FD.chars, cleared: FD.cleared, news: FD.news.slice(0, 20) }; saveTown(true); }
+function fdEsc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function fdR(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+function fdRng(seed) { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const FD_TIERS = [
+  { name: "初級", e: "🌱", len: 30, reward: 60, col: "#5ac86a" },
+  { name: "中級", e: "🌲", len: 40, reward: 140, col: "#3a8ad8" },
+  { name: "上級", e: "🌋", len: 50, reward: 300, col: "#d8603a", needButton: true },
+  { name: "プロ", e: "💀", len: 60, reward: 600, col: "#8a3ad8", needButton: true, needLast: true },
+];
+const FD_EL = { fire: "🔥火", water: "💧水", thunder: "⚡雷", dark: "🌑闇", light: "✨光" };
+const FD_WEAK = { fire: "water", water: "thunder", thunder: "fire", dark: "light", light: "dark" }; // てき→よわいもの
+const FD_WEATHER = {
+  sun: { name: "☀️ 晴れ", d: "ふつうの 天気" },
+  storm: { name: "⛈️ 雷雨", d: "⚡雷 ×1.5・💧水 ×1.2・わなが いたい" },
+  heat: { name: "🥵 猛暑", d: "🔥火 ×1.5・💧水 ×0.8・回復マスが 半分" },
+  snow: { name: "❄️ 吹雪", d: "💧水(氷) ×1.3・🔥火 ×0.7・サイコロ −1" },
+};
+function fdWeatherMul(el) { const w = FD.g ? FD.g.weather : "sun"; if (w === "storm") return el === "thunder" ? 1.5 : el === "water" ? 1.2 : 1; if (w === "heat") return el === "fire" ? 1.5 : el === "water" ? 0.8 : 1; if (w === "snow") return el === "water" ? 1.3 : el === "fire" ? 0.7 : 1; return 1; }
+// ---- まほう（初級〜プロ） ----
+const FD_SPELLS = {
+  fire: { n: "ファイア", t: 0, mp: 5, ok: 90, el: "fire", dmg: 16 }, aqua: { n: "アクア", t: 0, mp: 5, ok: 90, el: "water", dmg: 16 }, spark: { n: "サンダー", t: 0, mp: 6, ok: 85, el: "thunder", dmg: 19 },
+  heal: { n: "ヒール", t: 0, mp: 6, ok: 95, heal: 30 }, poison: { n: "ポイズン", t: 0, mp: 5, ok: 75, st: "poison" },
+  fira: { n: "ファイラ", t: 1, mp: 12, ok: 80, el: "fire", dmg: 38 }, sleep: { n: "スリープ", t: 1, mp: 10, ok: 70, st: "sleep" }, para: { n: "パラライズ", t: 1, mp: 10, ok: 70, st: "para" },
+  dark: { n: "ダーク", t: 1, mp: 12, ok: 80, el: "dark", dmg: 38 }, hiheal: { n: "ハイヒール", t: 1, mp: 14, ok: 90, heal: 65 },
+  flare: { n: "フレア", t: 2, mp: 22, ok: 70, el: "fire", dmg: 75 }, tidal: { n: "タイダル", t: 2, mp: 22, ok: 70, el: "water", dmg: 75 }, holy: { n: "ホーリー", t: 2, mp: 25, ok: 70, el: "light", dmg: 85 },
+  guard: { n: "ガード", t: 2, mp: 15, ok: 85, guard: 3 }, bolt: { n: "ギガサンダー", t: 2, mp: 24, ok: 70, el: "thunder", dmg: 80 },
+  meteor: { n: "メテオ", t: 3, mp: 40, ok: 60, el: "fire", dmg: 160 }, judge: { n: "ジャッジメント", t: 3, mp: 45, ok: 55, el: "light", dmg: 190 },
+  bhole: { n: "ブラックホール", t: 3, mp: 45, ok: 55, el: "dark", dmg: 190 }, fullcare: { n: "フルケア", t: 3, mp: 35, ok: 80, heal: 9999 },
+};
+const FD_TIER_N = ["初級", "中級", "上級", "プロ"];
+function fdSpellDesc(id) { const S = FD_SPELLS[id]; return `${FD_TIER_N[S.t]}・MP${S.mp}・せいこう${S.ok}%・${S.dmg ? (FD_EL[S.el] + " " + S.dmg) : S.heal ? (S.heal > 999 ? "ぜんかいふく" : "かいふく" + S.heal) : S.st ? { poison: "どく", sleep: "ねむり", para: "まひ" }[S.st] + "にする" : "ぼうぎょアップ"}`; }
+// ---- アイテム・そうび ----
+const FD_RAR = [{ n: "普通", c: "#cfcfcf", w: 62, m: 1 }, { n: "レア", c: "#5ab0ff", w: 25, m: 2.2 }, { n: "超レア", c: "#c07aff", w: 9.5, m: 4.5 }, { n: "伝説", c: "#ffb030", w: 3.2, m: 8 }, { n: "神話", c: "#ff5ad0", w: 0.3, m: 16 }];
+const FD_ITEMS = {
+  herb: { n: "🌿 やくそう", heal: 30 }, potion: { n: "🧪 ふにゃポーション", heal: 75 }, ether: { n: "🔷 エーテル", mp: 30 }, antidote: { n: "💊 どくけし", cure: 1 },
+  bomb: { n: "💣 ばくだん", dmg: 40 }, tbomb: { n: "⚡ かみなり玉", dmg: 50, el: "thunder" }, ice: { n: "🧊 こおり玉", dmg: 45, el: "water" }, holyw: { n: "✨ せいすい", dmg: 55, el: "light" },
+  funyaball: { n: "🟣 ふにゃ玉（レア：たおれても1回ふっかつ）", rare: 1 }, charm: { n: "🍀 こううんのお守り（レア：クリティカル+15%）", rare: 1 },
+};
+function fdRollRar(bonus = 0) { let r = Math.random() * 100; for (let i = FD_RAR.length - 1; i >= 0; i--) { const w = FD_RAR[i].w * (i > 0 ? 1 + bonus : 1); if (i === 0 || r < w) return i; r -= w; } return 0; }
+function fdMakeGear(kind, tier) {
+  const r = fdRollRar(tier * 0.25), R = FD_RAR[r], els = Object.keys(FD_EL), el = Math.random() < 0.6 ? els[fdR(0, 4)] : null;
+  const wN = ["けん", "やり", "おの", "つえ", "ハンマー"], aN = ["よろい", "たて", "マント", "かぶと"], pre = ["ぬいぐるみの", "ふわふわ", "きらきら", "ドラゴンの", "まおうの", "かみさまの"][Math.min(5, r + (Math.random() < 0.3 ? 1 : 0))];
+  if (kind === "weapon") return { gear: "weapon", rar: r, n: `🗡️ ${pre}${pick(wN)}`, atk: Math.round((5 + tier * 3) * R.m), el };
+  return { gear: "armor", rar: r, n: `🛡️ ${pre}${pick(aN)}`, def: Math.round((2 + tier * 1.5) * R.m), hp: Math.round((5 + tier * 4) * R.m), el };
+}
+function fdItemName(it) { if (typeof it === "string") return FD_ITEMS[it].n; const R = FD_RAR[it.rar]; return `<span style="color:${R.c}">【${R.n}】${it.n}</span>${it.el ? " " + FD_EL[it.el] : ""}${it.atk ? " 攻+" + it.atk : ""}${it.def ? " 守+" + it.def + " HP+" + it.hp : ""}`; }
+// ---- てき ----
+const FD_FOES = [
+  [{ n: "スライムぬい", e: "🟢", hp: 22, atk: 6, el: "water" }, { n: "コウモリぬい", e: "🦇", hp: 16, atk: 7, el: "dark" }, { n: "キノコぬい", e: "🍄", hp: 26, atk: 5, sp: "poison" }, { n: "ネズミぬい", e: "🐭", hp: 18, atk: 6 }],
+  [{ n: "オオカミぬい", e: "🐺", hp: 50, atk: 12 }, { n: "ゴーストぬい", e: "👻", hp: 38, atk: 10, el: "dark", mImmune: 0, mRes: 1 }, { n: "ほのおトカゲ", e: "🦎", hp: 48, atk: 12, el: "fire" }, { n: "ねむりヒツジ", e: "🐑", hp: 44, atk: 9, sp: "sleep" }],
+  [{ n: "ゴーレムぬい", e: "🗿", hp: 110, atk: 20, mImmune: 1 }, { n: "いかずちワシ", e: "🦅", hp: 85, atk: 22, el: "thunder", sp: "para" }, { n: "こおりのクマ", e: "🐻‍❄️", hp: 120, atk: 21, el: "water" }, { n: "やみのまどうし", e: "🧙", hp: 80, atk: 24, el: "dark", mRes: 1 }],
+  [{ n: "ドラゴンぬい", e: "🐉", hp: 220, atk: 34, el: "fire" }, { n: "てんしのよろい", e: "👼", hp: 200, atk: 32, el: "light", mRes: 1 }, { n: "まおうの手下", e: "😈", hp: 210, atk: 36, el: "dark", noEsc: 1 }, { n: "クラーケンぬい", e: "🦑", hp: 240, atk: 33, el: "water", sp: "para" }],
+];
+const FD_BOSS = [{ n: "キングスライム", e: "👑", hp: 90, atk: 11, el: "water" }, { n: "ミノタウロスぬい", e: "🐂", hp: 190, atk: 20, escHalf: 1 }, { n: "ほのおのまじん", e: "👹", hp: 380, atk: 32, el: "fire", noEsc: 1 }, { n: "ふにゃドラゴン王", e: "🐲", hp: 650, atk: 46, el: "thunder", noEsc: 1, mRes: 1 }];
+const FD_LAST = [{ n: "ワルぬいキング", e: "🤴", hp: 160, atk: 15, el: "dark", noEsc: 1 }, { n: "やみのワルベ", e: "🦹", hp: 320, atk: 26, el: "dark", noEsc: 1 }, { n: "マグマキング", e: "🌋", hp: 620, atk: 40, el: "fire", noEsc: 1 }, { n: "ラスボス ネキノ", e: "🌈", hp: 1100, atk: 58, el: "light", noEsc: 1, mRes: 1 }];
+const FD_HIDDEN = { n: "かくしボス やみのフニャキング", e: "🌑👑", hp: 900, atk: 45, el: "dark", noEsc: 1, mRes: 1, hidden: 1 };
+function fdFoe(base, mult) { return { ...base, hp: Math.round(base.hp * mult), maxHp: Math.round(base.hp * mult), atk: Math.round(base.atk * mult), st: {} }; }
+// ---- マス ----
+const FD_SQ = {
+  start: { e: "🚩", n: "スタート" }, empty: { e: "", n: "ふつう" }, trap: { e: "🕳️", n: "わな" }, heal: { e: "💖", n: "回復" }, enemy: { e: "👾", n: "てき" }, boss: { e: "😈", n: "ボス" },
+  last: { e: "☠️", n: "ラスボス" }, lvup: { e: "⬆️", n: "レベルアップ" }, magic: { e: "🔮", n: "まほう" }, item: { e: "🎁", n: "アイテム" }, button: { e: "🔘", n: "ボタン" },
+  chest: { e: "💰", n: "たからばこ" }, clear: { e: "🏁", n: "クリア" }, hidden: { e: "", n: "？" }, mark: { e: "✦", n: "ふしぎな印" }, scroll: { e: "📜", n: "古い石板" },
+};
+function fdGenBoard(tier, stage) {
+  const rnd = fdRng(tier * 1000 + stage * 37 + 11), T = FD_TIERS[tier], len = T.len + stage * 2, sq = [];
+  const W = [["empty", 20], ["trap", 10 + tier * 2], ["heal", 9], ["enemy", 14 + tier * 2], ["lvup", 7], ["magic", 6], ["item", 7], ["chest", 7], ["hidden", 4]];
+  const tot = W.reduce((a, b) => a + b[1], 0);
+  for (let i = 0; i < len; i++) { let r = rnd() * tot, k = "empty"; for (const [n, w] of W) { if (r < w) { k = n; break; } r -= w; } sq.push({ k, seen: k !== "hidden" }); }
+  sq[0] = { k: "start", seen: true }; sq[len - 1] = { k: "clear", seen: true };
+  const nb = 1 + tier + (stage > 3 ? 1 : 0); for (let b = 1; b <= nb; b++) sq[Math.floor(len * b / (nb + 1))] = { k: "boss", seen: true };
+  if (T.needButton) sq[Math.floor(len * (0.55 + rnd() * 0.2))] = { k: "button", seen: true };
+  if (T.needLast) sq[len - 3] = { k: "last", seen: true };
+  const marks = []; while (marks.length < 3) { const i = 3 + Math.floor(rnd() * (len - 8)); if (sq[i].k === "empty" || sq[i].k === "trap" || sq[i].k === "chest") { if (!marks.includes(i)) { marks.push(i); sq[i] = { k: "mark", seen: true }; } } }
+  const order = [0, 1, 2].sort(() => rnd() - 0.5).map((i) => marks.slice().sort((a, b) => a - b)[i]);
+  let sc = 2 + Math.floor(rnd() * (len / 3)); while (sq[sc].k !== "empty" && sq[sc].k !== "trap") sc++; sq[sc] = { k: "scroll", seen: true };
+  return { sq, len, order };
+}
+// ---- キャラ ----
+const FD_EMO = ["🧸", "🐰", "🐱", "🐶", "🐼", "🦊", "🐸", "🐧", "🐨", "🦁"], FD_PCOL = ["#ff5a7a", "#3a8aff", "#3ac86a", "#ffb030", "#b05aff"];
+function fdNewChar(name, hp, atk, mp) { return { id: Date.now().toString(36) + fdR(0, 999), name, maxHp: hp, atk, maxMp: mp, lv: 1, spells: [], items: [], weapon: null, armor: null, e: pick(FD_EMO), wins: 0, clears: 0 }; }
+function fdCpuChar(tier) { const c = fdNewChar(pick(["ロボぬい", "CPUくま", "CPUうさ", "ぬいボット", "CPUねこ"]), fdR(40, 90) + tier * 20, fdR(35, 80) + tier * 15, fdR(20, 70)); c.cpuChar = true; c.spells = ["fire", "heal"]; return c; }
+function fdAtk(P) { return P.ch.atk + (P.ch.weapon ? P.ch.weapon.atk : 0); }
+function fdDef(P) { return (P.ch.armor ? P.ch.armor.def : 0) + (P.guard > 0 ? 12 : 0); }
+function fdMaxHp(P) { return P.ch.maxHp + (P.ch.armor ? P.ch.armor.hp : 0); }
+
+// =================== 画面 ===================
+function fdOpen() {
+  fdLoad(); controls = false; if (document.exitPointerLock) document.exitPointerLock();
+  if (!FD.el) {
+    const st = document.createElement("style");
+    st.textContent = `#fdP{position:fixed;inset:0;z-index:85;background:linear-gradient(#1a1030,#2a1a4a);color:#fff;font-weight:700;display:flex;flex-direction:column;overflow:hidden;font-size:15px}
+#fdP .fdTop{display:flex;gap:8px;align-items:center;padding:6px 10px;background:#0006;flex-wrap:wrap}#fdP .fdTop b{font-size:18px}
+#fdP .fdMain{flex:1;display:flex;gap:8px;padding:6px;min-height:0;flex-wrap:wrap;overflow:auto}
+#fdP canvas{background:#2a2040;border-radius:12px;max-width:100%;flex:1 1 520px;min-width:300px;align-self:flex-start}
+#fdP .fdSide{flex:1 1 300px;display:flex;flex-direction:column;gap:6px;min-width:260px;max-width:460px}
+#fdP .fdCard{background:#ffffff14;border-radius:10px;padding:6px 8px;border-left:6px solid #888}#fdP .fdCard.on{background:#ffffff2e;outline:2px solid #ffd84a}
+#fdP .bar{height:7px;background:#0008;border-radius:4px;overflow:hidden;margin:2px 0}#fdP .bar i{display:block;height:100%}
+#fdP .fdLog{background:#0005;border-radius:10px;padding:6px;height:150px;overflow:auto;font-size:13px;font-weight:500}
+#fdP button{font:inherit;font-weight:800;border:0;border-radius:10px;padding:8px 12px;margin:3px;background:#ffd84a;color:#3a2a00;cursor:pointer}#fdP button.g{background:#8a7ab8;color:#fff}#fdP button:disabled{opacity:.4}
+#fdP .fdModal{position:absolute;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;z-index:2}
+#fdP .fdBox{background:#3a2a5a;border:3px solid #ffd84a;border-radius:16px;padding:14px 16px;max-width:min(560px,94vw);max-height:88vh;overflow:auto;text-align:center}
+#fdP .dice{font-size:64px;display:inline-block;min-width:90px;background:#fff;color:#2a1a4a;border-radius:16px;margin:8px;padding:4px 10px}
+#fdP .small{font-size:12px;opacity:.85;font-weight:500}#fdP input{font:inherit;padding:6px;border-radius:8px;border:0;width:170px}
+#fdP .news{position:absolute;left:0;right:0;top:40%;text-align:center;font-size:26px;background:linear-gradient(90deg,#0000,#ff5ad0cc,#0000);padding:14px;z-index:3;animation:fdNews 3.5s forwards}
+@keyframes fdNews{0%{transform:scale(.3);opacity:0}10%{transform:scale(1.1);opacity:1}85%{opacity:1}100%{opacity:0}}`;
+    document.head.appendChild(st);
+    FD.el = document.createElement("div"); FD.el.id = "fdP"; document.body.appendChild(FD.el);
+  }
+  FD.el.hidden = false; fdMenu();
+}
+function fdClose() { if (FD.g) fdEndGame(true); FD.el.hidden = true; controls = true; fdSave(); }
+function fdModal(html, btns, opt = {}) {
+  return new Promise((res) => {
+    const m = document.createElement("div"); m.className = "fdModal";
+    m.innerHTML = `<div class="fdBox">${html}<div class="fdBtns" style="margin-top:8px"></div></div>`;
+    const bx = m.querySelector(".fdBtns");
+    btns.forEach((b, i) => { const el = document.createElement("button"); el.innerHTML = b.label || b; if (b.g) el.className = "g"; if (b.dis) el.disabled = true; el.onclick = () => { m.remove(); res(i); }; bx.appendChild(el); });
+    FD.el.appendChild(m);
+    if (opt.auto != null) setTimeout(() => { if (m.isConnected) { m.remove(); res(opt.auto); } }, opt.ms || 900);
+  });
+}
+const fdSleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function fdDice(max, label, cpu) {
+  const m = document.createElement("div"); m.className = "fdModal";
+  m.innerHTML = `<div class="fdBox"><div>${label}</div><div class="dice">🎲</div><div class="small">1〜${max}</div><div><button>🎲 サイコロを ふる！</button></div></div>`;
+  FD.el.appendChild(m);
+  const btn = m.querySelector("button"), dc = m.querySelector(".dice");
+  await new Promise((r) => { if (cpu) { btn.hidden = true; setTimeout(r, 350); } else btn.onclick = r; });
+  btn.hidden = true; play("jump");
+  for (let i = 0; i < 12; i++) { dc.textContent = fdR(1, max); await fdSleep(45 + i * 6); }
+  const v = fdR(1, max); dc.textContent = v; play("coin");
+  await fdSleep(cpu ? 500 : 700); m.remove(); return v;
+}
+// ---------- メニュー ----------
+function fdMenu() {
+  const n = FD.chars.length;
+  FD.el.innerHTML = `<div class="fdTop"><b>🎲 フニャダンジョンズ</b><span class="small">サイコロで すすむ ダンジョンすごろく（1〜5人・きょうりょく／たいせん）</span><span style="flex:1"></span><button class="g" id="fdX">✖ とじる</button></div>
+  <div class="fdMain" style="justify-content:center;align-items:flex-start"><div class="fdBox" style="position:static;margin-top:10px">
+  <div style="font-size:42px">🏰🎲🗡️</div><p>キャラを つくって、ダンジョンの ゴール 🏁 を めざそう！<br><span class="small">キャラ：${n}人　クリアした ダンジョン：${Object.keys(FD.cleared).length}</span></p>
+  <button id="fdPlay">▶ あそぶ</button><button id="fdChars">🧸 キャラクター</button><button class="g" id="fdRule">📖 ルール</button><button class="g" id="fdNewsB">📰 ニュース</button></div></div>`;
+  FD.el.querySelector("#fdX").onclick = fdClose;
+  FD.el.querySelector("#fdChars").onclick = fdCharMenu;
+  FD.el.querySelector("#fdPlay").onclick = fdSetup;
+  FD.el.querySelector("#fdRule").onclick = () => fdModal(`<b>📖 ルール</b><div style="text-align:left;font-size:13px;line-height:1.6">
+  ・キャラは サイコロ（1〜100）を 3回ふって 体力・こうげき・MP が きまる。キャラは なんども つかえる（リセットも できる）<br>
+  ・ダンジョン（初級/中級/上級/プロ/ランダム）を えらんで、1〜6 の サイコロで ステージが きまる<br>
+  ・じぶんの番：1〜10 の サイコロ → その数 すすむか、すすまないか えらぶ<br>
+  ・マス：🕳️わな 💖回復 👾てき 😈ボス ☠️ラスボス ⬆️レベルアップ 🔮まほう 🎁アイテム 🔘ボタン 💰たからばこ 🏁クリア、ふつうに見える「かくしマス」も あるよ<br>
+  ・たたかい：こうげき・まほう・アイテム・にげる。ぜんぶ せいこうする かくりつ が ある。クリティカル・どく・ねむり・まひ・ぞくせい（🔥は💧に、💧は⚡に、⚡は🔥に、🌑と✨は おたがいに よわい）<br>
+  ・まほうが きかない てき、にげられない てき、よわらせないと にげられない てき も いる<br>
+  ・上級は 🔘ボタンを ふまないと、プロは ボタン＋☠️ラスボスを たおさないと クリアできない<br>
+  ・まほうと アイテムは 5こまで。そうびの レア度：普通・レア・超レア・伝説・神話（神話は ほぼ出ない。出たら ニュースに なる！）<br>
+  ・天気（☀️⛈️🥵❄️）で ぞくせいや マスの こうかが かわる<br>
+  ・✦ふしぎな印 を ただしい じゅんばんで ふむと… かくしボスが！ じゅんばんは 📜古い石板 に かいてある<br>
+  ・たいせん では、おなじマスに とまると バトル か こうかん が できる。きょうりょく でも こうかん できる<br>
+  ・クリアすると コイン。クリアした ダンジョンも なんどでも あそべて、コインも もらえる</div>`, ["OK"]);
+  FD.el.querySelector("#fdNewsB").onclick = () => fdModal(`<b>📰 フニャダンジョンズ ニュース</b><div style="text-align:left;font-size:13px">${FD.news.length ? FD.news.map((x) => "・" + fdEsc(x)).join("<br>") : "まだ ニュースは ないよ"}</div>`, ["OK"]);
+}
+function fdCharLine(c) { return `${c.e} <b>${fdEsc(c.name)}</b> Lv${c.lv}　❤️${c.maxHp} ⚔️${c.atk} 🔷${c.maxMp}<br><span class="small">まほう ${c.spells.length}/5・アイテム ${c.items.length}/5・ぶき ${c.weapon ? FD_RAR[c.weapon.rar].n : "なし"}・ぼうぐ ${c.armor ? FD_RAR[c.armor.rar].n : "なし"}・クリア${c.clears}回</span>`; }
+async function fdCharMenu() {
+  const btns = FD.chars.map((c) => ({ label: `${c.e} ${fdEsc(c.name)} Lv${c.lv}` }));
+  const i = await fdModal(`<b>🧸 キャラクター</b><br><span class="small">えらぶと くわしく 見られるよ（さいだい 10人）</span>`, [...btns, { label: "➕ あたらしく つくる", dis: FD.chars.length >= 10 }, { label: "もどる", g: 1 }]);
+  if (i < FD.chars.length) return fdCharDetail(FD.chars[i]);
+  if (i === FD.chars.length) { await fdCreateChar(); return fdCharMenu(); }
+}
+async function fdCharDetail(c) {
+  const list = (a, f) => a.length ? a.map(f).join("<br>") : "なし";
+  const i = await fdModal(`<div style="text-align:left">${fdCharLine(c)}<hr><b>🔮 まほう</b><br><span class="small">${list(c.spells, (s) => FD_SPELLS[s].n + "（" + fdSpellDesc(s) + "）")}</span><br><b>🎒 アイテム</b><br><span class="small">${list(c.items, fdItemName)}</span><br><b>そうび</b><br><span class="small">${c.weapon ? fdItemName(c.weapon) : "ぶき なし"}<br>${c.armor ? fdItemName(c.armor) : "ぼうぐ なし"}</span></div>`,
+    ["✏️ なまえ", "🔄 リセット（ふりなおし）", "🗑️ けす", { label: "もどる", g: 1 }]);
+  if (i === 0) { const nm = prompt("あたらしい なまえ（8文字まで）", c.name); if (nm && nm.trim()) { c.name = nm.trim().slice(0, 8); fdSave(); } return fdCharDetail(c); }
+  if (i === 1) { if ((await fdModal(`${fdEsc(c.name)} を リセットする？<br><span class="small">レベル・まほう・アイテム・そうびが なくなって、サイコロを ふりなおすよ</span>`, ["リセットする", { label: "やめる", g: 1 }])) === 0) { const n = await fdRollStats(c.name); Object.assign(c, n, { id: c.id, e: c.e }); fdSave(); } return fdCharDetail(c); }
+  if (i === 2) { if ((await fdModal(`${fdEsc(c.name)} を けす？（もどせないよ）`, ["けす", { label: "やめる", g: 1 }])) === 0) { FD.chars = FD.chars.filter((x) => x !== c); fdSave(); } return fdCharMenu(); }
+  return fdCharMenu();
+}
+async function fdRollStats(name) {
+  const hp = await fdDice(100, `${fdEsc(name)} の ❤️ 体力（さいだい）`);
+  const atk = await fdDice(100, `${fdEsc(name)} の ⚔️ こうげき（さいだい）`);
+  const mp = await fdDice(100, `${fdEsc(name)} の 🔷 MP（さいだい）`);
+  await fdModal(`<b>${fdEsc(name)}</b><br>❤️ 体力 ${hp}　⚔️ こうげき ${atk}　🔷 MP ${mp}${hp + atk + mp > 220 ? "<br>🌟 すごい！ つよい キャラだ！" : hp + atk + mp < 80 ? "<br>😅 ちょっと よわいかも…（リセットも できるよ）" : ""}`, ["OK"]);
+  return fdNewChar(name, hp, atk, mp);
+}
+async function fdCreateChar() {
+  const nm = (prompt("キャラの なまえ（8文字まで）", pick(["モフ", "ふにゃ丸", "ぬいゆうしゃ", "くまきち", "うさみ"])) || "").trim().slice(0, 8);
+  if (!nm) return null;
+  const c = await fdRollStats(nm); c.spells = [pick(["fire", "aqua", "spark", "heal"])]; c.items = ["herb"];
+  FD.chars.push(c); fdSave(); return c;
+}
+// ---------- あそぶ じゅんび ----------
+async function fdSetup() {
+  if (!FD.chars.length) { await fdModal("さいしょに キャラを つくろう！", ["つくる"]); const c = await fdCreateChar(); if (!c) return; }
+  const np = 1 + await fdModal("<b>なん人で あそぶ？</b><br><span class=\"small\">ひとつの 画面で じゅんばんに あそぶよ。人が たりない ときは CPU も よべる</span>", ["1人", "2人", "3人", "4人", "5人"]);
+  let modeV = "coop";
+  if (np > 1) modeV = (await fdModal("<b>どっちで あそぶ？</b>", ["🤝 きょうりょく（みんなで クリア）", "⚔️ たいせん（さきに クリアした人の かち）"])) === 0 ? "coop" : "vs";
+  const tierI = await fdModal("<b>ダンジョンを えらぶ</b>", [...FD_TIERS.map((T, i) => `${T.e} ${T.name}${FD.cleared[i] ? " ✅" : ""}`), "🎲 ランダム"]);
+  const tier = tierI === 4 ? fdR(0, 3) : tierI;
+  const players = [], used = new Set();
+  for (let k = 0; k < np; k++) {
+    const opts = FD.chars.map((c) => ({ label: `${c.e} ${fdEsc(c.name)} Lv${c.lv}`, dis: used.has(c.id) }));
+    const j = await fdModal(`<b>${k + 1}人目の キャラ</b>`, [...opts, { label: "🤖 CPU", g: 1 }, { label: "➕ あたらしく つくる", g: 1, dis: FD.chars.length >= 10 }]);
+    let ch, cpu = false;
+    if (j < FD.chars.length) ch = FD.chars[j]; else if (j === FD.chars.length) { ch = fdCpuChar(tier); cpu = true; } else { ch = await fdCreateChar(); if (!ch) { k--; continue; } }
+    used.add(ch.id); players.push({ ch, cpu, col: FD_PCOL[k], hp: ch.maxHp + (ch.armor ? ch.armor.hp : 0), mp: ch.maxMp, pos: 0, st: {}, guard: 0, coins: 0, seq: 0, done: false });
+  }
+  const stage = await fdDice(6, `${FD_TIERS[tier].e} ${FD_TIERS[tier].name} ダンジョン！<br>ステージを きめる サイコロ`);
+  fdStart(tier, stage, players, modeV);
+}
+// ---------- ゲーム ----------
+function fdStart(tier, stage, players, modeV) {
+  const B = fdGenBoard(tier, stage);
+  FD.g = { tier, stage, B, players, mode: modeV, turn: 0, cur: 0, weather: pick(["sun", "sun", "storm", "heat", "snow"]), button: false, lastDown: !FD_TIERS[tier].needLast, hiddenDone: false, log: [], over: false, knowOrder: false };
+  FD.el.innerHTML = `<div class="fdTop"><b id="fdTitle"></b><span id="fdW" class="small"></span><span style="flex:1"></span><button class="g" id="fdQuit">🏳️ やめる</button></div>
+  <div class="fdMain"><canvas id="fdC" width="900" height="600"></canvas><div class="fdSide"><div id="fdCards"></div><div class="fdLog" id="fdLog"></div><div id="fdAct"></div></div></div>`;
+  FD.el.querySelector("#fdQuit").onclick = async () => { if ((await fdModal("ダンジョンを やめる？<br><span class=\"small\">ここまでの レベルアップ・まほう・アイテムは のこるよ</span>", ["やめる", { label: "つづける", g: 1 }])) === 0) { fdEndGame(true); fdMenu(); } };
+  fdLog(`${FD_TIERS[tier].e} <b>${FD_TIERS[tier].name} ステージ${stage}</b> スタート！ 天気：${FD_WEATHER[FD.g.weather].name}`);
+  if (FD_TIERS[tier].needButton) fdLog("⚠️ このダンジョンは 🔘ボタンを ふまないと クリアできない！" + (FD_TIERS[tier].needLast ? " ☠️ラスボスも たおそう！" : ""));
+  fdDraw(); fdLoop();
+}
+function fdLog(t) { const g = FD.g; if (!g) return; g.log.push(t); const el = FD.el.querySelector("#fdLog"); if (el) { el.innerHTML = g.log.slice(-60).map((x) => `<div>${x}</div>`).join(""); el.scrollTop = 1e9; } }
+function fdSqXY(i) { const per = 10, row = Math.floor(i / per), col = i % per, x = row % 2 ? per - 1 - col : col; return { x: 30 + x * 84 + 36, y: 30 + row * 84 + 36 }; }
+function fdDraw() {
+  const g = FD.g; if (!g) return; const cv = FD.el.querySelector("#fdC"); if (!cv) return;
+  const rows = Math.ceil(g.B.len / 10); cv.height = 60 + rows * 84; const c = cv.getContext("2d"); c.clearRect(0, 0, cv.width, cv.height);
+  c.strokeStyle = "#ffffff40"; c.lineWidth = 10; c.beginPath(); for (let i = 0; i < g.B.len; i++) { const p = fdSqXY(i); i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y); } c.stroke();
+  for (let i = 0; i < g.B.len; i++) {
+    const s = g.B.sq[i], p = fdSqXY(i), k = s.seen ? s.k : "empty";
+    c.fillStyle = { trap: "#6a3a3a", heal: "#ff8ab8", enemy: "#5a4a8a", boss: "#a83a5a", last: "#2a0a2a", lvup: "#3a9a6a", magic: "#6a5ad8", item: "#d8a03a", button: g.button ? "#5a5a5a" : "#e84a4a", chest: "#c89a2a", clear: "#ffd84a", start: "#5ab0ff", mark: "#3a2a6a", scroll: "#8a7a5a" }[k] || "#4a4068";
+    c.beginPath(); c.roundRect ? c.roundRect(p.x - 34, p.y - 34, 68, 68, 12) : c.rect(p.x - 34, p.y - 34, 68, 68); c.fill();
+    c.font = "32px serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#fff";
+    c.fillText(k === "mark" ? "✦" : (FD_SQ[k] || FD_SQ.empty).e || "", p.x, p.y + 2);
+    c.font = "11px sans-serif"; c.fillStyle = "#ffffffa0"; c.fillText(i, p.x - 24, p.y - 25);
+    if (k === "clear" && FD_TIERS[g.tier].needButton && !g.button) { c.font = "26px serif"; c.fillText("🔒", p.x + 20, p.y + 22); }
+  }
+  g.players.forEach((P, n) => { const p = fdSqXY(P.pos), ox = (n % 3 - 1) * 18, oy = (n < 3 ? -1 : 1) * 14; c.fillStyle = P.col; c.beginPath(); c.arc(p.x + ox, p.y + oy, 15, 0, 7); c.fill(); c.strokeStyle = n === g.cur ? "#ffd84a" : "#fff"; c.lineWidth = 3; c.stroke(); c.font = "18px serif"; c.fillStyle = "#fff"; c.fillText(P.ch.e, p.x + ox, p.y + oy + 1); });
+  FD.el.querySelector("#fdTitle").textContent = `${FD_TIERS[g.tier].e} ${FD_TIERS[g.tier].name} ステージ${g.stage}${g.mode === "vs" ? "（たいせん）" : g.players.length > 1 ? "（きょうりょく）" : ""}`;
+  FD.el.querySelector("#fdW").innerHTML = `${FD_WEATHER[g.weather].name}：${FD_WEATHER[g.weather].d}　${FD_TIERS[g.tier].needButton ? (g.button ? "🔘ボタン ✅" : "🔘ボタン まだ") : ""}${FD_TIERS[g.tier].needLast ? (g.lastDown ? "　☠️ラスボス ✅" : "　☠️ラスボス まだ") : ""}　ターン ${g.turn + 1}`;
+  FD.el.querySelector("#fdCards").innerHTML = g.players.map((P, n) => { const mh = fdMaxHp(P); const stt = Object.entries(P.st).filter(([, v]) => v > 0).map(([k]) => ({ poison: "☠️どく", sleep: "💤ねむり", para: "⚡まひ" }[k])).join(" "); return `<div class="fdCard ${n === g.cur ? "on" : ""}" style="border-left-color:${P.col}">${P.ch.e} <b>${fdEsc(P.ch.name)}</b>${P.cpu ? " 🤖" : ""} Lv${P.ch.lv} <span class="small">マス${P.pos} ⚔️${fdAtk(P)} 🛡️${fdDef(P)} 💰${P.coins} ${stt}${P.done ? " 🏁" : ""}</span><div class="bar"><i style="width:${Math.max(0, P.hp / mh * 100)}%;background:#ff5a7a"></i></div><div class="bar"><i style="width:${Math.max(0, P.mp / Math.max(1, P.ch.maxMp) * 100)}%;background:#5ab0ff"></i></div><span class="small">❤️${Math.max(0, Math.round(P.hp))}/${mh} 🔷${P.mp}/${P.ch.maxMp}</span></div>`; }).join("");
+}
+async function fdLoop() {
+  const g = FD.g;
+  while (FD.g === g && !g.over) {
+    const P = g.players[g.cur];
+    if (!P.done) await fdTurn(P);
+    if (FD.g !== g || g.over) return;
+    if (g.players.every((q) => q.done)) { fdFinish(); return; }
+    g.cur = (g.cur + 1) % g.players.length; if (g.cur === 0) { g.turn++; if (g.turn % 8 === 0) { const w = pick(Object.keys(FD_WEATHER)); if (w !== g.weather) { g.weather = w; fdLog(`🌦️ 天気が かわった！ ${FD_WEATHER[w].name}`); } } }
+    fdDraw();
+  }
+}
+async function fdTurn(P) {
+  const g = FD.g; fdDraw();
+  fdLog(`<span style="color:${P.col}">▶ ${P.ch.e} ${fdEsc(P.ch.name)} の番</span>`);
+  if (P.st.poison > 0) { const d = Math.max(1, Math.round(fdMaxHp(P) * 0.05)); P.hp -= d; P.st.poison--; fdLog(`☠️ どくで ${d} ダメージ`); if (P.hp <= 0) { await fdDown(P); return; } }
+  let v = await fdDice(10, `${P.ch.e} ${fdEsc(P.ch.name)} の番！ すすむ サイコロ`, P.cpu);
+  if (g.weather === "snow") { v = Math.max(1, v - 1); fdLog("❄️ 吹雪で −1"); }
+  const target = Math.min(g.B.len - 1, P.pos + v);
+  let go = true;
+  if (!P.cpu) go = (await fdModal(`🎲 <b>${v}</b>！<br>${P.pos} → ${target} のマス（${(g.B.sq[target].seen ? FD_SQ[g.B.sq[target].k].n : "ふつう")}）`, [`👣 ${v} すすむ`, { label: "✋ すすまない", g: 1 }])) === 0;
+  else go = !(g.B.sq[target].k === "boss" && P.hp < fdMaxHp(P) * 0.4 && Math.random() < 0.7);
+  if (!go) { fdLog("✋ すすまなかった"); return; }
+  while (P.pos < target) { P.pos++; play("step"); fdDraw(); await fdSleep(130); }
+  fdLog(`👣 ${v} すすんで マス${P.pos}へ`);
+  await fdLand(P);
+}
+async function fdLand(P) {
+  const g = FD.g, s = g.B.sq[P.pos], T = FD_TIERS[g.tier];
+  // ほかの人と おなじマス
+  const other = g.players.find((q) => q !== P && q.pos === P.pos && !q.done && P.pos > 0);
+  if (other && !(P.cpu && other.cpu)) await fdMeet(P, other);
+  if (P.hp <= 0 || FD.g !== g) return;
+  if (!s.seen) { s.seen = true; const r = Math.random(); fdDraw();
+    if (r < 0.4) { const v = fdR(30, 90) * (g.tier + 1); P.coins += v; fdLog(`✨ かくしマス！ ひみつの たから 💰${v}`); play("rare"); await fdModal(`✨ <b>かくしマス を はっけん！</b><br>ひみつの たから 💰 ${v}コイン`, ["やった！"], P.cpu ? { auto: 0 } : {}); }
+    else if (r < 0.7) { const w = Math.min(g.B.len - 2, P.pos + fdR(3, 6)); fdLog(`🌀 かくしマス！ ワープで マス${w}へ`); await fdModal(`🌀 <b>かくしマス！</b><br>ひみつの ワープで マス${w} へ！`, ["ワープ！"], P.cpu ? { auto: 0 } : {}); P.pos = w; fdDraw(); return fdLand(P); }
+    else { const it = Math.random() < 0.5 ? (Math.random() < 0.5 ? "funyaball" : "charm") : fdMakeGear(Math.random() < 0.5 ? "weapon" : "armor", g.tier + 1); fdLog("✨ かくしマス！ レアアイテム"); await fdGive(P, it, "✨ かくしマスで レアアイテム！"); }
+    return;
+  }
+  switch (s.k) {
+    case "trap": { const d = Math.round(fdR(5, 12) * (1 + g.tier * 0.8) * (g.weather === "storm" ? 1.5 : 1)); P.hp -= d; play("punch"); fdLog(`🕳️ わな！ ${d} ダメージ${g.weather === "storm" ? "（雷雨で いたい！）" : ""}`); if (Math.random() < 0.25) { P.st.poison = 3; fdLog("☠️ どくに なった"); } await fdModal(`🕳️ <b>わなだ！</b><br>${d} ダメージ`, ["いたた…"], P.cpu ? { auto: 0 } : {}); if (P.hp <= 0) await fdDown(P); break; }
+    case "heal": { const v = Math.round(fdMaxHp(P) * 0.35 * (g.weather === "heat" ? 0.5 : 1)); P.hp = Math.min(fdMaxHp(P), P.hp + v); P.mp = Math.min(P.ch.maxMp, P.mp + 10); P.st = {}; play("item"); fdLog(`💖 回復！ +${v}${g.weather === "heat" ? "（猛暑で 半分）" : ""}`); break; }
+    case "enemy": { const pool = FD_FOES[g.tier]; await fdBattle(P, fdFoe(pick(pool), 1 + g.stage * 0.08)); break; }
+    case "boss": await fdBattle(P, fdFoe(FD_BOSS[g.tier], 1 + g.stage * 0.08), { boss: 1 }); break;
+    case "last": if (!g.lastDown) { const w = await fdBattle(P, fdFoe(FD_LAST[g.tier], 1 + g.stage * 0.06), { boss: 1, last: 1 }); if (w) { g.lastDown = true; fdLog("☠️ ラスボスを たおした！"); hype("☠️ ラスボス げきは！", fdEsc(P.ch.name), "#ffd84a"); } } else fdLog("☠️ ラスボスは もう いない"); break;
+    case "lvup": {
+      const k = await fdDice(3, "⬆️ レベルアップ！ なにが あがる？<br><span class=\"small\">1：こうげき　2：体力　3：MP</span>", P.cpu);
+      const n = await fdDice(10, `${["⚔️ こうげき", "❤️ 体力", "🔷 MP"][k - 1]} が いくつ あがる？`, P.cpu);
+      if (k === 1) P.ch.atk += n; else if (k === 2) { P.ch.maxHp += n; P.hp += n; } else { P.ch.maxMp += n; P.mp += n; }
+      P.ch.lv++; play("rare"); fdLog(`⬆️ レベル${P.ch.lv}！ ${["こうげき", "体力", "MP"][k - 1]} +${n}`); break;
+    }
+    case "magic": {
+      const t = Math.min(3, g.tier + (Math.random() < 0.2 ? 1 : 0)), cand = Object.keys(FD_SPELLS).filter((id) => FD_SPELLS[id].t <= t && !P.ch.spells.includes(id));
+      if (!cand.length) { fdLog("🔮 もう おぼえる まほうが ない"); break; }
+      const id = pick(cand.filter((x) => FD_SPELLS[x].t === t).length ? cand.filter((x) => FD_SPELLS[x].t === t) : cand);
+      await fdLearn(P, id); break;
+    }
+    case "item": { const r = Math.random(); const it = r < 0.3 ? fdMakeGear("weapon", g.tier) : r < 0.55 ? fdMakeGear("armor", g.tier) : r < 0.62 ? pick(["funyaball", "charm"]) : pick(["herb", "herb", "potion", "ether", "antidote", "bomb", "tbomb", "ice", "holyw"]); await fdGive(P, it, "🎁 アイテムを 見つけた！"); break; }
+    case "chest": { const v = fdR(15, 60) * (g.tier + 1); P.coins += v; play("coin"); fdLog(`💰 たからばこ！ ${v}コイン`); break; }
+    case "button": if (!g.button) { g.button = true; play("clear"); fdLog("🔘 ボタンを おした！ ゴールの カギが あいた！"); await fdModal("🔘 <b>カチッ！</b><br>どこかで とびらが あいた おと が した…<br>🏁 ゴールの 🔒 が あいた！", ["やった！"], P.cpu ? { auto: 0 } : {}); } break;
+    case "scroll": { g.knowOrder = true; const ord = g.B.order.map((i) => i).join(" → "); fdLog(`📜 古い石板：「✦を マス ${ord} の じゅんに ふめ」`); await fdModal(`📜 <b>古い石板</b><br>「✦ ふしぎな印 を<br><b>マス ${ord}</b><br>の じゅんばんに ふむと、なにかが おこる…」`, ["おぼえた！"], P.cpu ? { auto: 0 } : {}); break; }
+    case "mark": {
+      if (g.hiddenDone) break;
+      if (g.B.order[P.seq] === P.pos) { P.seq++; play("rare"); fdLog(`✦ ふしぎな印が ひかった！（${P.seq}/3）`); if (P.seq === 3) { g.hiddenDone = true; await fdModal("🌑 <b>地面が ゆれる……！</b><br>かくしボスが あらわれた！", ["たたかう！"], P.cpu ? { auto: 0 } : {}); const w = await fdBattle(P, fdFoe(FD_HIDDEN, 1 + g.tier * 0.5), { boss: 1, hidden: 1 }); if (w) { const it = fdMakeGear(Math.random() < 0.5 ? "weapon" : "armor", g.tier + 3); if (it.rar < 3) it.rar = 3; P.coins += 500 * (g.tier + 1); await fdGive(P, it, "🌑 かくしボスを たおした！ 💰" + 500 * (g.tier + 1)); } } }
+      else { if (P.seq) fdLog("✦ 印は しずかに きえた……（じゅんばんが ちがう）"); P.seq = g.B.order[0] === P.pos ? 1 : 0; }
+      break;
+    }
+    case "clear": {
+      if (T.needButton && !g.button) { fdLog("🔒 ゴールに カギが かかっている！ 🔘ボタンを さがそう（5マス もどる）"); await fdModal("🔒 <b>ゴールが あかない！</b><br>🔘ボタンを ふもう。5マス もどされた", ["うう…"], P.cpu ? { auto: 0 } : {}); P.pos = Math.max(0, P.pos - 5); break; }
+      if (!g.lastDown) { fdLog("☠️ ラスボスを たおさないと クリアできない！（4マス もどる）"); await fdModal("☠️ <b>ラスボスが まだ いる！</b><br>4マス もどされた", ["うう…"], P.cpu ? { auto: 0 } : {}); P.pos = Math.max(0, P.pos - 4); break; }
+      P.done = true; play("clear"); fdLog(`🏁 ${fdEsc(P.ch.name)} クリア！`);
+      if (g.mode === "vs" || g.players.length === 1) { g.winner = P; fdFinish(); }
+      else if (g.mode === "coop") { g.players.forEach((q) => { q.done = true; }); g.winner = P; fdFinish(); }
+      return;
+    }
+  }
+  fdDraw();
+}
+async function fdGive(P, it, title) {
+  const g = FD.g; let name = fdItemName(it);
+  if (typeof it === "object" && it.rar === 4) fdMythNews(P, it);
+  else if (typeof it === "object" && it.rar >= 3) { play("rare"); hype(`🌟 ${FD_RAR[it.rar].n}！`, "", FD_RAR[it.rar].c); }
+  fdLog(`${title} ${name}`);
+  if (typeof it === "object") {
+    const slot = it.gear, cur = P.ch[slot];
+    const better = !cur || (it.atk || it.def * 2 + it.hp) > (cur.atk || cur.def * 2 + cur.hp);
+    const i = P.cpu ? (better ? 0 : 2) : await fdModal(`${title}<br><b>${name}</b><br><span class="small">いまの${slot === "weapon" ? "ぶき" : "ぼうぐ"}：${cur ? fdItemName(cur) : "なし"}</span>`, ["そうびする", { label: "バッグに いれる", dis: P.ch.items.length >= 5 }, { label: "すてる", g: 1 }]);
+    if (i === 0) { if (cur && P.ch.items.length < 5) P.ch.items.push(cur); const hp0 = fdMaxHp(P); P.ch[slot] = it; P.hp += Math.max(0, fdMaxHp(P) - hp0); fdLog("そうびした！"); }
+    else if (i === 1) P.ch.items.push(it);
+    fdDraw(); return;
+  }
+  if (P.ch.items.length >= 5) {
+    if (P.cpu) return;
+    const j = await fdModal(`${title}<br><b>${name}</b><br>バッグが いっぱい！ どれを すてる？`, [...P.ch.items.map((x) => ({ label: fdItemName(x) })), { label: "あたらしいのを すてる", g: 1 }]);
+    if (j < P.ch.items.length) P.ch.items[j] = it;
+  } else { P.ch.items.push(it); if (!P.cpu) await fdModal(`${title}<br><b>${name}</b>`, ["OK"]); }
+  fdDraw();
+}
+function fdMythNews(P, it) {
+  const txt = `${P.ch.name} が 神話の そうび「${it.n.replace(/^\S+\s/, "")}」を 手に入れた！`;
+  FD.news.unshift(`${new Date().toLocaleDateString()} ${txt}`); fdSave();
+  const n = document.createElement("div"); n.className = "news"; n.innerHTML = `📰 ニュース！<br>${fdEsc(txt)}`; FD.el.appendChild(n); setTimeout(() => n.remove(), 3600);
+  play("firework"); hype("📰 神話の そうび！", fdEsc(P.ch.name), "#ff5ad0");
+  try { toast(`📰 ニュース：${txt}`, 5000); } catch (e) {}
+}
+async function fdLearn(P, id) {
+  const S = FD_SPELLS[id];
+  if (P.ch.spells.length < 5) { P.ch.spells.push(id); play("rare"); fdLog(`🔮 まほう「${S.n}」を おぼえた！`); if (!P.cpu) await fdModal(`🔮 まほう <b>${S.n}</b> を おぼえた！<br><span class="small">${fdSpellDesc(id)}</span>`, ["OK"]); return; }
+  if (P.cpu) return;
+  const j = await fdModal(`🔮 <b>${S.n}</b>（${fdSpellDesc(id)}）<br>まほうは 5つまで。どれを わすれる？`, [...P.ch.spells.map((s) => FD_SPELLS[s].n), { label: "おぼえない", g: 1 }]);
+  if (j < 5) { fdLog(`🔮 ${FD_SPELLS[P.ch.spells[j]].n} を わすれて ${S.n} を おぼえた`); P.ch.spells[j] = id; }
+}
+async function fdDown(P) {
+  const g = FD.g;
+  const fb = P.ch.items.indexOf("funyaball");
+  if (fb >= 0) { P.ch.items.splice(fb, 1); P.hp = Math.round(fdMaxHp(P) * 0.5); fdLog("🟣 ふにゃ玉が はじけて ふっかつ！"); play("rare"); return; }
+  P.hp = Math.round(fdMaxHp(P) * 0.5); P.mp = Math.round(P.ch.maxMp * 0.5); P.st = {}; const back = Math.min(P.pos, 8 + g.tier * 2); P.pos -= back; P.seq = 0;
+  fdLog(`💫 ${fdEsc(P.ch.name)} は たおれた…… ${back}マス もどって ふっかつ`); play("ko");
+  await fdModal(`💫 <b>${fdEsc(P.ch.name)} は たおれた……</b><br>${back}マス もどって、体力 半分で ふっかつ`, ["つぎこそ！"], P.cpu ? { auto: 0 } : {});
+  fdDraw();
+}
+// ---------- たたかい ----------
+function fdElMul(atkEl, defEl) { let m = fdWeatherMul(atkEl); if (atkEl && defEl && FD_WEAK[defEl] === atkEl) m *= 1.5; if (atkEl && defEl && atkEl === defEl) m *= 0.7; return m; }
+async function fdBattle(P, foe, opt = {}) {
+  const g = FD.g;
+  fdLog(`⚔️ ${foe.e} ${foe.n} が あらわれた！`); play(opt.boss ? "roar" : "punch");
+  let msg = "", turnN = 0;
+  const box = (extra) => `<div style="font-size:${opt.boss ? 64 : 52}px">${foe.e}</div><b>${foe.n}</b> ${foe.el ? FD_EL[foe.el] : ""}${foe.mImmune ? " 🚫まほう きかない" : foe.mRes ? " 🛡️まほうに つよい" : ""}${foe.noEsc ? " ⛓️にげられない" : foe.escHalf ? " ⛓️よわらせないと にげられない" : ""}
+  <div class="bar" style="height:12px"><i style="width:${Math.max(0, foe.hp / foe.maxHp * 100)}%;background:#ff5a5a"></i></div><span class="small">${Math.max(0, foe.hp)}/${foe.maxHp}${Object.entries(foe.st).filter(([, v]) => v > 0).map(([k]) => " " + { poison: "☠️", sleep: "💤", para: "⚡" }[k]).join("")}</span>
+  <hr>${P.ch.e} <b>${fdEsc(P.ch.name)}</b>　❤️${Math.max(0, Math.round(P.hp))}/${fdMaxHp(P)}　🔷${P.mp}/${P.ch.maxMp}${P.guard > 0 ? " 🛡️ガード" : ""}<div style="min-height:40px;margin-top:6px">${msg}</div>${extra || ""}`;
+  while (foe.hp > 0 && P.hp > 0) {
+    turnN++;
+    // じぶんの番
+    let acted = true;
+    if (P.st.sleep > 0) { if (Math.random() < 0.4) { P.st.sleep = 0; msg = "💤 目が さめた！"; } else { msg = "💤 ねむっていて うごけない…"; await fdModal(box(), ["…"], P.cpu ? { auto: 0, ms: 700 } : {}); acted = false; } }
+    if (acted && P.st.para > 0 && Math.random() < 0.5) { P.st.para--; msg = "⚡ しびれて うごけない！"; await fdModal(box(), ["…"], P.cpu ? { auto: 0, ms: 700 } : {}); acted = false; }
+    if (acted) {
+      const r = await fdChooseAction(P, foe, box);
+      if (r === "esc") { msg = "🏃 にげきった！"; fdLog("🏃 にげた"); await fdModal(box(), ["ふう…"], P.cpu ? { auto: 0, ms: 700 } : {}); return false; }
+      msg = r;
+    }
+    if (P.guard > 0) P.guard--;
+    if (foe.hp <= 0) break;
+    // てきの番
+    if (foe.st.poison > 0) { const d = Math.max(1, Math.round(foe.maxHp * 0.06)); foe.hp -= d; foe.st.poison--; msg += `<br>☠️ ${foe.n}は どくで ${d}`; if (foe.hp <= 0) break; }
+    if (foe.st.sleep > 0) { if (Math.random() < 0.35) { foe.st.sleep = 0; msg += `<br>${foe.n}は 目を さました`; } else msg += `<br>💤 ${foe.n}は ねむっている`; }
+    else if (foe.st.para > 0 && Math.random() < 0.5) { foe.st.para--; msg += `<br>⚡ ${foe.n}は しびれて うごけない`; }
+    else {
+      const special = foe.sp && Math.random() < 0.3, hit = Math.random() < (opt.boss ? 0.85 : 0.78);
+      if (!hit) msg += `<br>${foe.n}の こうげき！ …ひらりと よけた！`;
+      else {
+        const crit = Math.random() < 0.08; let d = Math.round(foe.atk * (0.8 + Math.random() * 0.45) * (crit ? 1.8 : 1) * fdElMul(foe.el, P.ch.armor && P.ch.armor.el) - fdDef(P) * 0.6);
+        d = Math.max(1, d); P.hp -= d; play("punch");
+        msg += `<br>${foe.n}の ${foe.el ? FD_EL[foe.el] + " " : ""}こうげき！ ${crit ? "💥クリティカル！ " : ""}${d} ダメージ`;
+        if (special && !P.st[foe.sp]) { P.st[foe.sp] = foe.sp === "poison" ? 3 : foe.sp === "sleep" ? 2 : 3; msg += `　${{ poison: "☠️どくに", sleep: "💤ねむりに", para: "⚡まひに" }[foe.sp]} なった！`; }
+      }
+    }
+    if (P.st.poison > 0 && foe.hp > 0) { const d = Math.max(1, Math.round(fdMaxHp(P) * 0.04)); P.hp -= d; P.st.poison--; msg += `<br>☠️ どくで ${d}`; }
+    fdDraw();
+    if (P.hp <= 0) break;
+    await fdModal(box(), ["つぎへ ▶"], P.cpu ? { auto: 0, ms: 900 } : {});
+    msg = "";
+  }
+  if (P.hp <= 0) { await fdModal(box(), ["…"], P.cpu ? { auto: 0, ms: 800 } : {}); await fdDown(P); return false; }
+  const coins = Math.round((10 + g.tier * 15) * (opt.boss ? 4 : 1) * (1 + g.stage * 0.1)); P.coins += coins; play("clear");
+  fdLog(`🏆 ${foe.n} を たおした！ 💰${coins}`);
+  await fdModal(`<div style="font-size:48px">🏆</div><b>${foe.n} を たおした！</b><br>💰 ${coins}コイン`, ["やった！"], P.cpu ? { auto: 0, ms: 700 } : {});
+  if (Math.random() < (opt.boss ? 0.8 : 0.25)) { const it = Math.random() < 0.5 ? fdMakeGear(Math.random() < 0.5 ? "weapon" : "armor", g.tier + (opt.boss ? 1 : 0)) : pick(["herb", "potion", "ether", "bomb"]); await fdGive(P, it, `${foe.n}が おとした！`); }
+  return true;
+}
+function fdDoAttack(P, foe) {
+  const charm = P.ch.items.includes("charm") ? 0.15 : 0;
+  if (Math.random() > 0.88) return "⚔️ こうげき！ …はずれた！";
+  const crit = Math.random() < 0.1 + charm, wel = P.ch.weapon && P.ch.weapon.el;
+  let d = Math.round(fdAtk(P) * (0.3 + Math.random() * 0.15) * (crit ? 2 : 1) * (wel ? fdElMul(wel, foe.el) : 1)); d = Math.max(1, d);
+  foe.hp -= d; play("punch");
+  return `⚔️ こうげき！ ${crit ? "💥クリティカル！ " : ""}${wel && FD_WEAK[foe.el] === wel ? "こうかばつぐん！ " : ""}${foe.n}に ${d} ダメージ`;
+}
+function fdDoSpell(P, foe, id) {
+  const S = FD_SPELLS[id];
+  if (P.mp < S.mp) return null;
+  P.mp -= S.mp;
+  if (Math.random() * 100 > S.ok) return `🔮 ${S.n}！ …しっぱい！`;
+  play("rare");
+  if (S.heal) { const v = Math.min(fdMaxHp(P) - P.hp, S.heal); P.hp += v; P.st = {}; return `🔮 ${S.n}！ ${S.heal > 999 ? "ぜんかいふく！" : v + " かいふく"}`; }
+  if (S.guard) { P.guard = S.guard; return `🔮 ${S.n}！ ぼうぎょが あがった`; }
+  if (foe.mImmune) return `🔮 ${S.n}！ …${foe.n}には まほうが きかない！`;
+  if (S.st) { if (Math.random() < (foe.hidden || foe.noEsc ? 0.45 : 0.85)) { foe.st[S.st] = S.st === "poison" ? 4 : 3; return `🔮 ${S.n}！ ${foe.n}は ${{ poison: "どく", sleep: "ねむり", para: "まひ" }[S.st]}に なった！`; } return `🔮 ${S.n}！ …きかなかった`; }
+  let d = Math.round(S.dmg * (1 + P.ch.lv * 0.04) * fdElMul(S.el, foe.el) * (foe.mRes ? 0.5 : 1) * (0.9 + Math.random() * 0.2)); foe.hp -= d;
+  return `🔮 ${S.n}！ ${FD_WEAK[foe.el] === S.el ? "こうかばつぐん！ " : ""}${foe.mRes ? "（まほうに つよい） " : ""}${d} ダメージ`;
+}
+async function fdChooseAction(P, foe, box) {
+  if (P.cpu) {
+    await fdSleep(250);
+    if (P.hp < fdMaxHp(P) * 0.35) { const h = P.ch.spells.find((s) => FD_SPELLS[s].heal && P.mp >= FD_SPELLS[s].mp); if (h) return fdDoSpell(P, foe, h); const hi = P.ch.items.findIndex((x) => typeof x === "string" && FD_ITEMS[x].heal); if (hi >= 0) return fdUseItem(P, foe, hi); }
+    const atkSp = P.ch.spells.filter((s) => FD_SPELLS[s].dmg && P.mp >= FD_SPELLS[s].mp);
+    if (atkSp.length && !foe.mImmune && Math.random() < 0.4) return fdDoSpell(P, foe, pick(atkSp));
+    return fdDoAttack(P, foe);
+  }
+  for (;;) {
+    const canEsc = !foe.noEsc && (!foe.escHalf || foe.hp < foe.maxHp / 2);
+    const i = await fdModal(box(), ["⚔️ こうげき", { label: "🔮 まほう", dis: !P.ch.spells.length }, { label: "🎒 アイテム", dis: !P.ch.items.some((x) => typeof x === "string") }, { label: canEsc ? "🏃 にげる" : foe.noEsc ? "⛓️ にげられない" : "⛓️ よわらせて！", g: 1, dis: !canEsc }]);
+    if (i === 0) return fdDoAttack(P, foe);
+    if (i === 1) {
+      const j = await fdModal(`<b>🔮 どの まほう？</b>　🔷${P.mp}`, [...P.ch.spells.map((s) => ({ label: `${FD_SPELLS[s].n}<br><span class="small">${fdSpellDesc(s)}</span>`, dis: P.mp < FD_SPELLS[s].mp })), { label: "もどる", g: 1 }]);
+      if (j < P.ch.spells.length) return fdDoSpell(P, foe, P.ch.spells[j]);
+      continue;
+    }
+    if (i === 2) {
+      const idx = P.ch.items.map((x, k) => typeof x === "string" ? k : -1).filter((k) => k >= 0);
+      const j = await fdModal("<b>🎒 どの アイテム？</b>", [...idx.map((k) => fdItemName(P.ch.items[k])), { label: "もどる", g: 1 }]);
+      if (j < idx.length) { const r = fdUseItem(P, foe, idx[j]); if (r) return r; }
+      continue;
+    }
+    if (i === 3) { if (Math.random() < 0.6) return "esc"; return "🏃 にげようとした…けど まわりこまれた！"; }
+  }
+}
+function fdUseItem(P, foe, k) {
+  const id = P.ch.items[k], I = FD_ITEMS[id]; if (I.rare) return null;
+  P.ch.items.splice(k, 1); play("item");
+  if (I.heal) { const v = Math.min(fdMaxHp(P) - P.hp, I.heal); P.hp += v; return `${I.n}！ ${v} かいふく`; }
+  if (I.mp) { P.mp = Math.min(P.ch.maxMp, P.mp + I.mp); return `${I.n}！ MP +${I.mp}`; }
+  if (I.cure) { P.st = {}; return `${I.n}！ じょうたいが なおった`; }
+  if (I.dmg) { if (!foe) return `${I.n}を つかったけど なにも おきなかった`; const d = Math.round(I.dmg * (1 + FD.g.tier * 0.6) * fdElMul(I.el, foe.el)); foe.hp -= d; return `${I.n}！ ${foe.n}に ${d} ダメージ`; }
+  return "";
+}
+// ---------- ほかの人と おなじマス：バトル・こうかん ----------
+async function fdMeet(P, Q) {
+  const g = FD.g;
+  const opts = ["🔄 こうかん", { label: "なにもしない", g: 1 }];
+  if (g.mode === "vs") opts.unshift("⚔️ バトル！");
+  let i;
+  if (P.cpu) i = g.mode === "vs" && Math.random() < 0.5 ? 0 : opts.length - 1;
+  else i = await fdModal(`${P.ch.e} ${fdEsc(P.ch.name)} は ${Q.ch.e} <b>${fdEsc(Q.ch.name)}</b> と おなじマス！`, opts);
+  const pick2 = g.mode === "vs" ? i : i + 1;
+  if (pick2 === 0) await fdPvp(P, Q);
+  else if (pick2 === 1) await fdTrade(P, Q);
+}
+async function fdPvp(A, B) {
+  fdLog(`⚔️ ${fdEsc(A.ch.name)} vs ${fdEsc(B.ch.name)}！`); play("roar");
+  let att = A, def = B, msg = "";
+  const box = () => `<b>⚔️ プレイヤーバトル！</b><br>${A.ch.e} ${fdEsc(A.ch.name)} ❤️${Math.max(0, Math.round(A.hp))}　vs　${B.ch.e} ${fdEsc(B.ch.name)} ❤️${Math.max(0, Math.round(B.hp))}<div style="min-height:50px;margin-top:6px">${msg}</div>`;
+  for (let r = 0; r < 12 && A.hp > 0 && B.hp > 0; r++) {
+    let act;
+    if (att.cpu) act = Math.random() < 0.7 || !att.ch.spells.some((s) => FD_SPELLS[s].dmg && att.mp >= FD_SPELLS[s].mp) ? 0 : 1;
+    else act = await fdModal(box() + `<br><b>${fdEsc(att.ch.name)}</b> の番`, ["⚔️ こうげき", { label: "🔮 まほう", dis: !att.ch.spells.some((s) => FD_SPELLS[s].dmg && att.mp >= FD_SPELLS[s].mp) }]);
+    const dummy = { n: def.ch.name, hp: def.hp, maxHp: fdMaxHp(def), el: def.ch.armor && def.ch.armor.el, st: {} };
+    if (act === 0) msg = fdDoAttack(att, dummy); else { const sp = att.ch.spells.filter((s) => FD_SPELLS[s].dmg && att.mp >= FD_SPELLS[s].mp); msg = fdDoSpell(att, dummy, att.cpu ? pick(sp) : sp[0]) || ""; }
+    def.hp = dummy.hp - 0; [att, def] = [def, att];
+    if (att.cpu && def.cpu) await fdSleep(300); else await fdModal(box(), ["つぎへ ▶"], att.cpu && def.cpu ? { auto: 0 } : {});
+  }
+  const loser = A.hp <= 0 ? A : B.hp <= 0 ? B : (A.hp / fdMaxHp(A) < B.hp / fdMaxHp(B) ? A : B), win = loser === A ? B : A;
+  const steal = Math.round(loser.coins * 0.3); loser.coins -= steal; win.coins += steal; win.ch.wins = (win.ch.wins || 0) + 1;
+  if (loser.hp <= 0) loser.hp = 1; loser.pos = Math.max(0, loser.pos - 5);
+  fdLog(`🏆 ${fdEsc(win.ch.name)} の かち！ 💰${steal} うばった・${fdEsc(loser.ch.name)} は 5マス もどる`);
+  await fdModal(`🏆 <b>${fdEsc(win.ch.name)} の かち！</b><br>💰 ${steal}コイン うばった<br>${fdEsc(loser.ch.name)} は 5マス もどる`, ["OK"], win.cpu && loser.cpu ? { auto: 0 } : {});
+  fdDraw();
+}
+async function fdTrade(P, Q) {
+  if (P.cpu || Q.cpu) { fdLog("🤖 CPU とは こうかん できない"); return; }
+  const lst = (X) => [...X.ch.items.map((it) => ({ label: fdItemName(it) })), { label: `💰 コイン 30（いま ${X.coins}）`, dis: X.coins < 30 }, { label: "なにも わたさない", g: 1 }];
+  const a = await fdModal(`🔄 <b>${fdEsc(P.ch.name)}</b> が わたす ものを えらんでね`, lst(P));
+  const b = await fdModal(`🔄 <b>${fdEsc(Q.ch.name)}</b> が わたす ものを えらんでね`, lst(Q));
+  const desc = (X, k) => k < X.ch.items.length ? fdItemName(X.ch.items[k]) : k === X.ch.items.length ? "💰30コイン" : "なし";
+  const ok1 = await fdModal(`<b>こうかん する？</b><br>${fdEsc(P.ch.name)}：${desc(P, a)}<br>⇅<br>${fdEsc(Q.ch.name)}：${desc(Q, b)}<br><span class="small">${fdEsc(Q.ch.name)} さん、OK？</span>`, ["OK！", { label: "やめる", g: 1 }]);
+  if (ok1 !== 0) { fdLog("🔄 こうかんは やめた"); return; }
+  const take = (X, k) => { if (k < X.ch.items.length) return X.ch.items.splice(k, 1)[0]; if (k === X.ch.items.length) { X.coins -= 30; return "coins"; } return null; };
+  const ia = take(P, a), ib = take(Q, b);
+  const put = (X, it) => { if (it === "coins") X.coins += 30; else if (it) { if (X.ch.items.length < 5) X.ch.items.push(it); } };
+  put(Q, ia); put(P, ib); play("coin"); fdLog(`🔄 ${fdEsc(P.ch.name)} と ${fdEsc(Q.ch.name)} が こうかんした！`); fdDraw();
+}
+// ---------- おわり ----------
+function fdFinish() {
+  const g = FD.g; if (!g || g.over) return; g.over = true;
+  const T = FD_TIERS[g.tier], replay = !!FD.cleared[g.tier + "-" + g.stage], base = Math.round(T.reward * (1 + g.stage * 0.1) * (replay ? 0.6 : 1));
+  let total = 0; const lines = [];
+  for (const P of g.players) {
+    let get = P.coins;
+    if (g.winner && (g.mode === "coop" || P === g.winner)) { get += g.mode === "coop" ? Math.round(base / g.players.length) + Math.round(base * 0.3) : base; P.ch.clears = (P.ch.clears || 0) + 1; }
+    if (!P.cpu) total += get;
+    lines.push(`${P.ch.e} ${fdEsc(P.ch.name)}${P.cpu ? "🤖" : ""}：💰${get}${P === g.winner ? " 🏆" : ""}`);
+  }
+  if (g.winner) { FD.cleared[g.tier + "-" + g.stage] = 1; FD.cleared[g.tier] = 1; }
+  if (total > 0) { wallet += total; saveWallet(); }
+  fdSave(); play("clear"); if (g.winner) hype("🏁 ダンジョン クリア！", `${T.name} ステージ${g.stage}`, "#ffd84a");
+  fdModal(`<div style="font-size:48px">${g.winner ? "🏆" : "🏳️"}</div><b>${g.winner ? (g.mode === "vs" ? fdEsc(g.winner.ch.name) + " の かち！" : "クリア！") : "おしまい"}</b>${replay ? "<br><span class=\"small\">（もう クリアした ダンジョンなので ほうしゅうは 6わり）</span>" : ""}<br>${lines.join("<br>")}<br><br>もらった コイン：<b>${total}</b>`, ["メニューへ"]).then(() => { FD.g = null; fdMenu(); });
+}
+function fdEndGame(quit) {
+  const g = FD.g; if (!g) return; g.over = true;
+  let total = 0; for (const P of g.players) if (!P.cpu) total += P.coins;
+  if (quit && total > 0) { total = Math.round(total * 0.5); wallet += total; saveWallet(); try { toast(`🎲 フニャダンジョンズ：とちゅうで やめたので コインは 半分（${total}）`, 2500); } catch (e) {} }
+  FD.g = null; fdSave();
+}
+// ---------- 入口：ボードゲームカフェ・ふにゃモール ----------
+const _openBoardCafe51 = openBoardCafe;
+openBoardCafe = function () { _openBoardCafe51(); try { const L = $("shopList"), row = document.createElement("div"); row.className = "shopRow"; row.innerHTML = `<div><b>🎲 フニャダンジョンズ</b><br><span class="small">サイコロで すすむ ダンジョンすごろく RPG（1〜5人）</span></div><button>あそぶ</button>`; row.querySelector("button").onclick = () => { closeShop(); fdOpen(); }; L.prepend(row); } catch (e) {} };
+
+// =====================================================================
+//  52. パズルの部屋（5しゅるい × 20ステージ）
+// =====================================================================
+const PZ_KINDS = {
+  slide: { n: "🔢 スライドパズル", d: "数字を 1から じゅんばんに ならべよう（あいている所に すべらせる）" },
+  lights: { n: "💡 ライツアウト", d: "おすと ＋の形に 光が かわる。ぜんぶ 消そう！" },
+  maze: { n: "🌀 めいろ", d: "🧸を ⭐まで つれていこう（矢印・WASD・スワイプ・タップ）" },
+  picross: { n: "🖼️ ピクロス", d: "数字を ヒントに マスを ぬって 絵を うかびあがらせよう" },
+  pipes: { n: "🚰 パイプつなぎ", d: "パイプを 回して、水を ぜんぶの パイプに とどけよう" },
+};
+const PZ_N = 20;
+const pz = { el: null, kind: null, stage: 0, st: null, cv: null, moves: 0, t0: 0, mark: false };
+function pzSave() { return (townSave.pz = townSave.pz || {}); }
+function pzOpen() {
+  controls = false; if (document.exitPointerLock) document.exitPointerLock();
+  if (!pz.el) {
+    const s = document.createElement("style");
+    s.textContent = `#pzP{position:fixed;inset:0;z-index:85;background:linear-gradient(#0e2a3a,#1a4a5a);color:#fff;font-weight:800;display:flex;flex-direction:column;align-items:center;overflow:auto;user-select:none}
+#pzP .top{display:flex;gap:8px;align-items:center;width:100%;padding:6px 10px;background:#0006;box-sizing:border-box;flex-wrap:wrap}#pzP .top b{font-size:18px}
+#pzP button{font:inherit;border:0;border-radius:10px;padding:8px 12px;margin:3px;background:#ffd84a;color:#3a2a00;cursor:pointer}#pzP button.g{background:#5a8a9a;color:#fff}#pzP button:disabled{opacity:.35}
+#pzP .kind{background:#ffffff18;border-radius:14px;padding:10px 14px;margin:6px;width:min(520px,92vw);text-align:left;cursor:pointer}#pzP .kind:hover{background:#ffffff30}
+#pzP .stg{display:grid;grid-template-columns:repeat(5,64px);gap:8px;margin:10px}#pzP .stg button{height:56px;font-size:20px}#pzP .stg button.done{background:#7cff9a}
+#pzP canvas{background:#fff8;border-radius:12px;touch-action:none;margin-top:8px}#pzP .info{margin:6px;font-size:15px}`;
+    document.head.appendChild(s);
+    pz.el = document.createElement("div"); pz.el.id = "pzP"; document.body.appendChild(pz.el);
+    addEventListener("keydown", pzKey);
+  }
+  pz.el.hidden = false; pzMenu();
+}
+function pzClose() { pz.el.hidden = true; pz.kind = null; controls = true; }
+function pzTop(title, back) { return `<div class="top"><b>${title}</b><span style="flex:1"></span>${back ? `<button class="g" id="pzBack">◀ もどる</button>` : ""}<button class="g" id="pzX">✖ とじる</button></div>`; }
+function pzWire(back) { pz.el.querySelector("#pzX").onclick = pzClose; const b = pz.el.querySelector("#pzBack"); if (b) b.onclick = back; }
+function pzMenu() {
+  pz.kind = null; const S = pzSave();
+  const total = Object.keys(PZ_KINDS).reduce((a, k) => a + (S[k] || 0), 0);
+  pz.el.innerHTML = pzTop("🧩 パズルの部屋") + `<div class="info">クリアした ステージ：${total} / ${PZ_N * 5}　（はじめて クリアすると コインが もらえるよ）</div>` +
+    Object.entries(PZ_KINDS).map(([k, K]) => `<div class="kind" data-k="${k}"><b style="font-size:19px">${K.n}</b>　<span style="color:#7cff9a">${S[k] || 0}/${PZ_N}</span><br><span style="font-size:13px;font-weight:500">${K.d}</span></div>`).join("");
+  pzWire();
+  pz.el.querySelectorAll(".kind").forEach((d) => d.onclick = () => pzStages(d.dataset.k));
+}
+function pzStages(k) {
+  pz.kind = null; const done = pzSave()[k] || 0;
+  pz.el.innerHTML = pzTop(PZ_KINDS[k].n, true) + `<div class="info">${PZ_KINDS[k].d}</div><div class="stg">${Array.from({ length: PZ_N }, (_, i) => `<button data-i="${i + 1}" class="${i < done ? "done" : ""}" ${i > done ? "disabled" : ""}>${i > done ? "🔒" : i + 1}</button>`).join("")}</div>`;
+  pzWire(pzMenu);
+  pz.el.querySelectorAll(".stg button").forEach((b) => b.onclick = () => pzStart(k, +b.dataset.i));
+}
+function pzStart(k, stage) {
+  pz.kind = k; pz.stage = stage; pz.moves = 0; pz.t0 = performance.now(); pz.mark = false;
+  const rnd = fdRng(Object.keys(PZ_KINDS).indexOf(k) * 977 + stage * 131 + 7);
+  pz.st = PZ_GEN[k](stage, rnd);
+  pz.el.innerHTML = pzTop(`${PZ_KINDS[k].n}　ステージ ${stage}`, true) + `<div class="info" id="pzInfo"></div><canvas id="pzC"></canvas><div><button class="g" id="pzReset">↺ やりなおし</button>${k === "picross" ? `<button class="g" id="pzMark">✏️ ぬる</button>` : ""}${k === "maze" ? `<div style="display:inline-grid;grid-template-columns:repeat(3,48px);gap:4px;vertical-align:middle;margin-left:10px"><span></span><button data-d="0,-1">⬆</button><span></span><button data-d="-1,0">⬅</button><button data-d="0,1">⬇</button><button data-d="1,0">➡</button></div>` : ""}</div>`;
+  pzWire(() => pzStages(k));
+  pz.el.querySelector("#pzReset").onclick = () => pzStart(k, stage);
+  const mk = pz.el.querySelector("#pzMark"); if (mk) mk.onclick = () => { pz.mark = !pz.mark; mk.textContent = pz.mark ? "❌ ばつを つける" : "✏️ ぬる"; };
+  pz.el.querySelectorAll("[data-d]").forEach((b) => b.onclick = () => { const [dx, dy] = b.dataset.d.split(",").map(Number); pzMazeMove(dx, dy); });
+  pz.cv = pz.el.querySelector("#pzC");
+  const size = Math.floor(Math.min(innerWidth * 0.92, innerHeight - 190, 560));
+  pz.cv.width = pz.cv.height = Math.max(240, size);
+  let sx = 0, sy = 0;
+  pz.cv.onpointerdown = (e) => { e.preventDefault(); sx = e.clientX; sy = e.clientY; const r = pz.cv.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; if (k !== "maze") PZ_CLICK[k](x, y, e.button === 2); else pz.downXY = [x, y]; };
+  pz.cv.onpointerup = (e) => { if (k !== "maze") return; const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.hypot(dx, dy) > 25) { Math.abs(dx) > Math.abs(dy) ? pzMazeMove(Math.sign(dx), 0) : pzMazeMove(0, Math.sign(dy)); } else if (pz.downXY) { const S = pz.st, cx = Math.floor(pz.downXY[0] * S.w), cy = Math.floor(pz.downXY[1] * S.h); const ddx = cx - S.px, ddy = cy - S.py; if (Math.abs(ddx) + Math.abs(ddy) >= 1) Math.abs(ddx) > Math.abs(ddy) ? pzMazeMove(Math.sign(ddx), 0) : pzMazeMove(0, Math.sign(ddy)); } };
+  pz.cv.oncontextmenu = (e) => e.preventDefault();
+  pzDraw();
+}
+function pzKey(e) {
+  if (!pz.el || pz.el.hidden || pz.kind !== "maze") return;
+  const m = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] }[e.code];
+  if (m) { e.preventDefault(); e.stopPropagation(); pzMazeMove(m[0], m[1]); }
+}
+function pzInfo(t) { const el = pz.el.querySelector("#pzInfo"); if (el) el.textContent = `${t}　手数：${pz.moves}　⏱ ${Math.floor((performance.now() - pz.t0) / 1000)}びょう`; }
+function pzDraw() { PZ_DRAW[pz.kind](pz.cv.getContext("2d"), pz.cv.width); }
+function pzWin() {
+  const k = pz.kind, s = pz.stage, S = pzSave(), first = (S[k] || 0) < s;
+  if (first) S[k] = s;
+  const coins = first ? 10 + s * 3 : 0;
+  if (coins) { wallet += coins; saveWallet(); }
+  saveTown(true); play("clear");
+  const sec = Math.floor((performance.now() - pz.t0) / 1000);
+  if (s === PZ_N && first) hype(`🧩 ${PZ_KINDS[k].n} ぜんぶ クリア！`, "", "#ffd84a");
+  pz.kind = null;
+  setTimeout(() => {
+    const ov = document.createElement("div"); ov.style.cssText = "position:absolute;inset:0;background:#0009;display:flex;align-items:center;justify-content:center";
+    ov.innerHTML = `<div style="background:#1a4a5a;border:3px solid #ffd84a;border-radius:16px;padding:16px 20px;text-align:center"><div style="font-size:48px">🎉</div><b style="font-size:22px">ステージ ${s} クリア！</b><br>手数 ${pz.moves}・${sec}びょう<br>${coins ? `🪙 +${coins}コイン` : "（もう クリアした ステージ）"}<br><button id="pzNext" ${s >= PZ_N ? "disabled" : ""}>つぎの ステージ ▶</button><button class="g" id="pzList">ステージ いちらん</button></div>`;
+    pz.el.appendChild(ov);
+    ov.querySelector("#pzNext").onclick = () => pzStart(k, s + 1);
+    ov.querySelector("#pzList").onclick = () => pzStages(k);
+  }, 350);
+}
+// ---------------- ステージを つくる ----------------
+const PZ_GEN = {
+  slide(s, rnd) {
+    const n = s <= 7 ? 3 : s <= 14 ? 4 : 5, a = Array.from({ length: n * n }, (_, i) => (i + 1) % (n * n));
+    let e = n * n - 1, last = -1;
+    for (let i = 0; i < 12 + s * 9; i++) { const ex = e % n, ey = Math.floor(e / n), c = []; if (ex > 0) c.push(e - 1); if (ex < n - 1) c.push(e + 1); if (ey > 0) c.push(e - n); if (ey < n - 1) c.push(e + n); const opts = c.filter((x) => x !== last); const t = opts[Math.floor(rnd() * opts.length)]; a[e] = a[t]; a[t] = 0; last = e; e = t; }
+    if (a.every((v, i) => v === (i + 1) % (n * n))) { const t = e % n ? e - 1 : e + 1; a[e] = a[t]; a[t] = 0; }
+    return { n, a };
+  },
+  lights(s, rnd) {
+    const n = s <= 5 ? 3 : s <= 10 ? 4 : s <= 15 ? 5 : 6, a = new Array(n * n).fill(0);
+    const presses = new Set(); while (presses.size < Math.min(n * n - 1, 2 + s)) presses.add(Math.floor(rnd() * n * n));
+    for (const p of presses) pzToggle(a, n, p);
+    if (a.every((v) => !v)) pzToggle(a, n, 0);
+    return { n, a, presses: presses.size };
+  },
+  maze(s, rnd) {
+    const w = 5 + s, h = 5 + s, wall = []; // wall[y][x] = {r,b}
+    for (let y = 0; y < h; y++) { wall.push([]); for (let x = 0; x < w; x++) wall[y].push({ r: 1, b: 1 }); }
+    const seen = new Set(["0,0"]), stack = [[0, 0]];
+    while (stack.length) {
+      const [x, y] = stack[stack.length - 1], nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [x + dx, y + dy, dx, dy]).filter(([nx, ny]) => nx >= 0 && ny >= 0 && nx < w && ny < h && !seen.has(nx + "," + ny));
+      if (!nb.length) { stack.pop(); continue; }
+      const [nx, ny, dx, dy] = nb[Math.floor(rnd() * nb.length)];
+      if (dx === 1) wall[y][x].r = 0; if (dx === -1) wall[ny][nx].r = 0; if (dy === 1) wall[y][x].b = 0; if (dy === -1) wall[ny][nx].b = 0;
+      seen.add(nx + "," + ny); stack.push([nx, ny]);
+    }
+    // ⭐コインを おく（とると ボーナス）
+    return { w, h, wall, px: 0, py: 0, gx: w - 1, gy: h - 1, trail: new Set(["0,0"]) };
+  },
+  picross(s, rnd) {
+    const n = s <= 6 ? 5 : s <= 13 ? 7 : 10, sol = [];
+    for (let y = 0; y < n; y++) { sol.push([]); for (let x = 0; x < n; x++) sol[y].push(0); }
+    // 左右対称の 絵（顔っぽくなる）
+    const dens = 0.5 + rnd() * 0.15;
+    for (let y = 0; y < n; y++) for (let x = 0; x < Math.ceil(n / 2); x++) { const v = rnd() < dens ? 1 : 0; sol[y][x] = v; sol[y][n - 1 - x] = v; }
+    for (let y = 0; y < n; y++) if (!sol[y].some((v) => v)) sol[y][Math.floor(n / 2)] = 1;
+    const clue = (arr) => { const r = []; let c = 0; for (const v of arr) { if (v) c++; else if (c) { r.push(c); c = 0; } } if (c) r.push(c); return r.length ? r : [0]; };
+    const rows = sol.map(clue), cols = sol[0].map((_, x) => clue(sol.map((r) => r[x])));
+    const cur = sol.map((r) => r.map(() => 0));
+    return { n, sol, rows, cols, cur, clue };
+  },
+  pipes(s, rnd) {
+    const n = Math.min(8, 3 + Math.floor((s - 1) / 3)), m = []; // m[y][x] = ビット 1上 2右 4下 8左
+    for (let y = 0; y < n; y++) { m.push([]); for (let x = 0; x < n; x++) m[y].push(0); }
+    const sx = Math.floor(n / 2), sy = Math.floor(n / 2), seen = new Set([sx + "," + sy]), stack = [[sx, sy]];
+    while (stack.length) {
+      const i = rnd() < 0.5 ? stack.length - 1 : Math.floor(rnd() * stack.length), [x, y] = stack[i];
+      const nb = [[0, -1, 1, 4], [1, 0, 2, 8], [0, 1, 4, 1], [-1, 0, 8, 2]].filter(([dx, dy]) => { const nx = x + dx, ny = y + dy; return nx >= 0 && ny >= 0 && nx < n && ny < n && !seen.has(nx + "," + ny); });
+      if (!nb.length) { stack.splice(i, 1); continue; }
+      const [dx, dy, b1, b2] = nb[Math.floor(rnd() * nb.length)];
+      m[y][x] |= b1; m[y + dy][x + dx] |= b2; seen.add((x + dx) + "," + (y + dy)); stack.push([x + dx, y + dy]);
+    }
+    const rot = m.map((r) => r.map(() => 0));
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const k = Math.floor(rnd() * 4); rot[y][x] = k; }
+    if (rot.every((r) => r.every((v) => v === 0))) rot[0][0] = 1;
+    return { n, m, rot, sx, sy };
+  },
+};
+function pzToggle(a, n, p) { const x = p % n, y = Math.floor(p / n); for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx >= 0 && ny >= 0 && nx < n && ny < n) a[ny * n + nx] ^= 1; } }
+function pzPipeMask(S, x, y) { let b = S.m[y][x]; for (let i = 0; i < S.rot[y][x] % 4; i++) b = ((b << 1) | (b >> 3)) & 15; return b; }
+function pzPipeFlow(S) {
+  const n = S.n, wet = new Set([S.sx + "," + S.sy]), st = [[S.sx, S.sy]];
+  while (st.length) { const [x, y] = st.pop(), b = pzPipeMask(S, x, y);
+    for (const [bit, dx, dy, back] of [[1, 0, -1, 4], [2, 1, 0, 8], [4, 0, 1, 1], [8, -1, 0, 2]]) { if (!(b & bit)) continue; const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= n || ny >= n) continue; if (!(pzPipeMask(S, nx, ny) & back)) continue; const key = nx + "," + ny; if (!wet.has(key)) { wet.add(key); st.push([nx, ny]); } } }
+  return wet;
+}
+// ---------------- クリック ----------------
+const PZ_CLICK = {
+  slide(x, y) { const S = pz.st, n = S.n, cx = Math.floor(x * n), cy = Math.floor(y * n), e = S.a.indexOf(0), ex = e % n, ey = Math.floor(e / n);
+    if (cx === ex && cy !== ey) { const d = Math.sign(cy - ey); for (let yy = ey; yy !== cy; yy += d) { S.a[yy * n + ex] = S.a[(yy + d) * n + ex]; } S.a[cy * n + cx] = 0; }
+    else if (cy === ey && cx !== ex) { const d = Math.sign(cx - ex); for (let xx = ex; xx !== cx; xx += d) { S.a[ey * n + xx] = S.a[ey * n + xx + d]; } S.a[cy * n + cx] = 0; }
+    else return;
+    pz.moves++; play("step"); pzDraw(); if (S.a.every((v, i) => v === (i + 1) % (n * n))) pzWin(); },
+  lights(x, y) { const S = pz.st, n = S.n, p = Math.floor(y * n) * n + Math.floor(x * n); pzToggle(S.a, n, p); pz.moves++; play("coin"); pzDraw(); if (S.a.every((v) => !v)) pzWin(); },
+  picross(x, y, right) { const S = pz.st, n = S.n, off = 0.3, cx = Math.floor((x - off) / (1 - off) * n), cy = Math.floor((y - off) / (1 - off) * n); if (cx < 0 || cy < 0 || cx >= n || cy >= n) return;
+    const markMode = pz.mark || right; S.cur[cy][cx] = markMode ? (S.cur[cy][cx] === 2 ? 0 : 2) : (S.cur[cy][cx] === 1 ? 0 : 1); pz.moves++; play("step"); pzDraw();
+    const ok = S.cur.every((r, yy) => JSON.stringify(S.clue(r.map((v) => v === 1 ? 1 : 0))) === JSON.stringify(S.rows[yy])) && S.cols.every((c, xx) => JSON.stringify(S.clue(S.cur.map((r) => r[xx] === 1 ? 1 : 0))) === JSON.stringify(c));
+    if (ok) pzWin(); },
+  pipes(x, y) { const S = pz.st, n = S.n, cx = Math.floor(x * n), cy = Math.floor(y * n); S.rot[cy][cx] = (S.rot[cy][cx] + 1) % 4; pz.moves++; play("step"); pzDraw(); if (pzPipeFlow(S).size === n * n) pzWin(); },
+};
+function pzMazeMove(dx, dy) {
+  if (pz.kind !== "maze") return; const S = pz.st, { px, py } = S;
+  if (dx === 1 && (px >= S.w - 1 || S.wall[py][px].r)) return; if (dx === -1 && (px <= 0 || S.wall[py][px - 1].r)) return;
+  if (dy === 1 && (py >= S.h - 1 || S.wall[py][px].b)) return; if (dy === -1 && (py <= 0 || S.wall[py - 1][px].b)) return;
+  S.px += dx; S.py += dy; S.trail.add(S.px + "," + S.py); pz.moves++; play("step"); pzDraw();
+  if (S.px === S.gx && S.py === S.gy) pzWin();
+}
+// ---------------- かく ----------------
+const PZ_DRAW = {
+  slide(c, W) { const S = pz.st, n = S.n, cs = W / n; c.clearRect(0, 0, W, W); c.fillStyle = "#2a5a6a"; c.fillRect(0, 0, W, W);
+    for (let i = 0; i < n * n; i++) { const v = S.a[i]; if (!v) continue; const x = (i % n) * cs, y = Math.floor(i / n) * cs, ok = v === i + 1; c.fillStyle = ok ? "#7cdf9a" : "#ffd84a"; c.beginPath(); c.roundRect ? c.roundRect(x + 4, y + 4, cs - 8, cs - 8, 10) : c.rect(x + 4, y + 4, cs - 8, cs - 8); c.fill(); c.fillStyle = "#3a2a00"; c.font = `bold ${cs * 0.45}px sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(v, x + cs / 2, y + cs / 2 + 2); }
+    pzInfo("1から じゅんばんに！"); },
+  lights(c, W) { const S = pz.st, n = S.n, cs = W / n; c.fillStyle = "#1a2a3a"; c.fillRect(0, 0, W, W);
+    for (let i = 0; i < n * n; i++) { const x = (i % n) * cs, y = Math.floor(i / n) * cs; c.fillStyle = S.a[i] ? "#ffe86a" : "#3a4a5a"; c.shadowColor = "#ffe86a"; c.shadowBlur = S.a[i] ? 18 : 0; c.beginPath(); c.roundRect ? c.roundRect(x + 6, y + 6, cs - 12, cs - 12, 12) : c.rect(x + 6, y + 6, cs - 12, cs - 12); c.fill(); }
+    c.shadowBlur = 0; pzInfo(`のこり 💡${S.a.filter((v) => v).length}`); },
+  maze(c, W) { const S = pz.st, cs = W / S.w; c.fillStyle = "#f6f0e0"; c.fillRect(0, 0, W, W);
+    c.fillStyle = "#ffd8e8"; for (const k of S.trail) { const [x, y] = k.split(",").map(Number); c.fillRect(x * cs + 1, y * cs + 1, cs - 2, cs - 2); }
+    c.strokeStyle = "#3a2a5a"; c.lineWidth = Math.max(2, cs * 0.12); c.lineCap = "round"; c.beginPath(); c.moveTo(0, 0); c.lineTo(W, 0); c.moveTo(0, 0); c.lineTo(0, W);
+    for (let y = 0; y < S.h; y++) for (let x = 0; x < S.w; x++) { if (S.wall[y][x].r) { c.moveTo((x + 1) * cs, y * cs); c.lineTo((x + 1) * cs, (y + 1) * cs); } if (S.wall[y][x].b) { c.moveTo(x * cs, (y + 1) * cs); c.lineTo((x + 1) * cs, (y + 1) * cs); } }
+    c.stroke(); c.font = `${cs * 0.75}px serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("⭐", (S.gx + 0.5) * cs, (S.gy + 0.55) * cs); c.fillText("🧸", (S.px + 0.5) * cs, (S.py + 0.55) * cs);
+    pzInfo(`${S.w}×${S.h} の めいろ`); },
+  picross(c, W) { const S = pz.st, n = S.n, off = W * 0.3, cs = (W - off) / n; c.fillStyle = "#fffdf6"; c.fillRect(0, 0, W, W);
+    c.fillStyle = "#2a2a3a"; c.font = `bold ${Math.min(cs * 0.42, 18)}px sans-serif`; c.textAlign = "right"; c.textBaseline = "middle";
+    S.rows.forEach((r, y) => { const ok = JSON.stringify(S.clue(S.cur[y].map((v) => v === 1 ? 1 : 0))) === JSON.stringify(r); c.fillStyle = ok ? "#3aa86a" : "#2a2a3a"; c.fillText(r.join(" "), off - 6, off + (y + 0.5) * cs); });
+    c.textAlign = "center"; c.textBaseline = "bottom";
+    S.cols.forEach((col, x) => { const ok = JSON.stringify(S.clue(S.cur.map((r) => r[x] === 1 ? 1 : 0))) === JSON.stringify(col); c.fillStyle = ok ? "#3aa86a" : "#2a2a3a"; col.slice().reverse().forEach((v, k) => c.fillText(v, off + (x + 0.5) * cs, off - 4 - k * Math.min(cs * 0.45, 19))); });
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = S.cur[y][x], X = off + x * cs, Y = off + y * cs; c.fillStyle = v === 1 ? "#3a3a6a" : "#ffffff"; c.fillRect(X, Y, cs, cs); if (v === 2) { c.strokeStyle = "#d84a4a"; c.lineWidth = 2; c.beginPath(); c.moveTo(X + cs * 0.25, Y + cs * 0.25); c.lineTo(X + cs * 0.75, Y + cs * 0.75); c.moveTo(X + cs * 0.75, Y + cs * 0.25); c.lineTo(X + cs * 0.25, Y + cs * 0.75); c.stroke(); } }
+    c.strokeStyle = "#8a8aa0"; c.lineWidth = 1; for (let i = 0; i <= n; i++) { c.lineWidth = i % 5 === 0 ? 2.5 : 1; c.beginPath(); c.moveTo(off + i * cs, off); c.lineTo(off + i * cs, W); c.moveTo(off, off + i * cs); c.lineTo(W, off + i * cs); c.stroke(); }
+    pzInfo(pz.mark ? "❌ ばつモード（右クリックでも ばつ）" : "✏️ ぬるモード（右クリックで ばつ）"); },
+  pipes(c, W) { const S = pz.st, n = S.n, cs = W / n, wet = pzPipeFlow(S); c.fillStyle = "#2a3a3a"; c.fillRect(0, 0, W, W);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const X = x * cs, Y = y * cs, b = pzPipeMask(S, x, y), w = wet.has(x + "," + y);
+      c.fillStyle = "#3a4a4a"; c.fillRect(X + 1, Y + 1, cs - 2, cs - 2);
+      c.strokeStyle = w ? "#4ac8ff" : "#a0a0a0"; c.lineWidth = cs * 0.24; c.lineCap = "round"; c.beginPath();
+      const cx = X + cs / 2, cy = Y + cs / 2;
+      if (b & 1) { c.moveTo(cx, cy); c.lineTo(cx, Y); } if (b & 2) { c.moveTo(cx, cy); c.lineTo(X + cs, cy); } if (b & 4) { c.moveTo(cx, cy); c.lineTo(cx, Y + cs); } if (b & 8) { c.moveTo(cx, cy); c.lineTo(X, cy); }
+      c.stroke();
+      if (x === S.sx && y === S.sy) { c.font = `${cs * 0.5}px serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("🚰", cx, cy); }
+      else if ([1, 2, 4, 8].includes(b)) { c.fillStyle = w ? "#4ac8ff" : "#a0a0a0"; c.beginPath(); c.arc(cx, cy, cs * 0.2, 0, 7); c.fill(); }
+    }
+    pzInfo(`水が とどいた パイプ：${wet.size}/${n * n}`); },
+};
+// ---- 入口：ボードゲームカフェ ----
+const _openBoardCafe52 = openBoardCafe;
+openBoardCafe = function () { _openBoardCafe52(); try { const L = $("shopList"), row = document.createElement("div"); row.className = "shopRow"; row.innerHTML = `<div><b>🧩 パズルの部屋</b><br><span class="small">5しゅるい × 20ステージ（スライド・ライツアウト・めいろ・ピクロス・パイプ）</span></div><button>あそぶ</button>`; row.querySelector("button").onclick = () => { closeShop(); pzOpen(); }; L.prepend(row); } catch (e) {} };
+// ---- ふにゃモールの ゲーセンにも おく ----
+const _r50Mall52 = r50Mall;
+r50Mall = function (MX, MZ) {
+  _r50Mall52(MX, MZ);
+  for (const [dz, t, col, fn] of [[-2.6, "🎲 フニャダンジョンズ", 0x8a3ad8, () => fdOpen()], [1.6, "🧩 パズルの部屋", 0x3aa8c8, () => pzOpen()]]) {
+    B49(MX - 16.6, 0, MZ + dz, 1.2, 1.9, 1.6, col); r49Mesh(new THREE.BoxGeometry(0.05, 0.8, 1.1), 0, MX - 17.22, 1.4, MZ + dz, { mat: new THREE.MeshBasicMaterial({ color: 0x9fe0ff }) });
+    sign49(t, "#fff", 0.6, MX - 17.4, 2.5, MZ + dz);
+    addSpot(MX - 18.2, MZ + dz, () => `[E] ${t}`, fn, 1.4);
+  }
+};
+
+// =====================================================================
+//  53. ふにゃ田舎島（ランダムに できる 大きな島：動物・桜・紅葉・雪山・天気・朝と夜）
+// =====================================================================
+const SHIMA = { cx: 2600, cz: 0, size: 540, N: 160 };
+AR.shima = { minX: SHIMA.cx - 300, maxX: SHIMA.cx + 300, minZ: -300, maxZ: 300, minY: -30, maxY: 200, name: "ふにゃ田舎島" };
+const _onLand53 = onLand;
+onLand = function (x, z) { if (_onLand53(x, z)) return true; const a = AR.shima; return x > a.minX && x < a.maxX && z > a.minZ && z < a.maxZ; };
+const shima = { w: null, built: false, seed: 0, g: null, H: null, cols: [], spots: [], animals: [], wx: "clear", wxT: 60, flash: 0, peak: null, pier: null, gotPeak: false };
+// ---- ノイズ ----
+function shHash(x, y, s) { let h = (x * 374761393 + y * 668265263 + s * 2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+function shNoise(x, y, s) { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = shHash(xi, yi, s), b = shHash(xi + 1, yi, s), c = shHash(xi, yi + 1, s), d = shHash(xi + 1, yi + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
+function shFbm(x, y, s, o = 5) { let t = 0, amp = 0.5, f = 1; for (let i = 0; i < o; i++) { t += shNoise(x * f, y * f, s + i * 17) * amp; f *= 2.03; amp *= 0.5; } return t; }
+// ---- 高さ ----
+function shHeightRaw(lx, lz) {
+  const s = shima.seed, d = Math.hypot(lx, lz) / 235, mask = Math.max(0, 1 - Math.pow(d, 2.4));
+  const base = shFbm(lx * 0.007, lz * 0.007, s) * 22;
+  const M = shima.mtn, md = Math.hypot(lx - M.x, lz - M.z), mtn = Math.exp(-Math.pow(md / M.r, 2)) * (M.h + shFbm(lx * 0.02, lz * 0.02, s + 5) * 18);
+  const hills = Math.pow(shFbm(lx * 0.012 + 50, lz * 0.012, s + 9), 2) * 16;
+  return mask * (3 + base + mtn + hills) - (1 - mask) * 10 - 2.5;
+}
+function shBiome(lx, lz) { const a = Math.atan2(lz, lx) / (Math.PI * 2) + 0.5 + (shima.seed % 97) / 97; return ((a + (shFbm(lx * 0.006 + 200, lz * 0.006 - 80, shima.seed + 33, 3) - 0.5) * 0.45) % 1 + 1) % 1; } // 0〜1
+function shH(x, z) { // grid から なめらかに
+  const S = SHIMA, H = shima.H; if (!H) return -10;
+  const gx = (x - S.cx + S.size / 2) / S.size * S.N, gz = (z - S.cz + S.size / 2) / S.size * S.N;
+  if (gx < 0 || gz < 0 || gx >= S.N || gz >= S.N) return -12;
+  const ix = Math.floor(gx), iz = Math.floor(gz), fx = gx - ix, fz = gz - iz, n = S.N + 1;
+  const a = H[iz * n + ix], b = H[iz * n + ix + 1], c = H[(iz + 1) * n + ix], d = H[(iz + 1) * n + ix + 1];
+  return fx + fz < 1 ? a + (b - a) * fx + (c - a) * fz : d + (c - d) * (1 - fx) + (b - d) * (1 - fz);
+}
+function shSeason(b) { return b < 0.34 ? "spring" : b < 0.66 ? "summer" : "autumn"; }
+const SH_WATER = 0.4;
+// ---- つくる ----
+function shBuild() {
+  shClear();
+  shima.w = world; shima.built = true;
+  shima.seed = (townSave.shimaSeed = townSave.shimaSeed || Math.floor(Math.random() * 1e6));
+  const rnd = fdRng(shima.seed);
+  const ma = rnd() * Math.PI * 2; shima.mtn = { x: Math.cos(ma) * 85, z: Math.sin(ma) * 85, r: 75 + rnd() * 30, h: 52 + rnd() * 22 };
+  const S = SHIMA, n = S.N + 1, H = new Float32Array(n * n);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) H[j * n + i] = shHeightRaw(i / S.N * S.size - S.size / 2, j / S.N * S.size - S.size / 2);
+  shima.H = H;
+  const G = new THREE.Group(); shima.g = G; world.add(G);
+  const c0 = colliders.length, sp0 = town.spots.length, wc0 = world.children.length;
+  // 地面（色は 高さ・きせつ・坂で かわる）
+  const geo = new THREE.PlaneGeometry(S.size, S.size, S.N, S.N); geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position, cols = new Float32Array(pos.count * 3), C = new THREE.Color(), T = new THREE.Color();
+  let peak = { h: -99 };
+  for (let k = 0; k < pos.count; k++) {
+    const i = k % n, j = Math.floor(k / n), h = H[j * n + i]; pos.setY(k, h);
+    const lx = pos.getX(k), lz = pos.getZ(k), b = shBiome(lx, lz), sea = shSeason(b);
+    const hx = H[j * n + Math.min(S.N, i + 1)] - H[j * n + Math.max(0, i - 1)], hz = H[Math.min(S.N, j + 1) * n + i] - H[Math.max(0, j - 1) * n + i], slope = Math.hypot(hx, hz) / (2 * S.size / S.N);
+    const nv = shNoise(lx * 0.15, lz * 0.15, 7) * 0.12 - 0.06;
+    if (h < SH_WATER + 1.2) C.setHex(h < -1 ? 0xc8b890 : 0xe8d8a0);
+    else { C.setHex(sea === "spring" ? 0x84c262 : sea === "summer" ? 0x4a9a38 : 0xb09a44); if (sea === "autumn" && shNoise(lx * 0.05, lz * 0.05, 3) > 0.6) C.lerp(T.setHex(0xd8803a), 0.35); }
+    if (slope > 0.75) C.lerp(T.setHex(0x8a8478), Math.min(1, (slope - 0.75) * 2.5));
+    const snowLine = 50 + shNoise(lx * 0.04, lz * 0.04, 11) * 6; if (h > snowLine) C.lerp(T.setHex(0xfafcff), Math.min(1, (h - snowLine) / 4));
+    C.offsetHSL(0, 0, nv); cols[k * 3] = C.r; cols[k * 3 + 1] = C.g; cols[k * 3 + 2] = C.b;
+    if (h > peak.h) peak = { h, x: lx + S.cx, z: lz + S.cz };
+  }
+  geo.setAttribute("color", new THREE.BufferAttribute(cols, 3)); geo.computeVertexNormals();
+  const ground = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })); ground.position.set(S.cx, 0, S.cz); ground.receiveShadow = true; G.add(ground);
+  colliders.push({ minX: S.cx - S.size / 2, maxX: S.cx + S.size / 2, minZ: S.cz - S.size / 2, maxZ: S.cz + S.size / 2, minY: -40, maxY: 130, sl: shH, hide: false });
+  const A = AR.shima; for (const [x, z, w, d] of [[A.minX, 0, 2, 600], [A.maxX, 0, 2, 600], [S.cx, A.minZ, 600, 2], [S.cx, A.maxZ, 600, 2]]) colliders.push({ minX: x - w / 2, maxX: x + w / 2, minY: -40, maxY: 300, minZ: z - d / 2, maxZ: z + d / 2, hide: false });
+  // 海
+  const wt = noiseTexture("#3a9ad8", 30, 90, true);
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshPhongMaterial({ map: wt, color: 0xffffff, transparent: true, opacity: 0.82, shininess: 90, specular: 0x88aacc, depthWrite: false }));
+  water.rotation.x = -Math.PI / 2; water.position.set(S.cx, SH_WATER, S.cz); water.renderOrder = 2; G.add(water); shima.waterTex = wt;
+  // 木・花・草・岩（インスタンスで かるく）
+  shPlants(G, rnd);
+  // 場所：船着き場・神社・小屋・山頂
+  shPlaces(G, rnd, peak);
+  shAnimals(G, rnd);
+  shSky(G);
+  // あとで消せるように おぼえる
+  shima.cols = colliders.slice(c0); shima.spots = town.spots.slice(sp0);
+  for (const o of world.children.slice(wc0)) if (o !== G) G.attach(o);
+  G.traverse((o) => { if (o.isInstancedMesh) o.frustumCulled = false; });
+  G.visible = advArea() === "shima";
+}
+function shClear() {
+  if (shima.g) { shima.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); if (shima.g.parent) shima.g.parent.remove(shima.g); }
+  if (shima.cols.length) colliders = colliders.filter((c) => !shima.cols.includes(c));
+  if (shima.spots.length) town.spots = town.spots.filter((s) => !shima.spots.includes(s));
+  shima.g = null; shima.cols = []; shima.spots = []; shima.animals = []; shima.gotPeak = false;
+}
+function shRandLand(rnd, minH, maxH, maxSlope = 0.7, tries = 40) {
+  for (let t = 0; t < tries; t++) {
+    const x = SHIMA.cx + (rnd() - 0.5) * 470, z = SHIMA.cz + (rnd() - 0.5) * 470, h = shH(x, z);
+    if (h < minH || h > maxH) continue;
+    const sl = Math.hypot(shH(x + 2, z) - shH(x - 2, z), shH(x, z + 2) - shH(x, z - 2)) / 4; if (sl > maxSlope) continue;
+    return { x, z, h };
+  }
+  return null;
+}
+function shPlants(G, rnd) {
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Sv = new V3(), P = new V3(), E = new THREE.Euler(), col = new THREE.Color();
+  const list = { round: [], pine: [], snowcap: [], trunk: [] };
+  for (let i = 0; i < 4200; i++) {
+    const p = shRandLand(rnd, SH_WATER + 1.6, 56, 0.85, 3); if (!p) continue;
+    const lx = p.x - SHIMA.cx, lz = p.z - SHIMA.cz, sea = shSeason(shBiome(lx, lz)), dense = shNoise(lx * 0.02, lz * 0.02, 21);
+    if (dense < 0.4 && p.h < 40) continue; // 草原（木が少ない所）
+    const s = 0.8 + rnd() * 0.7;
+    if (p.h > 40 || (sea === "summer" && rnd() < 0.25)) { list.pine.push({ ...p, s, snow: p.h > 47 }); list.trunk.push({ ...p, s: s * 0.9, th: 1.6 }); continue; }
+    let c;
+    if (sea === "spring") c = rnd() < 0.62 ? pick([0xffb7d5, 0xffc8e0, 0xff9cc8, 0xfff0f6]) : pick([0x9ad86a, 0x7cc85a]);
+    else if (sea === "summer") c = pick([0x3e9a3a, 0x4aa840, 0x2e8a34, 0x5ab84a]);
+    else c = pick([0xe84a2a, 0xff7a2a, 0xffb02a, 0xd8382a, 0xffd23a, 0xb8402a]);
+    list.round.push({ ...p, s, c }); list.trunk.push({ ...p, s, th: 2.2 });
+  }
+  const trunkG = new THREE.CylinderGeometry(0.22, 0.34, 1, 6); trunkG.translate(0, 0.5, 0);
+  const tr = new THREE.InstancedMesh(trunkG, new THREE.MeshLambertMaterial({ color: 0x7a5236 }), list.trunk.length);
+  list.trunk.forEach((t, i) => { M.compose(P.set(t.x, t.h - 0.2, t.z), Q.identity(), Sv.set(t.s, t.th * t.s, t.s)); tr.setMatrixAt(i, M); });
+  tr.castShadow = true; G.add(tr);
+  const roundG = new THREE.IcosahedronGeometry(1.7, 1);
+  const rm = new THREE.InstancedMesh(roundG, new THREE.MeshLambertMaterial({ color: 0xffffff }), list.round.length);
+  list.round.forEach((t, i) => { E.set(rnd(), rnd() * 6, 0); Q.setFromEuler(E); M.compose(P.set(t.x, t.h + 2.6 * t.s, t.z), Q, Sv.set(t.s * (1 + rnd() * 0.3), t.s * 0.9, t.s * (1 + rnd() * 0.3))); rm.setMatrixAt(i, M); rm.setColorAt(i, col.setHex(t.c).offsetHSL(0, 0, rnd() * 0.08 - 0.04)); });
+  rm.castShadow = true; G.add(rm);
+  const pineG = new THREE.ConeGeometry(1.5, 4.2, 7); pineG.translate(0, 2.1, 0);
+  const pm = new THREE.InstancedMesh(pineG, new THREE.MeshLambertMaterial({ color: 0xffffff }), list.pine.length);
+  const snows = list.pine.filter((t) => t.snow);
+  const sm = new THREE.InstancedMesh(new THREE.ConeGeometry(1.0, 1.6, 7).translate(0, 0.8, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), Math.max(1, snows.length));
+  list.pine.forEach((t, i) => { M.compose(P.set(t.x, t.h + 1.1 * t.s, t.z), Q.identity(), Sv.set(t.s, t.s * (1 + rnd() * 0.4), t.s)); pm.setMatrixAt(i, M); pm.setColorAt(i, col.setHex(t.snow ? 0x3a6a4a : 0x2e6a3a).offsetHSL(0, 0, rnd() * 0.06)); });
+  snows.forEach((t, i) => { M.compose(P.set(t.x, t.h + 1.1 * t.s + 3.0 * t.s, t.z), Q.identity(), Sv.set(t.s, t.s, t.s)); sm.setMatrixAt(i, M); });
+  sm.count = snows.length; pm.castShadow = true; G.add(pm); G.add(sm);
+  // 花・草
+  const flowers = [], grass = [];
+  for (let i = 0; i < 9000 && flowers.length < 2600; i++) {
+    const p = shRandLand(rnd, SH_WATER + 1.4, 36, 0.6, 1); if (!p) continue;
+    const lx = p.x - SHIMA.cx, lz = p.z - SHIMA.cz, sea = shSeason(shBiome(lx, lz)), fl = shNoise(lx * 0.03, lz * 0.03, 41);
+    if (fl > 0.55) flowers.push({ ...p, c: sea === "spring" ? pick([0xff6a9a, 0xffe04a, 0xffffff, 0xff9ad0]) : sea === "summer" ? pick([0x6aa8ff, 0xffffff, 0xd08aff, 0xffe04a]) : pick([0xe8282a, 0xff6a2a, 0xffd04a]) });
+    else if (grass.length < 3500) grass.push(p);
+  }
+  const fm = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.16, 0), new THREE.MeshBasicMaterial({ color: 0xffffff }), flowers.length);
+  flowers.forEach((f, i) => { M.compose(P.set(f.x, f.h + 0.3, f.z), Q.identity(), Sv.set(1, 0.7, 1)); fm.setMatrixAt(i, M); fm.setColorAt(i, col.setHex(f.c)); }); G.add(fm);
+  const stems = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.3, 3).translate(0, 0.15, 0), new THREE.MeshLambertMaterial({ color: 0x3a8a2a }), flowers.length);
+  flowers.forEach((f, i) => { M.compose(P.set(f.x, f.h, f.z), Q.identity(), Sv.set(1, 1, 1)); stems.setMatrixAt(i, M); }); G.add(stems);
+  const gm = new THREE.InstancedMesh(new THREE.ConeGeometry(0.12, 0.6, 3).translate(0, 0.3, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), grass.length);
+  grass.forEach((g, i) => { E.set((rnd() - 0.5) * 0.4, rnd() * 6, (rnd() - 0.5) * 0.4); Q.setFromEuler(E); M.compose(P.set(g.x, g.h, g.z), Q, Sv.set(1, 0.6 + rnd() * 0.8, 1)); gm.setMatrixAt(i, M); const sea = shSeason(shBiome(g.x - SHIMA.cx, g.z - SHIMA.cz)); gm.setColorAt(i, col.setHex(sea === "autumn" ? 0xb8a03a : sea === "spring" ? 0x7ad05a : 0x3e9a32)); }); G.add(gm);
+  // 岩
+  const rocks = []; for (let i = 0; i < 260; i++) { const p = shRandLand(rnd, -2, 60, 2, 2); if (p) rocks.push(p); }
+  const rk = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0x9a948a }), rocks.length);
+  rocks.forEach((r, i) => { E.set(rnd() * 3, rnd() * 3, rnd() * 3); Q.setFromEuler(E); const s = 0.4 + rnd() * 1.6; M.compose(P.set(r.x, r.h, r.z), Q, Sv.set(s, s * 0.7, s)); rk.setMatrixAt(i, M); rk.setColorAt(i, col.setHex(r.h > 40 ? 0xe8eef4 : 0x9a948a).offsetHSL(0, 0, rnd() * 0.1 - 0.05)); });
+  rk.castShadow = true; G.add(rk);
+}
+function shPlaces(G, rnd, peak) {
+  const S = SHIMA;
+  // 船着き場：南の海岸を さがす
+  let px = S.cx, pz = S.cz, ang = rnd() * Math.PI * 2;
+  for (let t = 0; t < 12; t++) { let r = 0; for (; r < 260; r += 2) if (shH(S.cx + Math.cos(ang) * r, S.cz + Math.sin(ang) * r) < SH_WATER - 0.2 && r > 60) break; px = S.cx + Math.cos(ang) * r; pz = S.cz + Math.sin(ang) * r; if (r < 250) break; ang += 0.5; }
+  const ix = -Math.cos(ang), iz = -Math.sin(ang), land = { x: px + ix * 10, z: pz + iz * 10 };
+  for (let k = 0; k < 8; k++) { if (shH(land.x, land.z) > SH_WATER + 0.6) break; land.x += ix * 3; land.z += iz * 3; }
+  const pierRy = Math.atan2(ix, iz);
+  for (let k = -2; k < 7; k++) { const x = px - ix * k * 2, z = pz - iz * k * 2; const b = new THREE.Mesh(new THREE.BoxGeometry(3, 0.3, 2.1), r49Mat(0xa07a50)); b.position.set(x, SH_WATER + 0.5, z); b.rotation.y = pierRy; G.add(b); colliders.push({ minX: x - 1.5, maxX: x + 1.5, minY: -5, maxY: SH_WATER + 0.65, minZ: z - 1.5, maxZ: z + 1.5, hide: false }); }
+  const boat = new THREE.Group(); const hull = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.8, 5), r49Mat(0xffffff)); boat.add(hull); const st = new THREE.Mesh(new THREE.BoxGeometry(2.24, 0.25, 5.04), r49Mat(0x3a8ad8)); st.position.y = 0.2; boat.add(st); toonify(boat);
+  boat.position.set(px - ix * 15 + iz * 3, SH_WATER + 0.3, pz - iz * 15 - ix * 3); boat.rotation.y = pierRy; G.add(boat); shima.boat = boat;
+  shima.pier = { x: land.x, z: land.z, ry: Math.atan2(-ix, -iz) };
+  const lh = shH(land.x, land.z);
+  const sg = sign49("🚤 ふにゃ田舎島 ふなつきば", "#ffffff", 1.1, land.x, lh + 3, land.z, "#3a6a8a");
+  addSpot(land.x, land.z, () => "[E] 🚤 のどか村へ もどる ／ 🎲 島を つくりなおす", shPierMenu, 2.6, lh);
+  // 神社
+  const sp = shRandLand(rnd, 6, 26, 0.25, 200);
+  if (sp) {
+    const ry = rnd() * 6, f = (dx, dz) => [sp.x + Math.cos(ry) * dx - Math.sin(ry) * dz, sp.z + Math.sin(ry) * dx + Math.cos(ry) * dz];
+    for (const s of [-1, 1]) { const [x, z] = f(s * 2.2, -6); r49Mesh(new THREE.CylinderGeometry(0.25, 0.28, 4.4, 8), 0xd83a2a, x, shH(x, z) + 2.2, z, { parent: G }); }
+    const [tx, tz] = f(0, -6), th = shH(tx, tz); const k1 = r49Mesh(new THREE.BoxGeometry(6.2, 0.4, 0.6), 0xd83a2a, tx, th + 4.3, tz, { parent: G }); k1.rotation.y = -ry; const k2 = r49Mesh(new THREE.BoxGeometry(5, 0.25, 0.4), 0xd83a2a, tx, th + 3.5, tz, { parent: G }); k2.rotation.y = -ry;
+    const hh = sp.h; const hall = r49Mesh(new THREE.BoxGeometry(5, 3, 4), 0xc89a6a, sp.x, hh + 1.3, sp.z, { parent: G }); hall.rotation.y = -ry;
+    const roof = r49Mesh(new THREE.ConeGeometry(4.6, 2.2, 4), 0x4a3a2e, sp.x, hh + 3.9, sp.z, { parent: G }); roof.rotation.y = -ry + Math.PI / 4;
+    colliders.push({ minX: sp.x - 2.4, maxX: sp.x + 2.4, minY: hh - 2, maxY: hh + 2.8, minZ: sp.z - 2.4, maxZ: sp.z + 2.4, hide: false });
+    const [ax, az] = f(0, -3.4);
+    addSpot(ax, az, () => "[E] 🙏 おまいり する", () => { play("rare"); showMsg("⛩️ 島の 神社", `🙏 パンパン！<br><br><b style="font-size:22px">${pick(["大吉！ 島の 動物と なかよく なれるよ", "中吉！ きれいな けしきが 見られるよ", "吉！ のんびり さんぽ しよう", "小吉！ 雨の 日は 花が きれい"])}</b>`, [{ label: "とじる", fn: () => { controls = true; } }]); }, 2.4, shH(ax, az));
+    sign49("⛩️ 島の神社", "#ffffff", 0.9, tx, th + 5.4, tz, "#a83a2a");
+  }
+  // 小屋とベンチ
+  for (let k = 0; k < 2; k++) {
+    const cp = shRandLand(rnd, 3, 20, 0.2, 200); if (!cp) continue;
+    const h = cp.h; r49Mesh(new THREE.BoxGeometry(6, 3.2, 5), 0xb88a5a, cp.x, h + 1.4, cp.z, { parent: G }); const rf = r49Mesh(new THREE.ConeGeometry(5, 2.4, 4), 0x8a3a2a, cp.x, h + 4.2, cp.z, { parent: G }); rf.rotation.y = Math.PI / 4;
+    r49Mesh(new THREE.BoxGeometry(1.2, 2, 0.1), 0x6a4a2a, cp.x, h + 1, cp.z - 2.52, { parent: G });
+    colliders.push({ minX: cp.x - 3, maxX: cp.x + 3, minY: h - 2, maxY: h + 3, minZ: cp.z - 2.5, maxZ: cp.z + 2.5, hide: false });
+    const bx = cp.x + 4.5, bz = cp.z - 3, bh = shH(bx, bz); r49Mesh(new THREE.BoxGeometry(2.2, 0.15, 0.6), 0x8a5a3a, bx, bh + 0.5, bz, { parent: G });
+    addSpot(bx, bz, () => "[E] 🪑 ベンチに すわる", () => sitDown(bx, bh + 0.55, bz, Math.PI), 1.4, bh);
+  }
+  // 山頂
+  shima.peak = peak;
+  const ph = shH(peak.x, peak.z); r49Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.4, 5), 0x8a5a3a, peak.x, ph + 1.2, peak.z, { parent: G });
+  sign49("🏔️ ちょうじょう", "#3a3a3a", 1, peak.x, ph + 2.8, peak.z, "#ffffff");
+}
+function shPierMenu() {
+  showMsg("🚤 ふなつきば", "どうする？<br><span class=\"small\">島を つくりなおすと、山・森・花・動物の 場所が ぜんぶ かわるよ</span>", [
+    { label: "🚤 のどか村へ もどる", fn: () => { controls = true; advFade(true, 500); setTimeout(() => { advWarp(1752, 0.4, 800, -Math.PI / 2, ""); advFade(false, 600); }, 520); } },
+    { label: "🎲 あたらしい島を つくる", fn: () => { controls = true; advFade(true, 500); setTimeout(() => { townSave.shimaSeed = Math.floor(Math.random() * 1e6); saveTown(true); shBuild(); shGoIsland(true); }, 520); } },
+    { label: "やめる", fn: () => { controls = true; } },
+  ]);
+}
+function shGoIsland(noFade) {
+  if (shima.w !== world) shBuild();
+  const go = () => { const P = shima.pier; advWarp(P.x, shH(P.x, P.z) + 0.6, P.z, P.ry, ""); advFade(false, 700); hype("🏝️ ふにゃ田舎島", "ランダムに できた 島。たんけんしよう！", "#9fe0ff"); };
+  if (noFade) go(); else { advFade(true, 500); setTimeout(go, 520); }
+}
+// ---- 動物 ----
+const SH_ANI = {
+  deer: { n: "🦌 シカ", body: 0xa8703a, s: 1.2, legs: 0.9, speed: 3.2, shy: 7, horn: 1 },
+  rabbit: { n: "🐰 ウサギ", body: 0xf4f0ea, s: 0.45, legs: 0.2, speed: 4, shy: 5, hop: 1, ears: 1 },
+  fox: { n: "🦊 キツネ", body: 0xe8802a, s: 0.7, legs: 0.4, speed: 4.2, shy: 6, tail: 0xffffff },
+  bear: { n: "🐻 クマ", body: 0x6a4a32, s: 1.5, legs: 0.6, speed: 1.6, shy: 0 },
+  squirrel: { n: "🐿️ リス", body: 0xb86a3a, s: 0.3, legs: 0.12, speed: 3.5, shy: 4, hop: 1, tail: 0xb86a3a },
+  sheep: { n: "🐑 ヒツジ", body: 0xffffff, s: 1.0, legs: 0.5, speed: 1.2, shy: 0, fluffy: 1 },
+  tanuki: { n: "🦝 タヌキ", body: 0x7a6a5a, s: 0.6, legs: 0.3, speed: 2.4, shy: 4 },
+};
+function shMakeAnimal(k) {
+  const A = SH_ANI[k], g = new THREE.Group(), m = r49Mat(A.body), dark = r49Mat(0x2a2a2a);
+  const body = new THREE.Mesh(A.fluffy ? new THREE.IcosahedronGeometry(0.6, 1) : new THREE.SphereGeometry(0.5, 10, 8), m); body.scale.set(0.8, 0.75, 1.25); body.position.y = A.legs + 0.35; g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), m); head.position.set(0, A.legs + 0.75, 0.6); g.add(head);
+  for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 5), dark); e.position.set(s * 0.13, A.legs + 0.82, 0.88); g.add(e); }
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 5), dark); nose.position.set(0, A.legs + 0.72, 0.92); g.add(nose);
+  const legs = [];
+  for (const [x, z] of [[-0.22, 0.32], [0.22, 0.32], [-0.22, -0.32], [0.22, -0.32]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, A.legs + 0.2, 5), A.fluffy ? dark : m); l.position.set(x, (A.legs + 0.2) / 2, z); g.add(l); legs.push(l); }
+  if (A.ears) for (const s of [-1, 1]) { const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.5, 6), m); ear.position.set(s * 0.12, A.legs + 1.15, 0.55); g.add(ear); }
+  else for (const s of [-1, 1]) { const ear = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.2, 5), m); ear.position.set(s * 0.17, A.legs + 1.02, 0.55); g.add(ear); }
+  if (A.horn) for (const s of [-1, 1]) { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.6, 4), r49Mat(0xe8d8b0)); h.position.set(s * 0.15, A.legs + 1.2, 0.5); h.rotation.z = s * -0.4; g.add(h); }
+  if (A.tail) { const t = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), r49Mat(A.tail)); t.scale.set(0.8, 0.8, 1.6); t.position.set(0, A.legs + 0.55, -0.7); g.add(t); }
+  g.scale.setScalar(A.s); toonify(g); g.legs = legs; return g;
+}
+function shAnimals(G, rnd) {
+  const kinds = Object.keys(SH_ANI);
+  for (let i = 0; i < 34; i++) {
+    const k = kinds[i % kinds.length], p = shRandLand(rnd, SH_WATER + 1.5, k === "sheep" ? 18 : 38, 0.5, 60); if (!p) continue;
+    const m = shMakeAnimal(k); m.position.set(p.x, p.h, p.z); G.add(m);
+    const a = { k, m, x: p.x, z: p.z, tx: p.x, tz: p.z, ry: rnd() * 6, t: rnd() * 5, idle: rnd() * 3, flee: 0, home: { x: p.x, z: p.z } };
+    a.spot = addSpot(p.x, p.z, () => `[E] 🤚 ${SH_ANI[k].n}を なでる`, () => shPet(a), 1.8, p.h); if (a.spot.ring) a.spot.ring.visible = false;
+    shima.animals.push(a);
+  }
+  // 鳥のむれ
+  const birds = new THREE.Group(); for (let i = 0; i < 14; i++) { const b = new THREE.Group(); for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.04, 0.25), new THREE.MeshBasicMaterial({ color: 0xffffff })); w.position.x = s * 0.35; b.add(w); b["w" + s] = w; } b.userData.o = i; birds.add(b); }
+  G.add(birds); shima.birds = birds;
+  // ちょうちょ
+  const bf = new THREE.Group(); for (let i = 0; i < 24; i++) { const b = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.18), new THREE.MeshBasicMaterial({ color: pick([0xffe04a, 0xffffff, 0xff9ad0, 0x9ad0ff]), side: THREE.DoubleSide })); b.userData.o = rnd() * 10; bf.add(b); } G.add(bf); shima.bflies = bf;
+}
+function shPet(a) {
+  const A = SH_ANI[a.k];
+  if (A.shy && a.flee > 0) { atoast(`${A.n}は にげちゃった…… そーっと 近づこう（Shift で しずかに）`, 2000); return; }
+  a.idle = 4; play("squish"); popText(a.x, a.m.position.y + 1.6, a.z, `💕 ${A.n}`, "#ff8ac0");
+  const z = (townSave.shimaPets = townSave.shimaPets || {}); if (!z[a.k]) { z[a.k] = 1; saveTown(true); const n = Object.keys(z).length; agotCoins(15, `${A.n}と なかよくなった！（${n}/${Object.keys(SH_ANI).length}）`); if (n === Object.keys(SH_ANI).length) hype("🐾 島の 動物と ぜんぶ なかよし！", "", "#ffd84a"); }
+}
+// ---- 空・天気のつぶ ----
+function shSky(G) {
+  const mk = (n, col, size) => { const g = new THREE.BufferGeometry(), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = (Math.random() - 0.5) * 70; a[i * 3 + 1] = Math.random() * 40; a[i * 3 + 2] = (Math.random() - 0.5) * 70; } g.setAttribute("position", new THREE.BufferAttribute(a, 3)); const p = new THREE.Points(g, new THREE.PointsMaterial({ color: col, size, transparent: true, opacity: 0.85, depthWrite: false })); p.frustumCulled = false; p.visible = false; G.add(p); return p; };
+  shima.rain = mk(1400, 0xb8d8ff, 0.2); shima.snow = mk(900, 0xffffff, 0.3); shima.petal = mk(260, 0xffb7d5, 0.22); shima.leaf = mk(200, 0xff8a2a, 0.24);
+  const sg = new THREE.BufferGeometry(), sa = new Float32Array(1500 * 3);
+  for (let i = 0; i < 1500; i++) { const u = Math.random() * Math.PI * 2, v = Math.random() * 0.48 * Math.PI; sa[i * 3] = Math.cos(u) * Math.cos(v) * 380; sa[i * 3 + 1] = Math.sin(v) * 380 + 10; sa[i * 3 + 2] = Math.sin(u) * Math.cos(v) * 380; }
+  sg.setAttribute("position", new THREE.BufferAttribute(sa, 3)); shima.stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, transparent: true, depthWrite: false })); shima.stars.frustumCulled = false; G.add(shima.stars);
+  const bolt = new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 9 }, () => new V3())), new THREE.LineBasicMaterial({ color: 0xffffcc })); bolt.visible = false; bolt.frustumCulled = false; G.add(bolt); shima.bolt = bolt;
+}
+const SH_WX = { clear: "☀️ 晴れ", cloudy: "☁️ くもり", rain: "🌧️ 雨", thunder: "⛈️ かみなり", snow: "❄️ 雪" };
+function shWeatherTick(dt) {
+  shima.wxT -= dt;
+  if (shima.wxT <= 0) { shima.wxT = rand(70, 160); const r = Math.random(); const nw = r < 0.4 ? "clear" : r < 0.58 ? "cloudy" : r < 0.78 ? "rain" : r < 0.9 ? "thunder" : "snow"; if (nw !== shima.wx) { shima.wx = nw; atoast(`島の 天気が かわった：${SH_WX[nw]}`, 2200); } }
+  const high = me.pos.y > 46, wx = shima.wx, P = me.pos;
+  const lx = P.x - SHIMA.cx, lz = P.z - SHIMA.cz, sea = shSeason(shBiome(lx, lz));
+  const show = { rain: (wx === "rain" || wx === "thunder") && !high, snow: wx === "snow" || high, petal: sea === "spring" && wx !== "rain" && !high, leaf: sea === "autumn" && !high };
+  for (const k of ["rain", "snow", "petal", "leaf"]) {
+    const p = shima[k]; p.visible = show[k]; if (!show[k]) continue;
+    p.position.set(P.x, P.y - 8, P.z);
+    const a = p.geometry.attributes.position, arr = a.array, fall = k === "rain" ? 26 : k === "snow" ? 2.4 : 1.4, drift = k === "rain" ? 0 : 1;
+    for (let i = 0; i < arr.length; i += 3) { arr[i + 1] -= fall * dt; arr[i] += Math.sin(gameTime * 1.3 + i) * drift * dt; if (arr[i + 1] < 0) { arr[i + 1] = 40; arr[i] = (Math.random() - 0.5) * 70; arr[i + 2] = (Math.random() - 0.5) * 70; } }
+    a.needsUpdate = true;
+  }
+  // かみなり
+  if (wx === "thunder" && Math.random() < dt * 0.12) {
+    shima.flash = 0.25; play("thunder"); shake = Math.max(shake, 0.1);
+    const bx = P.x + rand(-80, 80), bz = P.z + rand(-80, 80), gy = shH(bx, bz), pts = shima.bolt.geometry.attributes.position;
+    for (let i = 0; i < 9; i++) pts.setXYZ(i, bx + (i ? rand(-3, 3) : 0), 90 - i * (90 - gy) / 8, bz + (i ? rand(-3, 3) : 0)); pts.needsUpdate = true; shima.bolt.visible = true;
+  }
+  if (shima.flash > 0) { shima.flash -= dt; if (shima.flash <= 0) shima.bolt.visible = false; }
+}
+// ---- 空の色（朝・昼・夕方・夜 ＋ 天気） ----
+function shLook() {
+  const h = hourOf(worldT()), df = typeof dayF !== "undefined" ? dayF : 1;
+  const C = new THREE.Color(), T = new THREE.Color();
+  // 時間の 色
+  const keys = [[0, 0x0a1030], [4.5, 0x1a2050], [5.8, 0xff9a6a], [7.5, 0x9fd8ff], [16, 0x9fd8ff], [17.6, 0xffa060], [18.8, 0x5a3a7a], [20, 0x0a1030], [24, 0x0a1030]];
+  for (let i = 0; i < keys.length - 1; i++) if (h >= keys[i][0] && h < keys[i + 1][0]) { const u = (h - keys[i][0]) / (keys[i + 1][0] - keys[i][0]); C.setHex(keys[i][1]).lerp(T.setHex(keys[i + 1][1]), u); break; }
+  const wx = shima.wx, gray = wx === "rain" || wx === "thunder" ? 0.55 : wx === "cloudy" || wx === "snow" ? 0.35 : 0;
+  if (gray) C.lerp(T.setHex(0x8a96a2).multiplyScalar(0.35 + 0.65 * df), gray);
+  scene.background.copy(C);
+  if (scene.fog) { scene.fog.color.copy(C).lerp(T.setHex(0xffffff), 0.12 * df); scene.fog.near = wx === "rain" || wx === "snow" ? 60 : 110; scene.fog.far = wx === "rain" || wx === "snow" ? 260 : 480; adv.fogSet = true; }
+  const dark = 1 - gray * 0.45;
+  hemi.intensity = (0.4 + 0.5 * df) * dark + (shima.flash > 0 ? 1.4 : 0); sun.intensity = (0.08 + 0.8 * df) * (1 - gray * 0.7);
+  if (town.sky) { town.sky.mat.uniforms.top.value.copy(C).multiplyScalar(0.75); town.sky.mat.uniforms.bottom.value.copy(scene.fog ? scene.fog.color : C); for (const c of town.sky.clouds) c.visible = false; }
+  const WF = town.weatherFx; if (WF) { const o = WF.p || WF.g; if (o && o.visible !== undefined) o.visible = false; }
+  if (shima.stars) { shima.stars.visible = df < 0.4 && !gray; shima.stars.position.copy(camera.position); shima.stars.material.opacity = Math.min(1, (0.4 - df) * 4); }
+}
+const _advAreaLook53 = advAreaLook;
+advAreaLook = function (a, dt) { if (a === "shima" && shima.g) { shLook(); return; } return _advAreaLook53(a, dt); };
+// ---- 毎フレーム ----
+ADV_UPD2.shima = (dt, a) => {
+  if (mode !== "town") return;
+  if (a === "shima" && shima.w !== world) { try { shBuild(); } catch (e) { console.error("shima", e); } }
+  if (shima.g) shima.g.visible = a === "shima";
+  if (a !== "shima" || !shima.g) return;
+  shima.waterTex.offset.x += dt * 0.01; shima.waterTex.offset.y = Math.sin(gameTime * 0.3) * 0.03;
+  if (shima.boat) { shima.boat.position.y = SH_WATER + 0.3 + Math.sin(gameTime * 1.4) * 0.12; shima.boat.rotation.z = Math.sin(gameTime * 1.1) * 0.05; }
+  shWeatherTick(dt);
+  // 動物
+  const P = me.pos, sneaking = keys && (keys.ShiftLeft || keys.ShiftRight);
+  for (const an of shima.animals) {
+    const A = SH_ANI[an.k], d = Math.hypot(an.x - P.x, an.z - P.z);
+    if (d > 110) continue;
+    an.t += dt;
+    if (A.shy && d < A.shy * (sneaking ? 0.35 : 1) && !adv.cut) { an.flee = 2.5; const ax = an.x - P.x, az = an.z - P.z, l = Math.hypot(ax, az) || 1; an.tx = an.x + ax / l * 14; an.tz = an.z + az / l * 14; }
+    if (an.flee > 0) an.flee -= dt;
+    let moving = false;
+    if (an.idle > 0) an.idle -= dt;
+    else {
+      const dx = an.tx - an.x, dz = an.tz - an.z, l = Math.hypot(dx, dz);
+      if (l < 0.5) { an.idle = rand(1.5, 5); const r = 6 + Math.random() * 16, t = Math.random() * 6.28; an.tx = an.home.x + Math.cos(t) * r; an.tz = an.home.z + Math.sin(t) * r; }
+      else {
+        const sp = A.speed * (an.flee > 0 ? 1.8 : 1) * dt, nx = an.x + dx / l * sp, nz = an.z + dz / l * sp;
+        if (shH(nx, nz) > SH_WATER + 0.8) { an.x = nx; an.z = nz; moving = true; } else an.idle = 0.5, an.tx = an.home.x, an.tz = an.home.z;
+        an.ry = Math.atan2(dx, dz);
+      }
+    }
+    const gy = shH(an.x, an.z);
+    an.m.position.set(an.x, gy + (A.hop && moving ? Math.abs(Math.sin(an.t * 10)) * 0.35 : 0), an.z);
+    an.m.rotation.y += ((an.ry - an.m.rotation.y + Math.PI * 3) % (Math.PI * 2) - Math.PI) * Math.min(1, dt * 6);
+    if (!A.hop) an.m.legs.forEach((l, i) => { l.rotation.x = moving ? Math.sin(an.t * 9 + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI : 0)) * 0.5 : 0; });
+    if (an.k === "sheep" && !moving && Math.random() < dt * 0.05) popText(an.x, gy + 1.8, an.z, "メェ〜", "#ffffff");
+    an.spot.x = an.x; an.spot.z = an.z; an.spot.y = gy;
+  }
+  // 鳥とちょうちょ
+  if (shima.birds) { const t = gameTime * 0.25; shima.birds.children.forEach((b) => { const o = b.userData.o, r = 30 + (o % 4) * 4, a2 = t + o * 0.35; b.position.set(SHIMA.cx + Math.cos(a2) * r + Math.cos(t * 0.3) * 60, 34 + Math.sin(o + gameTime) * 2, SHIMA.cz + Math.sin(a2) * r * 0.7 + Math.sin(t * 0.3) * 60); b.rotation.y = -a2; const f = Math.sin(gameTime * 8 + o) * 0.6; b["w-1"].rotation.z = f; b["w1"].rotation.z = -f; }); }
+  if (shima.bflies) { const lx = P.x - SHIMA.cx, lz = P.z - SHIMA.cz, on = shSeason(shBiome(lx, lz)) !== "autumn" && dayF > 0.5 && shima.wx !== "rain" && shima.wx !== "thunder"; shima.bflies.visible = on; if (on) shima.bflies.children.forEach((b, i) => { const o = b.userData.o + gameTime * 0.6; const x = P.x + Math.cos(o * 0.7 + i) * (6 + i % 5 * 2), z = P.z + Math.sin(o * 0.9 + i * 2) * (6 + i % 4 * 2); b.position.set(x, shH(x, z) + 0.8 + Math.sin(o * 3) * 0.3, z); b.scale.x = 0.4 + Math.abs(Math.sin(gameTime * 14 + i)); }); }
+  // 山頂ボーナス
+  if (shima.peak && !shima.gotPeak && Math.hypot(P.x - shima.peak.x, P.z - shima.peak.z) < 8 && P.y > shima.peak.h - 4) { shima.gotPeak = true; agotCoins(50, "🏔️ ちょうじょうに ついた！ いい けしき！"); hype("🏔️ ちょうじょう！", `${Math.round(shima.peak.h)}m`, "#ffffff"); }
+  adv.status = (adv.status ? adv.status + " " : "") + `🏝️ ${SH_WX[shima.wx]}`;
+};
+// 島の 温度：高いほど さむい・雪は さむい
+const _envTemp53 = envTemp;
+envTemp = function () { const a = mode === "town" ? advArea() : null; if (a !== "shima") return _envTemp53(); const h = hourOf(worldT()); let t = 22 + 5 * Math.cos((h - 14) / 24 * Math.PI * 2) - Math.max(0, me.pos.y) * 0.32; if (shima.wx === "rain" || shima.wx === "thunder") t -= 5; if (shima.wx === "snow") t -= 10; return Math.round(t); };
+// ---- 入口：のどか村の 川の ふなつきば ----
+const _r49BuildInaka53 = r49BuildInaka;
+r49BuildInaka = function () {
+  _r49BuildInaka53();
+  const x = 1758, z = 800;
+  B49(x + 3, 0, z, 6, 0.3, 3, 0xa07a50, false);
+  const boat = new THREE.Group(); const hl = new THREE.Mesh(new THREE.BoxGeometry(2, 0.7, 4.4), r49Mat(0xffffff)); boat.add(hl); const st = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.2, 4.44), r49Mat(0x3a8ad8)); st.position.y = 0.2; boat.add(st); toonify(boat); boat.position.set(x + 7, 0.3, z); world.add(boat);
+  sign49("🚤 ふにゃ田舎島 ゆき（10コイン）", "#ffffff", 1, x, 3, z, "#3a6a8a");
+  addSpot(x, z, () => "[E] 🚤 ボートで ふにゃ田舎島へ（10コイン）", () => { if (pay49(10, "ボート")) shGoIsland(); }, 2.6);
+};
 
 // 町モードで届いたメッセージ（onNet から呼ばれる）
 function onNetTown(d, conn) {
