@@ -630,7 +630,7 @@
     <button id="bUi" class="sub">🔀 ボタン配置：いまの</button>
     <button id="bWalk" class="pink" hidden style="display:none">🚶 歩けフニャランド</button>
   </div>
-  <p class="small" style="opacity:.7;margin:2px 0">🆕 ver.5</p><p class="small" id="libMsg"></p>
+  <p class="small" style="opacity:.7;margin:2px 0">🆕 ver.6</p><p class="small" id="libMsg"></p>
   <p id="fsHint" hidden></p>
 </div>
 
@@ -19926,9 +19926,6 @@ function owPets(rnd) {
     P.spot = noRing49(addSpot(x, z, () => kind === "sheep" ? "[E] 🐑 なでる" : "[E] 🐧 なでる", () => { me.hp = Math.min(100, me.hp + 10); popText(P.x, owH(P.x, P.z) + 1.4, P.z, "💕", "#ff9ac8"); play("item"); }, 2, owH(x, z))); OWG.pets.push(P); };
   for (let i = 0; i < 10; i++) { const a = rnd() * Math.PI * 2, r = 520 + rnd() * 90, x = Math.cos(a) * r, z = Math.sin(a) * r; if (owZone(x, z) === "plain" && owH(x, z) > 1) mk("sheep", x, z); }
   for (let i = 0; i < 6; i++) mk("penguin", OW_PL.snowCamp.x + rand(-20, 20), OW_PL.snowCamp.z + rand(-20, 20));
-  // 空クジラ（ゆっくり 空を およぐ）
-  const w = new THREE.Group(); owP(w, "s", 0x7aa8e8, 0, 0, 0, 6, 4, 11); owP(w, "s", 0xe8f0ff, 0, -1.5, 1, 5, 2.6, 9); owP(w, "c", 0x7aa8e8, 0, 0.5, -12, 3, 6, 1.2, { rx: -Math.PI / 2 }); for (const s of [-1, 1]) owP(w, "b", 0x6a98d8, s * 6, -1, 2, 5, 0.4, 2.5, { rz: s * 0.3 }); owEyes(w, 0.5, 9.6, 3.2, 0.7);
-  OW.g.add(w); OWG.whale = w;
 }
 function owPetsUpdate(dt) {
   for (const P of OWG.pets) {
@@ -20105,7 +20102,7 @@ function owLookUpdate() {
 // ---- 画面の 表示（右上） ----
 function owHudMake() {
   const el = document.createElement("div"); el.id = "owHud";
-  el.style.cssText = "position:fixed;right:10px;top:150px;z-index:20;background:#0009;color:#fff;font-weight:800;font-size:13px;padding:7px 10px;border-radius:12px;max-width:250px;line-height:1.45;display:none;pointer-events:auto";
+  el.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);top:calc(" + (touchMode ? 6 : 44) + "px + env(safe-area-inset-top));z-index:9;background:#0008;color:#fff;font-weight:800;font-size:" + (touchMode ? 11 : 12) + "px;padding:4px 10px;border-radius:10px;max-width:min(420px,44vw);line-height:1.35;display:none;pointer-events:none;text-align:center";
   document.body.appendChild(el); OWG.hud = el;
   el.addEventListener("click", (e) => { if (e.target && e.target.dataset && e.target.dataset.bag) owBag(); });
 }
@@ -20120,7 +20117,7 @@ function owHudUpdate() {
   if (tgt && OW.place !== "dun") { const dx = tgt.x - me.pos.x, dz = tgt.z - me.pos.z, d = Math.hypot(dx, dz), ang = Math.atan2(dx, dz) - (camYaw + Math.PI); arrow = `<span style="display:inline-block;transform:rotate(${(-ang * 180 / Math.PI).toFixed(0)}deg)">⬆️</span> ${d < 1000 ? Math.round(d) + "m" : (d / 1000).toFixed(1) + "km"}`; }
   const prog = Q && Q.kill ? `（${Math.max(0, (S.qc[Q.kill] || 0) - (S.qc["start_" + Q.id] || 0))}/${Q.n}）` : "";
   const zn = OW.place === "dun" ? (owDunAt(me.pos) || {}).n : OW_ZN[owZone(me.pos.x, me.pos.z)];
-  setH(el, `<div style="font-size:12px;opacity:.85">${zn || ""}</div>⭐ Lv.${S.lv} <span style="opacity:.7;font-size:11px">${S.xp}/${S.lv * 100}</span>　❤️ ${Math.max(0, Math.round(me.hp))}<br>${w ? w.e + " " + w.n : "✊ すで"}<br>${a ? a.e + " " + a.n + "（まもり" + a.def + "）" : "🧸 よろい なし"}<br><span style="color:#ffe070">📜 ${Q ? Q.t + prog : "ぜんぶ クリア！"}</span>${arrow ? "<br>📍 " + arrow : ""}<br><button data-bag="1" style="margin-top:4px;font-weight:800;border:0;border-radius:8px;padding:3px 10px;background:#ffd84a;cursor:pointer">🎒 もちもの${touchMode ? "" : "（U）"}</button>`);
+  setH(el, `<span style="opacity:.85">${zn || ""}</span>　⭐Lv.${S.lv}　${w ? w.e : "✊"}${a ? " " + a.e : ""}　<button data-bag="1" style="pointer-events:auto;font-weight:800;border:0;border-radius:7px;padding:1px 8px;background:#ffd84a;cursor:pointer;font-size:inherit">🎒${touchMode ? "" : " U"}</button><br><span style="color:#ffe070">📜 ${Q ? Q.t + prog : "ぜんぶ クリア！"}</span>${arrow ? "　📍 " + arrow : ""}`);
 }
 // ---- BGM（冒険・ダンジョン・山のふもと） ----
 SONGS.ow = { bpm: 116, play(s, t, spb) {
@@ -20355,6 +20352,195 @@ clothMenu = function () {
   const btns = own.map((k) => { const C = CLOTHES[k]; return { label: `${C.e} ${C.name}${o.includes(k) ? " ✅" : ""}`, fn: () => { controls = true; wearCloth(k); play("item"); atoast(`${C.e} ${C.name} を きた！`, 1600); } }; });
   btns.push({ label: "とじる", fn: () => { controls = true; } });
   showMsg("👕 服をきがえる（おしゃれ）", `すきな 服を きて おしゃれしよう！<br><span class="small">服は 広場の 服屋「ふにゃブティック」で 買えるよ${own.length ? "" : "（まだ 服を 持っていないよ）"}</span>`, btns);
+};
+
+// ---- かるく：かげは 2フレームに 1回（スマホは 3回に 1回）だけ 描きなおす（「きれい」は 毎回） ----
+renderer.shadowMap.autoUpdate = false;
+let shadowFrame58 = 0;
+const _render58b = renderer.render.bind(renderer);
+renderer.render = function (s, c) {
+  if (c === camera) { shadowFrame58++; const every = gfxKey === "high" || OWF2.on ? 1 : touchMode ? 3 : 2; if (shadowFrame58 % every === 0) renderer.shadowMap.needsUpdate = true; }
+  return _render58b(s, c);
+};
+
+// =====================================================================
+//  59. 大きな山は ボスを ぜんぶ たおすと 開く ＋ のぼるのが 大変（風・落石・乗り物なし）
+//      ワルベ3回＋ぼうけんの ボス全員 → 真・ネキラク（もっと強い）
+// =====================================================================
+const MT59 = { R: 340, g: null, w: null, mat: null, rocks: [], rockT: 4, gust: 0, gustWarn: 0, gustT: 9, warnT: 0, wind: null, cps: [], open: null, vehT: 0, hint: 0 };
+function owBossN() { const S = owS(); return Object.keys(OWB).filter((k) => S.boss[k]).length; }
+function owBossAll() { return owBossN() >= Object.keys(OWB).length; }
+function mtOpen() { return !!owS().mtnOpen; }
+function mtDist(p) { return Math.hypot(p.x - OW_M.x, p.z - OW_M.z); }
+function mtOn() { return OW.w === world && me.pos.y > -50 && mtDist(me.pos) < MT59.R + 4 && (OW.place === "ow" || OW.place === "far"); }
+// ---- 結界（光のかべ）とチェックポイント ----
+function mtBuild() {
+  MT59.w = world; MT59.rocks = []; MT59.cps = [];
+  const g = new THREE.Group(); MT59.g = g; world.add(g);
+  MT59.mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: { t: { value: 0 } },
+    vertexShader: "varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: "uniform float t; varying vec2 vU; void main(){ float s = 0.5 + 0.5 * sin(vU.x * 380.0 + vU.y * 30.0 - t * 2.0); float h = smoothstep(0.0, 0.08, vU.y) * (1.0 - smoothstep(0.55, 1.0, vU.y)); vec3 c = mix(vec3(0.55, 0.4, 1.0), vec3(1.0, 0.7, 1.0), s); gl_FragColor = vec4(c, (0.18 + 0.22 * s) * h); }",
+  });
+  const wall = new THREE.Mesh(new THREE.CylinderGeometry(MT59.R, MT59.R, 600, 96, 1, true), MT59.mat);
+  wall.position.set(OW_M.x, 250, OW_M.z); wall.frustumCulled = false; g.add(wall); MT59.wall = wall;
+  // チェックポイント（ふもとの キャンプの ほうから 3つ）
+  const a = Math.atan2(OW_PL.holyCamp.z - OW_M.z, OW_PL.holyCamp.x - OW_M.x);
+  const pole = new THREE.CylinderGeometry(0.12, 0.12, 3, 6), flag = new THREE.BoxGeometry(1.4, 0.8, 0.06), ring = new THREE.TorusGeometry(1.2, 0.18, 6, 14);
+  [[270, "🚩 山の チェックポイント 1"], [175, "🚩 山の チェックポイント 2"], [85, "🚩 山の チェックポイント 3（もうすこし！）"]].forEach(([r, n], i) => {
+    const x = OW_M.x + Math.cos(a + i * 0.5) * r, z = OW_M.z + Math.sin(a + i * 0.5) * r, y = owH(x, z);
+    const p = new THREE.Mesh(pole, owMat(0x8a6a4a)); p.position.set(x, y + 1.5, z); g.add(p);
+    const f = new THREE.Mesh(flag, owMat(0xff4a6a)); f.position.set(x + 0.7, y + 2.6, z); g.add(f);
+    const rg = new THREE.Mesh(ring, owMat(0x9a9a9a)); rg.rotation.x = Math.PI / 2; rg.position.set(x, y + 0.1, z); g.add(rg);
+    MT59.cps.push({ x, z, y, n, i, f });
+  });
+  // 風の つぶ
+  const n = 70, gp = new THREE.BufferGeometry(); gp.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  MT59.wind = new THREE.Points(gp, new THREE.PointsMaterial({ color: 0xffffff, size: 0.25, transparent: true, opacity: 0.8, depthWrite: false }));
+  MT59.wind.frustumCulled = false; MT59.wind.visible = false; MT59.windP = Array.from({ length: n }, () => [rand(-12, 12), rand(0, 5), rand(-12, 12)]); g.add(MT59.wind);
+  MT59.rockGeo = new THREE.DodecahedronGeometry(1.3, 0); MT59.rockMat = owMat(0x7a6a5a, { flat: true });
+}
+// ---- 結界に ぶつかる（空からも 入れない） ----
+const _resolveXZ59 = resolveXZ;
+resolveXZ = function (p, r, h) {
+  _resolveXZ59(p, r, h);
+  if (p !== me.pos || OW.w !== world || p.y < -50 || mtOpen() || (typeof OWF2 !== "undefined" && OWF2.on)) return;
+  const dx = p.x - OW_M.x, dz = p.z - OW_M.z, d = Math.hypot(dx, dz);
+  if (d < MT59.R + 0.6 && d > 1) {
+    p.x = OW_M.x + dx / d * (MT59.R + 0.6); p.z = OW_M.z + dz / d * (MT59.R + 0.6);
+    if (MT59.hint <= 0) { MT59.hint = 4; play("hmm"); atoast(`🔮 ふしぎな けっかいが じゃまをしている……<br><span class="small">ぼうけんの世界の <b>ボスを ぜんぶ</b> たおすと 消えるみたい（いま ${owBossN()}/${Object.keys(OWB).length}たい）</span>`, 3200); }
+  }
+};
+// ---- 山では 乗り物・空を飛ぶのは なし（自分の足で のぼる） ----
+const _setVehicle59 = setVehicle;
+setVehicle = function (v) {
+  if (v && mtOn() && mtDist(me.pos) < MT59.R) { if (MT59.vehT <= 0) { MT59.vehT = 2; atoast("⛰️ 山では 乗り物に 乗れない！ 自分の足で のぼろう", 2200); } return; }
+  return _setVehicle59(v);
+};
+// ---- 落石 ----
+function mtRockSpawn() {
+  const dx = me.pos.x - OW_M.x, dz = me.pos.z - OW_M.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
+  const up = Math.min(d - 16, 42), side = rand(-7, 7), x = me.pos.x - ux * up - uz * side, z = me.pos.z - uz * up + ux * side;
+  const m = new THREE.Mesh(MT59.rockGeo, MT59.rockMat); m.castShadow = true; MT59.g.add(m);
+  const tx = me.pos.x + rand(-2, 2) - x, tz = me.pos.z + rand(-2, 2) - z, tl = Math.hypot(tx, tz) || 1, sp = 13 + Math.min(10, (me.pos.y) / 40);
+  const R = { m, x, z, vx: tx / tl * sp, vz: tz / tl * sp, t: 0, hit: false, warn: 0.9 };
+  m.position.set(x, owH(x, z) + 1.3, z); MT59.rocks.push(R);
+  popText(x, owH(x, z) + 4, z, "⚠️ 落石！", "#ff8a4a");
+}
+function mtRocksUpdate(dt) {
+  for (let i = MT59.rocks.length - 1; i >= 0; i--) {
+    const R = MT59.rocks[i]; R.t += dt;
+    if (R.warn > 0) { R.warn -= dt; R.m.position.y = owH(R.x, R.z) + 1.3 + Math.sin(R.t * 40) * 0.06; continue; }
+    R.x += R.vx * dt; R.z += R.vz * dt; const gy = owH(R.x, R.z);
+    R.m.position.set(R.x, (gy < -500 ? R.m.position.y : gy) + 1.3, R.z); R.m.rotation.x += dt * 8; R.m.rotation.z += dt * 5;
+    if (!R.hit && me.ko <= 0 && !adv.cut && Math.hypot(me.pos.x - R.x, me.pos.z - R.z) < 1.9 && Math.abs(me.pos.y - R.m.position.y) < 2.6) {
+      R.hit = true; const l = Math.hypot(R.vx, R.vz) || 1; getHit({ dx: R.vx / l, dz: R.vz / l, dmg: 12, pow: 1.8, why: "落石に ぶつかった！" }); shake = Math.max(shake, 0.3);
+    }
+    if (R.t > 7 || mtDist(R) > MT59.R + 30) { MT59.g.remove(R.m); MT59.rocks.splice(i, 1); }
+  }
+}
+// ---- 強い風（力をぬいて ぺたっと ふせると だいじょうぶ） ----
+function mtWindUpdate(dt, alt) {
+  const W = MT59.wind;
+  if (MT59.gust > 0) {
+    MT59.gust -= dt;
+    const dx = me.pos.x - OW_M.x, dz = me.pos.z - OW_M.z, d = Math.hypot(dx, dz) || 1, sp = 6 + alt * 8;
+    if (!me.limp && !me.sitting && me.ko <= 0 && !adv.cut) { me.pos.x += dx / d * sp * dt; me.pos.z += dz / d * sp * dt; }
+    W.visible = true; W.position.copy(me.pos);
+    const a = W.geometry.attributes.position;
+    MT59.windP.forEach((q, k) => { q[0] += dx / d * 30 * dt; q[2] += dz / d * 30 * dt; if (Math.hypot(q[0], q[2]) > 13) { q[0] = -dx / d * 12 + rand(-6, 6); q[2] = -dz / d * 12 + rand(-6, 6); q[1] = rand(0, 5); } a.setXYZ(k, q[0], q[1], q[2]); });
+    a.needsUpdate = true;
+    if (MT59.gust <= 0) W.visible = false;
+    return;
+  }
+  if (MT59.gustWarn > 0) { MT59.gustWarn -= dt; if (MT59.gustWarn <= 0) MT59.gust = 1.2 + alt * 1.3; return; }
+  MT59.gustT -= dt;
+  if (MT59.gustT <= 0) {
+    MT59.gustT = rand(7, 12) - alt * 3; MT59.gustWarn = 1.3;
+    atoast(`💨 つよい風が 来る！ <b>${touchMode ? "🧸" : "Shift"}</b> で 力をぬいて ぺたっと ふせよう！`, 1500); play("hmm");
+  }
+}
+ADV_UPD2.mt59 = (dt) => {
+  if (mode !== "town" || OW.w !== world) return;
+  if (MT59.w !== world) mtBuild();
+  MT59.hint -= dt; MT59.vehT -= dt;
+  // ボスを ぜんぶ たおしたら 結界が 消える
+  const open = mtOpen();
+  if (!open && owBossAll()) { owS().mtnOpen = true; owSave(); hype("⛰️ 大きな山の けっかいが 消えた！", "ボスを ぜんぶ たおした！ てっぺんを めざそう", "#c8a0ff"); confetti(80); play("rare"); }
+  const near = Math.hypot(camera.position.x - OW_M.x, camera.position.z - OW_M.z) < 1400;
+  MT59.wall.visible = !mtOpen() && near; if (MT59.wall.visible) MT59.mat.uniforms.t.value += dt;
+  if (!mtOpen() || !mtOn() || (typeof OWF2 !== "undefined" && OWF2.on)) { if (MT59.wind) MT59.wind.visible = false; return; }
+  const d = mtDist(me.pos);
+  if (d > MT59.R) return;
+  // 乗っていたら おりる
+  if (me.veh) { setVehicle(null); atoast("⛰️ 山では 乗り物に 乗れない！ 自分の足で のぼろう", 2200); }
+  const alt = clamp(1 - d / MT59.R, 0, 1);
+  // チェックポイント
+  for (const c of MT59.cps) if (Math.hypot(me.pos.x - c.x, me.pos.z - c.z) < 5) { const S = owS(); if (!S.check || S.check.x !== c.x) { S.check = { x: c.x, z: c.z }; owSave(); hype(c.n, "ここから ふっかつ できるよ", "#ff8aa0"); play("item"); } }
+  for (const c of MT59.cps) c.f.rotation.y = Math.sin(gameTime * 3 + c.i) * 0.3;
+  if (adv.cut || d < 18) { mtRocksUpdate(dt); return; }
+  // 落石（上に 行くほど 多い）
+  MT59.rockT -= dt; if (MT59.rockT <= 0 && me.pos.y > 25) { MT59.rockT = rand(4.5, 7.5) - alt * 3; mtRockSpawn(); }
+  mtRocksUpdate(dt);
+  if (me.pos.y > 25) mtWindUpdate(dt, alt);
+};
+// 山の ミッションの 字
+{ const q = OWQ.find((x) => x.id === "m10"); if (q) q.t = "大きな山の てっぺんへ（風と 落石に 気をつけて！）"; }
+
+// =====================================================================
+//  真・ネキラク（ワルベに 3回 勝つ ＋ ぼうけんの ボスを ぜんぶ たおすと たたかえる）
+// =====================================================================
+NK.hardMode = false;
+function nkHardOK() { return (advS().waWins || 0) >= 3 && owBossAll(); }
+const _nekiStart59 = nekiStart;
+nekiStart = function () {
+  nk.hard = !!NK.hardMode;
+  _nekiStart59();
+  const f = nk.f; if (!f || !nk.hard) return;
+  f.max = f.hp = 24000; f.name = "🌌 真・ネキラク【さいきょう】";
+  if (f.g) {
+    const au = new THREE.Mesh(new THREE.SphereGeometry(1.6, 18, 14), new THREE.MeshBasicMaterial({ color: 0x3a0a6a, transparent: true, opacity: 0.35, depthWrite: false }));
+    au.position.y = 1.2; f.g.add(au); f.g.scale.multiplyScalar(1.2);
+  }
+};
+// うごきが 1.35倍 はやい
+const _nekiAI59 = nekiAI;
+nekiAI = function (f, dt) { return _nekiAI59(f, nk.hard ? dt * 1.35 : dt); };
+// ダメージ 1.3倍
+const _getHit59 = getHit;
+getHit = function (o) { if (nk.on && nk.hard && o && o.dmg && advArea() === "neki") o = Object.assign({}, o, { dmg: Math.round(o.dmg * 1.3) }); return _getHit59(o); };
+// 体力 70% で もう 第二形態・回復も はやい
+const _nekiHp59 = nekiHp;
+nekiHp = function (f) { _nekiHp59(f); if (nk.on && nk.hard && nk.f === f && !nk.p2 && f.hp > 1 && f.hp <= f.max * 0.7 && !f.inv && typeof nkPhase2 === "function") nkPhase2(f); };
+const _regen59 = ADV_UPD2.nekiRegen;
+ADV_UPD2.nekiRegen = (dt, a) => { _regen59(dt, a); if (nk.on && nk.hard && nk.f && nk.f.hp > 1 && !nk.f.inv && !adv.cut) nk.f.hp = Math.min(nk.f.max, nk.f.hp + 3 * dt); };
+// 勝ったら ごほうび
+const _nekiWin59 = nekiWin;
+nekiWin = function (f) {
+  const hard = nk.hard; _nekiWin59(f);
+  if (!hard) return;
+  nk.hard = false; NK.hardMode = false;
+  const s = advS(), first = !s.nekiHard; s.nekiHard = (s.nekiHard || 0) + 1; saveTown(true);
+  setTimeout(() => { const v = first ? 100000 : 5000; agotCoins(v, "🌌 真・ネキラクに 勝った！！"); hype("👑 真・ネキラク げきは！！", `さいきょうの ぬいぐるみ！ +${v}コイン`, "#b08aff"); confetti(150); }, 4500);
+};
+const _nekiTalk59 = nekiTalk;
+nekiTalk = function () { NK.hardMode = false; return _nekiTalk59(); };
+// タワーの 番人の メニューに 「真・ネキラク」を 足す
+memMenu = function () {
+  const rows = MEM_BOSS.map((B) => ({ name: B.name, desc: `体力 ${B.hp}　かつと 200コイン`, btn: "戦う！", fn: () => { closeShop(); memStart(B); return false; } }));
+  const s = advS(), wa = s.waWins || 0, bn = owBossN(), bAll = Object.keys(OWB).length;
+  if (nkHardOK()) rows.unshift({ name: "🌌 真・ネキラク【さいきょう】", desc: `体力24000・こうげき1.3倍・うごきが はやい・すぐ 第二形態。${s.nekiHard ? "もう一度 たたかえる" : "はじめて 勝つと 100000コイン！"}`, btn: "戦う", fn: () => {
+    closeShop();
+    showMsg("🌌 真・ネキラク", "<b style=\"color:#b08aff\">⚠️ ネキラクより ずっと 強い！</b><br>体力 24000・こうげき 1.3倍・うごきが 1.35倍 はやい。<br>体力 70% で もう 第二形態 になるよ。<br><br>戦う？", [
+      { label: "⚔️ 戦う！", fn: () => { controls = true; NK.hardMode = true; nekiStart(); } },
+      { label: "やめる", fn: () => { controls = true; } },
+    ]);
+    return false;
+  } });
+  else if (wa >= 3) rows.unshift({ html: `<span class="small">🌌 ？？？ ……ぼうけんの世界の ボスを ぜんぶ たおすと 何かが おきる（${bn}/${bAll}）</span>` });
+  if (wa >= 3) rows.unshift({ name: "✨ 番人の、ひみつの話……", desc: s.nekiDone ? "ネキラクと、もう一度戦える" : "ワルベに3回勝った君に、話がある", btn: "聞く", fn: () => { closeShop(); nekiTalk(); return false; } });
+  else rows.push({ html: `<span class="small">（ワルベに勝った回数：${wa}/3　ぼうけんの世界の ボス：${bn}/${bAll}）</span>` });
+  openPanel("🌙 思い出の戦い", "番人たち「あの戦いを、もう一度思い出すかい？」", rows, memMenu);
 };
 
 // 町モードで届いたメッセージ（onNet から呼ばれる）
