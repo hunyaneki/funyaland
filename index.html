@@ -630,7 +630,7 @@
     <button id="bUi" class="sub">🔀 ボタン配置：いまの</button>
     <button id="bWalk" class="pink" hidden style="display:none">🚶 歩けフニャランド</button>
   </div>
-  <p class="small" style="opacity:.7;margin:2px 0">🆕 ver.4</p><p class="small" id="libMsg"></p>
+  <p class="small" style="opacity:.7;margin:2px 0">🆕 ver.5</p><p class="small" id="libMsg"></p>
   <p id="fsHint" hidden></p>
 </div>
 
@@ -1875,7 +1875,7 @@ function updateMe(dt) {
     p.vel.z += clamp(mz * speed - p.vel.z, -10 * dt, 10 * dt);
     const up = controls && keys.Space ? 1 : 0, down = controls && (keys.ShiftLeft || keys.ShiftRight || keys.KeyC) ? 1 : 0;
     p.vel.y += ((up - down) * 5.5 + Math.sin(p.t * 2) * 0.2 - p.vel.y) * Math.min(1, dt * 4);
-    if (p.pos.y > 45 && p.vel.y > 0) p.vel.y = 0;
+    if (p.pos.y > flyCap(p) && p.vel.y > 0) p.vel.y = 0;
     if (Math.hypot(p.vel.x, p.vel.z) > 0.6) p.ry = lerpAngle(p.ry, Math.atan2(p.vel.x, p.vel.z), Math.min(1, dt * 5));
   } else {
     const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
@@ -1960,7 +1960,7 @@ function updateMe(dt) {
     else if (p.onGround && p.vel.y <= 0 && p.slVy > 0.6 && (p.car || p.skate)) { const off = p.car && carUp().tt === "offroad" ? 1.3 : 1; p.vel.y = Math.min(12 * off, (p.slVy * 1.6 + 2) * off); p.slVy = 0; }
     p.onGround = p.pos.y - g < 0.02;
   }
-  if (p.pos.y < -10) { toast("落っこちた！"); respawnHere(); }
+  if (p.pos.y < -10 && !(typeof owDunAt === "function" && p.pos.y > -400 && owDunAt(p.pos))) { toast("落っこちた！"); respawnHere(); }
   p.moving = Math.hypot(p.vel.x, p.vel.z) > 0.6 || !p.onGround;
   p.model.g.position.copy(p.pos);
   p.model.g.rotation.y = p.ry;
@@ -16655,7 +16655,7 @@ const TNPC_DEF = [
   { name: "🌀 くるくるのクルリ", act: "spin", at: [30, -20], lines: ["くるくる〜 め、めが まわる〜", "まわるの とくい！ 100かい まわれるよ！", "せかいが ぐるぐる……"] },
   { name: "🐰 ぴょんぴょんのピョン", act: "jump", at: [-28, 26], lines: ["ぴょーん！ ぴょーん！", "たかく とぶ れんしゅう ちゅう！", "いつか 雲の上まで とびたいな！"] },
   { name: "🎤 うたうたいのメロ", act: "sing", at: [12, 30], lines: ["ら〜ら〜ら〜♪ うたっていい？", "広場の ピアノ、ひいてみた？ とっても いい音だよ！", "ふにゃふにゃランドの うたを つくってるの！"] },
-  { name: "🎓 ものしりハカセ", act: "idle", at: [-16, -26], lines: ["さむい日は コートを きるんじゃ。服屋で 買って、O キーで きがえられるぞ。", "ゆるっと島には めずらしい 動物が たくさん いるらしいのう。", "ネキラクは ……いや、なんでもない。", "たき火の そばは あったかいぞ。マシュマロも やけるしな！"] },
+  { name: "🎓 ものしりハカセ", act: "idle", at: [-16, -26], lines: ["服屋で 服を 買って、O キーで おしゃれ できるぞ。", "ゆるっと島には めずらしい 動物が たくさん いるらしいのう。", "ネキラクは ……いや、なんでもない。", "たき火の そばは あったかいぞ。マシュマロも やけるしな！"] },
   { name: "😴 ねぼすけのスヤ", act: "sleep", at: [34, 8], lines: ["むにゃむにゃ…… あと 5ふん……", "……はっ！ ねてないよ！ ……ぐう。", "ゆめの中で ケーキ たべてた……"] },
   { name: "🤸 たいそうのイッチニ", act: "exercise", at: [-34, -6], lines: ["いっち、に！ さん、し！", "たいそうすると 体が ふにゃふにゃに なるよ！", "きみも いっしょに！ のびのび〜！"] },
   { name: "🥺 まいごのミミ", act: "idle", at: [6, -30], lines: ["ママ どこ……？ ……あ、だいじょうぶ。ここで まってるの。", "ありがとう、話しかけてくれて。ちょっと げんきでた！", "ぬいぐるみの ママは ふわふわで あったかいの。"] },
@@ -16742,7 +16742,7 @@ Object.assign(CLOTHES, {
   coat: { slot: 0, name: "コート", e: "🧥", c: 0x8a5a3a, pocket: true, price: 60 },
   down: { slot: 0, name: "もこもこダウン", e: "🧣", c: 0xf4f4ff, pocket: true, price: 90 },
 });
-{ const it = SHOPS[0].items, at = it.findIndex((x) => x.kind === "nocloth"), add = ["tank", "coat", "down"].map((id) => ({ id, name: `${CLOTHES[id].e} ${CLOTHES[id].name}（服）`, price: CLOTHES[id].price, kind: "cloth", desc: id === "tank" ? "とても すずしい（あつい日に）" : id === "coat" ? "あったかい（雪の日に）" : "とても あったかい（すごく さむい所に）" })); it.splice(at < 0 ? it.length : at, 0, ...add); }
+{ const it = SHOPS[0].items, at = it.findIndex((x) => x.kind === "nocloth"), add = ["tank", "coat", "down"].map((id) => ({ id, name: `${CLOTHES[id].e} ${CLOTHES[id].name}（服）`, price: CLOTHES[id].price, kind: "cloth", desc: id === "tank" ? "夏の おしゃれ" : id === "coat" ? "冬の おしゃれ" : "もこもこ おしゃれ" })); it.splice(at < 0 ? it.length : at, 0, ...add); }
 // 服の あったかさ（体で かんじる温度に たす）
 const WARM = { tshirt: -3, stripe: -1, hoodie: 8, aloha: -5, suit: 6, dress: 0, tank: -8, coat: 15, down: 24, jeans: 2, shorts: -3, jersey: 3, boots: 1 };
 function wearWarm() { const o = myOutfit(); let w = o[0] ? 0 : -4; for (const k of o) if (k) w += WARM[k] || 0; return w; }
@@ -18898,6 +18898,1464 @@ function trRecStop() {
 // 録画では きれいな画質（1280×720 → 1.5倍 ＝ 1920×1080）
 if (TRAILER) { const _ag54 = applyGfx; applyGfx = function () { gfxKey = "high"; _ag54(); if (TR2.rec) { renderer.setPixelRatio(1.5); renderer.setSize(innerWidth, innerHeight); } }; try { applyGfx(); } catch (e) {} }
 if (TRAILER) { const st = document.createElement("style"); st.textContent = "body.trailer > *:not(canvas):not(#trStart):not(#trEnd):not(script){visibility:hidden!important} body.trailer > #trStart, body.trailer > #trEnd{visibility:visible!important}"; document.head.appendChild(st); }
+
+// =====================================================================
+//  55. 町をファンタジーの町に（お城の丘・たき・丸い屋根・噴水・うき岩・まるい木）
+// =====================================================================
+const FT = { w: null, fall: null, foam: null, jet: null, rocks: [], t: 0 };
+const FT_CASTLE = { x: 0, z: -138, r: 24, h: 20 };
+function ftMat(c, o = {}) { const k = c + ":" + (o.flat ? 1 : 0) + (o.e || 0); FT.mats = FT.mats || {}; if (!FT.mats[k]) FT.mats[k] = new THREE.MeshLambertMaterial({ color: c, flatShading: !!o.flat, emissive: o.e || 0 }); return FT.mats[k]; }
+function ftM(geo, c, x, y, z, o = {}) { const m = new THREE.Mesh(geo, o.mat || ftMat(c, o)); m.position.set(x, y, z); if (o.ry) m.rotation.y = o.ry; m.castShadow = !!o.shadow; m.receiveShadow = true; (o.parent || world).add(m); return m; }
+// でこぼこの岩（頂点を少しずらす）
+function ftRockGeo(geo, amt, seed = 1) {
+  const p = geo.attributes.position, v = new V3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = Math.sin(v.x * 1.7 + seed) * Math.cos(v.z * 1.3 - seed) + Math.sin(v.y * 2.1 + seed * 2); const L = Math.hypot(v.x, v.z) || 1; p.setXYZ(i, v.x + v.x / L * n * amt, v.y, v.z + v.z / L * n * amt); }
+  geo.computeVertexNormals(); return geo;
+}
+// ---- 丸い屋根（オレンジと青） ----
+const FT_ROOF = [0xe8803a, 0x3a78d8, 0xf09a4a, 0x4a8ae8, 0xd86a3a];
+// たくさんある かざりは「まとめて 1回で 描く」（InstancedMesh）ので 軽い
+const FT_GEO = { cone: new THREE.ConeGeometry(1, 1, 14), ball: new THREE.SphereGeometry(1, 8, 6), chim: new THREE.CylinderGeometry(0.35, 0.4, 1.6, 8), puff: new THREE.IcosahedronGeometry(1, 1) };
+const FTQ = { w: null, list: {} };
+function ftQ(geo, col, x, y, z, sx, sy, sz, shadow) {
+  if (FTQ.w !== world) { FTQ.w = world; FTQ.list = {}; }
+  const k = geo + ":" + col; (FTQ.list[k] = FTQ.list[k] || { geo, col, shadow, a: [] }).a.push([x, y, z, sx, sy, sz]);
+}
+function ftFlush() {
+  if (FTQ.w !== world) return;
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new V3(), S = new V3();
+  for (const k in FTQ.list) {
+    const L = FTQ.list[k]; if (!L.a.length) continue;
+    const im = new THREE.InstancedMesh(FT_GEO[L.geo], ftMat(L.col), L.a.length);
+    L.a.forEach((v, i) => { P.set(v[0], v[1], v[2]); S.set(v[3], v[4], v[5]); M.compose(P, Q, S); im.setMatrixAt(i, M); });
+    im.castShadow = !!L.shadow; im.receiveShadow = true; im.frustumCulled = false; world.add(im); L.a = [];
+  }
+}
+function ftRoof(x, z, w, d, y, k) {
+  const col = FT_ROOF[Math.abs(Math.round(x * 7 + z * 13)) % FT_ROOF.length];
+  const R = Math.max(w, d) * 0.6, H = 2.4 + R * 0.35;
+  ftQ("cone", col, x, y + H / 2, z, R, H, R, true);
+  ftQ("ball", 0xffd84a, x, y + H + 0.15, z, 0.28, 0.28, 0.28);
+  if (k !== "tower") ftQ("chim", 0xb8a890, x + R * 0.35, y + 0.9, z - R * 0.2, 1, 1, 1, true);
+}
+const _building55 = building;
+building = function (x, z, fx, fz, name, color, opt = {}) {
+  const r = _building55(x, z, fx, fz, name, color, opt);
+  if (mode === "town" && Math.abs(x) < 92 && Math.abs(z) < 92) {
+    const [W, D] = opt.size || [8, 7], H = opt.h || 4.2;
+    ftRoof(x, z, fx ? D : W, fx ? W : D, H + 0.5);
+  }
+  return r;
+};
+const _tower55 = tower;
+tower = function (x, z, w, d, h, color) {
+  _tower55(x, z, w, d, h, color);
+  if (Math.abs(x) < 92 && Math.abs(z) < 92) ftRoof(x, z, w * 0.95, d * 0.95, h + 0.4, "tower");
+};
+// ---- まるい木（もこもこ） ----
+const _tree55 = tree;
+tree = function (x, z, s = 1) {
+  _tree55(x, z, s);
+  if (Math.abs(x) > 140 || Math.abs(z) > 160) return;
+  const r = 1.05 * s;
+  ftQ("puff", 0x5ab84a, x + 0.9 * s, 3.0 * s, z + 0.4 * s, r, r, r, true);
+  ftQ("puff", 0x3e9a3a, x - 0.8 * s, 3.4 * s, z - 0.5 * s, r, r, r, true);
+  ftQ("puff", 0x6ac85a, x + 0.1 * s, 4.3 * s, z + 0.2 * s, r, r, r, true);
+};
+// ---- お城の丘・たき・うき岩・噴水 ----
+function ftBuild() {
+  FT.w = world; FT.rocks = [];
+  const C = FT_CASTLE, top = C.h + 0.6;
+  // 岩のがけ
+  const cliff = ftM(ftRockGeo(new THREE.CylinderGeometry(C.r, C.r + 7, C.h + 4, 18, 4), 1.6, 3), 0x9a968c, C.x, C.h / 2 - 2, C.z, { flat: true });
+  cliff.receiveShadow = true;
+  ftM(new THREE.CylinderGeometry(C.r + 0.6, C.r + 0.2, 1.2, 18), 0x6ac04a, C.x, C.h + 0.0, C.z);
+  for (const [w, d] of [[C.r * 1.9, C.r * 1.3], [C.r * 1.3, C.r * 1.9], [C.r * 1.65, C.r * 1.65]]) colliders.push({ minX: C.x - w / 2, maxX: C.x + w / 2, minY: -3, maxY: top, minZ: C.z - d / 2, maxZ: C.z + d / 2, hide: false });
+  // 島から のぼる 石の坂（とちゅうに アーチ）
+  const zA = -87, zB = C.z + C.r - 1, len = zA - zB;
+  slope(0, (zA + zB) / 2, 0, -1, len, top, 5, 0xc8bca8);
+  for (const s of [-1, 1]) for (let k = 0; k < 6; k++) { const z = zA - (k + 0.5) * len / 6, y = top * (k + 0.5) / 6; ftM(new THREE.BoxGeometry(0.4, 0.8, len / 6 - 0.3), 0xa89a88, s * 2.7, y + 0.4, z); }
+  for (const z of [zA - 2, zB + 1]) { for (const s of [-1, 1]) ftM(new THREE.CylinderGeometry(0.5, 0.6, 5, 8), 0xe8dcc8, s * 3.2, (z === zA - 2 ? 0 : top) + 2.5, z); ftM(new THREE.TorusGeometry(3.2, 0.45, 6, 16, Math.PI), 0xe8dcc8, 0, (z === zA - 2 ? 0 : top) + 5, z); }
+  // お城（クリーム色の石・青い とんがり屋根）
+  const cy = top, wallC = 0xf2e8d2, roofB = 0x3a68c8;
+  const keepW = 14, keepD = 11, keepH = 10;
+  ftM(new THREE.BoxGeometry(keepW, keepH, keepD), wallC, C.x, cy + keepH / 2, C.z - 3, { shadow: true });
+  colliders.push({ minX: C.x - keepW / 2, maxX: C.x + keepW / 2, minY: cy, maxY: cy + keepH, minZ: C.z - 3 - keepD / 2, maxZ: C.z - 3 + keepD / 2, hide: true });
+  for (let k = -3; k <= 3; k++) for (const s of [-1, 1]) ftM(new THREE.BoxGeometry(1, 1, 1), wallC, C.x + k * 2, cy + keepH + 0.5, C.z - 3 + s * (keepD / 2 - 0.5));
+  ftM(new THREE.BoxGeometry(3, 4.2, 0.3), 0x6a4a2a, C.x, cy + 2.1, C.z - 3 + keepD / 2 + 0.05); // とびら
+  ftM(new THREE.TorusGeometry(1.5, 0.25, 6, 12, Math.PI), 0xd8c8a8, C.x, cy + 4.2, C.z - 3 + keepD / 2 + 0.1);
+  for (const [ox, oz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    const tx = C.x + ox * (keepW / 2 + 1), tz = C.z - 3 + oz * (keepD / 2 + 1), th = 15;
+    ftM(new THREE.CylinderGeometry(2.4, 2.6, th, 12), wallC, tx, cy + th / 2, tz, { shadow: true });
+    ftM(new THREE.ConeGeometry(3.1, 6, 12), roofB, tx, cy + th + 3, tz, { shadow: true });
+    ftM(new THREE.SphereGeometry(0.3, 8, 6), 0xffd84a, tx, cy + th + 6.2, tz);
+    for (let k = 0; k < 3; k++) ftM(new THREE.BoxGeometry(0.7, 1.1, 0.1), 0x4a5a8a, tx + Math.sin(k * 2.1) * 2.42, cy + 5 + k * 3, tz + Math.cos(k * 2.1) * 2.42, { ry: k * 2.1 });
+    colliders.push({ minX: tx - 2.4, maxX: tx + 2.4, minY: cy, maxY: cy + th, minZ: tz - 2.4, maxZ: tz + 2.4, hide: true });
+  }
+  // まん中の 高い塔
+  ftM(new THREE.CylinderGeometry(3.2, 3.6, 24, 14), wallC, C.x, cy + 12, C.z - 5, { shadow: true });
+  ftM(new THREE.ConeGeometry(4.3, 9, 14), roofB, C.x, cy + 28.5, C.z - 5, { shadow: true });
+  ftM(new THREE.CylinderGeometry(0.08, 0.08, 4, 5), 0x8a6a4a, C.x, cy + 35, C.z - 5);
+  FT.flag = ftM(new THREE.BoxGeometry(2.2, 1.2, 0.06), 0xff5c7a, C.x + 1.1, cy + 36.2, C.z - 5);
+  { const l = makeLabel("🏰 ふにゃふにゃ城", "#fff", 2.4, { bg: "#3a68c8" }); l.position.set(C.x, cy + 13, C.z + 6); world.add(l); }
+  // 丘の上の 小さい家・木・花
+  for (const [x, z] of [[-14, -128], [15, -130], [-12, -150], [13, -149]]) { const hx = C.x + x, hz = z; ftM(new THREE.BoxGeometry(4, 3, 4), 0xfff0dc, hx, cy + 1.5, hz, { shadow: true }); ftRoof(hx, hz, 4, 4, cy + 3); colliders.push({ minX: hx - 2, maxX: hx + 2, minY: cy, maxY: cy + 3, minZ: hz - 2, maxZ: hz + 2, hide: true }); }
+  for (const [x, z] of [[-19, -138], [19, -140], [-8, -157], [8, -157], [-16, -124], [16, -124]]) {
+    ftM(new THREE.CylinderGeometry(0.3, 0.4, 2, 6), 0x7a5230, x, cy + 1, z);
+    ftM(new THREE.IcosahedronGeometry(1.6, 1), pick([0x4aa840, 0x5ab84a, 0x3e9a3a]), x, cy + 3, z, { shadow: true });
+  }
+  // 丘の上の 小川 → たき（東がわ）
+  const fx0 = C.x + C.r - 0.5, fz = C.z + 4;
+  ftM(new THREE.BoxGeometry(C.r - 6, 0.08, 2.4), 0x5ac8f0, C.x + (C.r + 6) / 2 - 0.5, cy + 0.02, fz, { mat: new THREE.MeshBasicMaterial({ color: 0x6ad0f8 }) });
+  const wt = noiseTexture("#7ad8ff", 40, 1, true); wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(1, 3);
+  const fall = new THREE.Mesh(new THREE.PlaneGeometry(3.2, top / Math.cos(0.3) + 0.6, 1, 8), new THREE.MeshBasicMaterial({ map: wt, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
+  fall.rotation.y = Math.PI / 2; const fgp = new THREE.Group(); fgp.position.set(C.x + C.r + 3.8, top / 2 - 0.3, fz); fgp.rotation.z = 0.3; fgp.add(fall); world.add(fgp); FT.fall = wt;
+  // 下の しぶき
+  const fg = new THREE.BufferGeometry(), N = 60, fp = new Float32Array(N * 3); fg.setAttribute("position", new THREE.BufferAttribute(fp, 3));
+  FT.foam = new THREE.Points(fg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.6, transparent: true, opacity: 0.85, depthWrite: false }));
+  FT.foam.userData = { x: C.x + C.r + 7.5, z: fz, d: Array.from({ length: N }, () => ({ t: Math.random(), a: Math.random() * 6.3, s: 1 + Math.random() * 2 })) };
+  FT.foam.frustumCulled = false; world.add(FT.foam);
+  // うき岩（草と木がのっている。空飛ぶ乗り物で 上に のれる）
+  const ROCKS = [[-42, 38, -150, 7], [40, 46, -126, 6], [-18, 58, -178, 5], [26, 32, -176, 4.5], [-96, 34, -60, 6], [100, 30, 40, 5.5], [-70, 42, 100, 5], [70, 52, -96, 4]];
+  ROCKS.forEach(([x, y, z, r], i) => {
+    const g = new THREE.Group(); g.position.set(x, y, z); world.add(g);
+    ftM(ftRockGeo(new THREE.ConeGeometry(r, r * 2.2, 9, 3), r * 0.12, i + 2), 0x9a968c, 0, -r * 1.1, 0, { parent: g, flat: true }).rotation.x = Math.PI;
+    ftM(new THREE.CylinderGeometry(r * 1.02, r, 0.8, 9), 0x6ac04a, 0, 0.1, 0, { parent: g });
+    ftM(new THREE.CylinderGeometry(0.25, 0.3, 1.8, 6), 0x7a5230, r * 0.3, 1.3, 0, { parent: g });
+    ftM(new THREE.IcosahedronGeometry(1.3, 1), 0x5ab84a, r * 0.3, 2.9, 0, { parent: g });
+    for (let k = 0; k < 3; k++) ftM(new THREE.DodecahedronGeometry(r * 0.18, 0), 0x8a867c, Math.cos(k * 2.1 + i) * r * 0.7, -r * 2.4 - k * 0.8, Math.sin(k * 2.1 + i) * r * 0.7, { parent: g, flat: true });
+    colliders.push({ minX: x - r * 0.75, maxX: x + r * 0.75, minY: y - 1.5, maxY: y + 0.5, minZ: z - r * 0.75, maxZ: z + r * 0.75, hide: false });
+    FT.rocks.push({ g, y, ph: i * 1.3 });
+  });
+  // 噴水（3だんの まるい 水ばち ＋ ふきだす水）
+  ftM(new THREE.CylinderGeometry(3.4, 3.6, 0.9, 24), 0xd8d0c0, 0, 0.45, 0);
+  ftM(new THREE.CylinderGeometry(3.0, 3.0, 0.1, 24), 0x6ad0f8, 0, 0.94, 0, { mat: new THREE.MeshBasicMaterial({ color: 0x7ad8ff }) });
+  ftM(new THREE.CylinderGeometry(0.4, 0.5, 2.2, 10), 0xd8d0c0, 0, 1.9, 0);
+  ftM(new THREE.CylinderGeometry(1.5, 0.6, 0.5, 18), 0xd8d0c0, 0, 2.9, 0);
+  ftM(new THREE.CylinderGeometry(0.25, 0.3, 1.2, 8), 0xd8d0c0, 0, 3.6, 0);
+  ftM(new THREE.CylinderGeometry(0.8, 0.3, 0.35, 14), 0xd8d0c0, 0, 4.3, 0);
+  const jg = new THREE.BufferGeometry(), JN = 90, jp = new Float32Array(JN * 3); jg.setAttribute("position", new THREE.BufferAttribute(jp, 3));
+  FT.jet = new THREE.Points(jg, new THREE.PointsMaterial({ color: 0xbfefff, size: 0.25, transparent: true, opacity: 0.9, depthWrite: false }));
+  FT.jet.userData.d = Array.from({ length: JN }, (_, i) => ({ t: i / JN, a: Math.random() * 6.3, s: 0.8 + Math.random() * 0.6 }));
+  FT.jet.frustumCulled = false; world.add(FT.jet);
+  // 広場の まわりの 花だん
+  for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2 + 0.26, x = Math.cos(a) * 10.5, z = Math.sin(a) * 10.5; if (Math.abs(x) < 4 || Math.abs(z) < 4) continue; ftM(new THREE.IcosahedronGeometry(0.7, 1), 0x4aa840, x, 0.5, z); for (let j = 0; j < 3; j++) ftM(new THREE.SphereGeometry(0.16, 6, 5), FT_ROOF[(k + j) % 5] === 0x3a78d8 ? 0xff8ac0 : [0xff5c7a, 0xffd84a, 0xffffff][j], x + Math.cos(j * 2) * 0.45, 0.95, z + Math.sin(j * 2) * 0.45); }
+}
+ADV_UPD2.ft55 = (dt) => {
+  if (mode !== "town") return;
+  if (FT.w !== world) { if (typeof town === "undefined" || !town.sky) return; ftBuild(); }
+  ftFlush();
+  FT.t += dt;
+  const near = Math.hypot(me.pos.x, me.pos.z) < 300 && !adv.area;
+  if (!near) return;
+  if (FT.fall) FT.fall.offset.y += dt * 1.4;
+  if (FT.flag) FT.flag.rotation.y = Math.sin(FT.t * 3) * 0.25;
+  for (const R of FT.rocks) R.g.position.y = R.y + Math.sin(FT.t * 0.6 + R.ph) * 0.0; // 乗れるように 動かさない
+  const F = FT.foam; if (F) { const p = F.geometry.attributes.position, u = F.userData; u.d.forEach((d, i) => { d.t += dt * 0.9; if (d.t > 1) d.t -= 1; const r = d.t * d.s * 2.2; p.setXYZ(i, u.x + Math.cos(d.a) * r, -0.3 + Math.sin(d.t * Math.PI) * 1.6, u.z + Math.sin(d.a) * r); }); p.needsUpdate = true; }
+  const J = FT.jet; if (J) { const p = J.geometry.attributes.position; J.userData.d.forEach((d, i) => { d.t += dt * 0.7; if (d.t > 1) d.t -= 1; const tt = d.t * 1.3, r = tt * 1.1 * d.s; p.setXYZ(i, Math.cos(d.a) * r, 4.5 + 5.5 * tt - 6.5 * tt * tt, Math.sin(d.a) * r); }); p.needsUpdate = true; }
+};
+
+// =====================================================================
+//  56. オープンワールド（町を かこむ 広い川 と その向こうの 大きな世界）
+// =====================================================================
+const OW = { w: null, N: 182, cell: 16, half: 1456, H: null, g: null, mtnG: null, vegChunks: [], last: new WeakMap(), townList: [], farList: [], cls: null, age: 0, place: "", vis: {}, camSet: "", mtnMat: null, waterTex: null, fires: [], lava: [] };
+const OW_M = { x: -980, z: -980, r: 430, h: 440 };              // 大きな山（町の いちばん高い所の 5ばいくらい）
+const OW_VOL = { x: 1050, z: 650, r: 200, h: 120, cr: 30 };      // 火山
+const OW_PYR = { x: 260, z: 1060, s: 44, h: 40, y0: 1 };          // ピラミッド
+const OW_CAMP = { x: -548, z: 0 };                                // ぼうけんギルド（橋をわたった所）
+const OW_BR = { x0: -92, x1: -500, y: 2.5, w: 6 };                // 大きな橋
+const OW_EXCL = [                                                  // むかしの場所（入れない岩山にする）
+  { minX: 540, maxX: 660, minZ: -100, maxZ: 65 },
+  { minX: -45, maxX: 45, minZ: 655, maxZ: 745 },
+  { minX: 885, maxX: 1315, minZ: -55, maxZ: 55 },
+];
+const OW_PL = {
+  forestCamp: { x: -900, z: 130, name: "🔥 森のキャンプ" }, sandCamp: { x: -70, z: 880, name: "🌴 オアシスのキャンプ" },
+  snowCamp: { x: 130, z: -880, name: "🔥 雪のキャンプ" }, fireCamp: { x: 800, z: 330, name: "🔥 火山のキャンプ" }, holyCamp: { x: -620, z: -620, name: "🌸 山のふもとのキャンプ" },
+  slime: { x: -560, z: 300 }, bigTree: { x: -1080, z: 260 }, cave: { x: -820, z: 560 }, ice: { x: 260, z: -1080 }, dark: { x: 1000, z: -900 },
+};
+const OW_SKY = [[-700, 88, -300], [-300, 80, 700], [500, 100, -520], [700, 96, 900], [-1150, 104, 700], [0, 86, -1250], [1240, 110, -330], [380, 74, 520]];
+const sm01 = (t) => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
+function owD(x, z) { return Math.max(Math.abs(x), Math.abs(z)); }
+function owWts(x, z) {
+  const d = owD(x, z), a = Math.atan2(z, x) + (shNoise(x * 0.003, z * 0.003, 9) - 0.5) * 0.9, c = Math.cos(a), s = Math.sin(a);
+  let E = Math.max(0, c) ** 3, S = Math.max(0, s) ** 3, W = Math.max(0, -c) ** 3, N = Math.max(0, -s) ** 3; const t = E + S + W + N || 1;
+  const plain = 1 - sm01((d - 560 - (shNoise(x * 0.01, z * 0.01, 5) - 0.5) * 120) / 140);
+  const holy = 1 - sm01((Math.hypot(x - OW_M.x, z - OW_M.z) - OW_M.r - 60) / 140);
+  return { d, E: E / t, S: S / t, W: W / t, N: N / t, plain, holy };
+}
+function owZone(x, z) { const w = owWts(x, z); if (w.holy > 0.5) return "holy"; if (w.plain > 0.5) return "plain"; const m = Math.max(w.E, w.S, w.W, w.N); return m === w.E ? "fire" : m === w.S ? "sand" : m === w.W ? "forest" : "snow"; }
+const OW_ZN = { plain: "🌾 はじまりの草原", forest: "🌲 もりもりの森", sand: "🏜️ さらさら砂漠", snow: "❄️ ひえひえ雪原", fire: "🌋 ぐらぐら火山", holy: "🌸 大きな山のふもと" };
+// ---- 地面の高さ（山・ピラミッドは べつ） ----
+function owRaw(x, z) {
+  const W = owWts(x, z), d = W.d;
+  if (d < 403) return -6;
+  const bank = sm01((d - 452) / 34);
+  if (bank <= 0) return -1.8;
+  const n = shFbm(x * 0.0035, z * 0.0035, 77, 4), n2 = shFbm(x * 0.011 + 40, z * 0.011, 91, 3), rough = 1 - W.plain;
+  const amp = W.plain * 9 + rough * (W.E * 30 + W.S * 12 + W.W * 24 + W.N * 40);
+  let h = 3 + (n - 0.42) * amp * 2 + (n2 - 0.5) * 6 * rough;
+  h += W.S * rough * (Math.sin(x * 0.045 + Math.sin(z * 0.013) * 2) * 0.5 + 0.5) * 6;
+  h += W.N * rough * Math.pow(Math.abs(shNoise(x * 0.006, z * 0.006, 12) - 0.5) * 2, 2) * 25;
+  const dv = Math.hypot(x - OW_VOL.x, z - OW_VOL.z);
+  if (dv < OW_VOL.r) { const k = 1 - dv / OW_VOL.r; let v = Math.pow(k, 1.5) * OW_VOL.h; if (dv < OW_VOL.cr) v -= (1 - dv / OW_VOL.cr) * 38; h = Math.max(h, 3 + v); }
+  if (W.holy > 0) h = h * (1 - W.holy) + (4 + (n - 0.4) * 14) * W.holy;
+  const e = d - 1310; if (e > 0) h += sm01(e / 70) * (150 + n2 * 60);
+  for (const k in OW_PL) { const P = OW_PL[k]; if (!P.name) continue; const dc = Math.hypot(x - P.x, z - P.z); if (dc < 40) { const f = 1 - sm01((dc - 22) / 18); h = h * (1 - f) + Math.max(3, P.y0 || 0) * f; } }
+  const dc = Math.hypot(x - OW_CAMP.x, z - OW_CAMP.z);
+  const fl = Math.max(1 - sm01((dc - 44) / 22), x < -440 && x > -580 ? 1 - sm01((Math.abs(z) - 7) / 5) : 0);
+  if (fl > 0) h = h * (1 - fl) + 2.5 * fl;
+  return bank * h + (1 - bank) * -1.8;
+}
+function owMtn(x, z) {
+  const dx = x - OW_M.x, dz = z - OW_M.z, r = Math.hypot(dx, dz); if (r >= OW_M.r) return 0;
+  const a = Math.atan2(dz, dx), R = OW_M.r;
+  let h = Math.pow(1 - Math.max(r, 14) / R, 1.25) * OW_M.h;
+  h *= 1 + (Math.sin(a * 5 + r * 0.02) * 0.06 + Math.sin(a * 11 - r * 0.03) * 0.03) * sm01((r - 14) / 40);
+  return h;
+}
+function owPyr(x, z) { const P = OW_PYR, m = Math.max(Math.abs(x - P.x), Math.abs(z - P.z)); return m > P.s ? -1000 : P.y0 + P.h * (1 - m / P.s); }
+function owGrid(x, z) {
+  const H = OW.H, n = OW.N + 1, gx = (x + OW.half) / OW.cell, gz = (z + OW.half) / OW.cell, ix = Math.floor(gx), iz = Math.floor(gz), fx = gx - ix, fz = gz - iz;
+  if (ix < 0 || iz < 0 || ix >= OW.N || iz >= OW.N) return -1000;
+  const a = H[iz * n + ix], b = H[iz * n + ix + 1], c = H[(iz + 1) * n + ix], d = H[(iz + 1) * n + ix + 1];
+  return fx + fz < 1 ? a + (b - a) * fx + (c - a) * fz : d + (c - d) * (1 - fx) + (b - d) * (1 - fz);
+}
+function owExcl(x, z) { for (const e of OW_EXCL) if (x > e.minX && x < e.maxX && z > e.minZ && z < e.maxZ) return true; return false; }
+function owH(x, z) {
+  if (!OW.H) return -1000;
+  const ax = Math.abs(x), az = Math.abs(z);
+  if ((ax < 398 && az < 398) || ax >= OW.half - 1 || az >= OW.half - 1 || owExcl(x, z)) return -1000;
+  let h = owGrid(x, z) + owMtn(x, z);
+  const py = owPyr(x, z); return py > h ? py : h;
+}
+function owMakeGrid() {
+  if (OW.H) return;
+  const n = OW.N + 1, H = new Float32Array(n * n);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) H[j * n + i] = owRaw(-OW.half + i * OW.cell, -OW.half + j * OW.cell);
+  OW.H = H;
+}
+// どこにいる？ town（町と海）/ ow（川の向こう）/ far（遊園地・メガシティなど）/ legacy（むかしの世界）/ dun（ダンジョン）
+function owPlace() {
+  if (mode !== "town") return "";
+  const p = me.pos;
+  if (p.y < -60 && typeof owDunAt === "function" && owDunAt(p)) return "dun";
+  if (adv.area && adv.area !== "mansion") return "legacy";
+  const ax = Math.abs(p.x), az = Math.abs(p.z);
+  if (ax < 420 && az < 420) return "town";
+  return ax < 1500 && az < 1500 ? "ow" : "far";
+}
+function owIn() { const pl = owPlace(); return pl === "dun" || (pl === "ow" && owD(me.pos.x, me.pos.z) > 452); }
+
+// ---- 物理：地面・かべ・陸 ----
+const _groundAt56 = groundAt;
+groundAt = function (p, r) { const g = _groundAt56(p, r); if (!OW.H || p.y < -50) return g; const th = owH(p.x, p.z); return th > g ? th : g; };
+const _pointBlocked56 = pointBlocked;
+pointBlocked = function (x, y, z, m = 0) { if (_pointBlocked56(x, y, z, m)) return true; if (!OW.H || y < -50) return false; return y < owH(x, z) - m - 0.1; };
+const _onLand56 = onLand;
+onLand = function (x, z) { if (_onLand56(x, z)) return true; return owH(x, z) > SEA_Y - 0.2; };
+const _resolveXZ56 = resolveXZ;
+resolveXZ = function (p, r, h) {
+  _resolveXZ56(p, r, h);
+  if (!OW.H || p.y < -50) return;
+  let L = OW.last.get(p);
+  if (!L) { L = { x: p.x, z: p.z }; OW.last.set(p, L); return; }
+  const th = owH(p.x, p.z);
+  if (th > p.y + 0.3 && !(p === me.pos && me.fly)) {
+    const mv = Math.hypot(p.x - L.x, p.z - L.z), tol = mv * 1.5 + 0.08;
+    if (th > p.y + tol) {
+      if (owH(p.x, L.z) <= p.y + tol) p.z = L.z; else if (owH(L.x, p.z) <= p.y + tol) p.x = L.x; else { p.x = L.x; p.z = L.z; }
+    }
+  }
+  L.x = p.x; L.z = p.z;
+};
+// 空飛ぶ乗り物の 高さの 上限（ふつうは 45m。冒険の世界は 高く飛べる。大きな山の まわりは 山の上まで）
+function flyCap(p) {
+  if (mode !== "town" || !OW.H) return 45;
+  const x = p.pos.x, z = p.pos.z;
+  if (owD(x, z) < 420 || adv.area) return 45;
+  if (x > -720 && x < -480 && z > -120 && z < 120) return 86; // 天空の世界の 下
+  if (Math.hypot(x - OW_M.x, z - OW_M.z) < OW_M.r + 90) return OW_M.h + 45;
+  const g = Math.max(0, owH(x, z)); return Math.min(140, Math.max(75, g + 55));
+}
+
+// ---- 見た目をつくる ----
+const owMats = {};
+function owMat(c, o = {}) { const k = c + "|" + (o.flat ? 1 : 0) + "|" + (o.e || 0); return owMats[k] || (owMats[k] = new THREE.MeshLambertMaterial({ color: c, flatShading: !!o.flat, emissive: o.e || 0 })); }
+function owMesh(geo, c, x, y, z, o = {}) { const m = new THREE.Mesh(geo, o.mat || owMat(c, o)); m.position.set(x, y, z); if (o.ry) m.rotation.y = o.ry; if (o.sh) m.castShadow = true; m.receiveShadow = true; (o.parent || OW.g).add(m); return m; }
+function owCol(minX, maxX, minY, maxY, minZ, maxZ) { const c = { minX, maxX, minY, maxY, minZ, maxZ, hide: false }; colliders.push(c); return c; }
+function owGroundColor(C, T, x, z, h, slope) {
+  const W = owWts(x, z), nv = shNoise(x * 0.07, z * 0.07, 7) * 0.1 - 0.05, rough = 1 - W.plain;
+  if (h < -0.6) C.setHex(0xc8b890);
+  else if (h < 1.0) C.setHex(0xe8d8a0);
+  else {
+    C.setHex(0x7cc85a);
+    if (rough > 0) {
+      T.setHex(0x4a9a3a); C.lerp(T, rough * W.W);
+      T.setHex(0xe8cf86); C.lerp(T, Math.min(1, rough * W.S * 1.3));
+      T.setHex(0xf2f6ff); C.lerp(T, Math.min(1, rough * W.N * 1.3));
+      T.setHex(shNoise(x * 0.03, z * 0.03, 4) > 0.55 ? 0x7a3a2a : 0x5a4a44); C.lerp(T, Math.min(1, rough * W.E * 1.3));
+    }
+    if (W.holy > 0) { T.setHex(shNoise(x * 0.05, z * 0.05, 8) > 0.68 ? 0xffb8d8 : 0x8ad86a); C.lerp(T, W.holy); }
+  }
+  if (slope > 0.8 && h > 1) C.lerp(T.setHex(W.N > 0.5 ? 0xc8d0dc : 0x8a8478), Math.min(1, (slope - 0.8) * 2));
+  if (h > 70) C.lerp(T.setHex(0xfafcff), Math.min(1, (h - 70) / 20));
+  const dv = Math.hypot(x - OW_VOL.x, z - OW_VOL.z); if (dv < OW_VOL.cr + 4) C.lerp(T.setHex(0x3a2420), 0.8);
+  C.offsetHSL(0, 0, nv);
+}
+function owBuildTerrain() {
+  const n = OW.N + 1, CH = 26, C = new THREE.Color(), T = new THREE.Color(), H = OW.H, cs = OW.cell;
+  const gm = new THREE.MeshLambertMaterial({ vertexColors: true });
+  for (let cj = 0; cj < OW.N / CH; cj++) for (let ci = 0; ci < OW.N / CH; ci++) {
+    const i0 = ci * CH, j0 = cj * CH, cx = -OW.half + (i0 + CH / 2) * cs, cz = -OW.half + (j0 + CH / 2) * cs;
+    if (Math.abs(cx) < 300 && Math.abs(cz) < 300) continue; // まん中（町の下）は いらない
+    const geo = new THREE.PlaneGeometry(CH * cs, CH * cs, CH, CH); geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position, cols = new Float32Array(pos.count * 3);
+    for (let k = 0; k < pos.count; k++) {
+      const i = i0 + (k % (CH + 1)), j = j0 + Math.floor(k / (CH + 1)), h = H[j * n + i];
+      pos.setY(k, h);
+      const x = -OW.half + i * cs, z = -OW.half + j * cs;
+      const hx = H[j * n + Math.min(OW.N, i + 1)] - H[j * n + Math.max(0, i - 1)], hz = H[Math.min(OW.N, j + 1) * n + i] - H[Math.max(0, j - 1) * n + i];
+      owGroundColor(C, T, x, z, h, Math.hypot(hx, hz) / (2 * cs));
+      cols[k * 3] = C.r; cols[k * 3 + 1] = C.g; cols[k * 3 + 2] = C.b;
+    }
+    geo.setAttribute("color", new THREE.BufferAttribute(cols, 3)); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, gm); m.position.set(cx, 0, cz); m.receiveShadow = true; OW.g.add(m);
+  }
+  // 川と 湖の 水（町の 海の 外がわ）
+  const wt = noiseTexture("#3a9ad8", 30, 1, true); wt.wrapS = wt.wrapT = THREE.RepeatWrapping; OW.waterTex = wt;
+  const wm = new THREE.MeshLambertMaterial({ map: wt, color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false });
+  const L = OW.half, I = 400;
+  for (const [x, z, w, d] of [[0, -(L + I) / 2, 2 * L, L - I], [0, (L + I) / 2, 2 * L, L - I], [-(L + I) / 2, 0, L - I, 2 * I], [(L + I) / 2, 0, L - I, 2 * I]]) {
+    const g = new THREE.PlaneGeometry(w, d); g.rotateX(-Math.PI / 2);
+    const uv = g.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * w / 40, uv.getY(k) * d / 40);
+    const m = new THREE.Mesh(g, wm); m.position.set(x, SEA_Y, z); m.renderOrder = 2; OW.g.add(m);
+  }
+}
+// ---- 大きな山（遠くからでも 見える。かすみは 自分で つける） ----
+function owBuildMountain() {
+  const G = new THREE.Group(); OW.mtnG = G; OW.g.add(G);
+  const RN = 60, AN = 120, R = OW_M.r, pos = [], col = [], idx = [], C = new THREE.Color(), T = new THREE.Color();
+  for (let i = 0; i <= RN; i++) {
+    const r = R * Math.pow(i / RN, 1.15);
+    for (let j = 0; j < (i ? AN : 1); j++) {
+      const a = j / AN * Math.PI * 2, x = OW_M.x + Math.cos(a) * r, z = OW_M.z + Math.sin(a) * r;
+      const base = owGrid(x, z), m = owMtn(x, z), y = base + m - (1 - sm01((R - r) / 30)) * 1.6;
+      pos.push(x, y, z);
+      const sn = 250 + shNoise(x * 0.02, z * 0.02, 13) * 50;
+      if (y > sn) C.setHex(0xfafcff); else if (y > 70) { C.setHex(0x8a8478).lerp(T.setHex(0x6a8a4a), sm01((150 - y) / 80) * 0.6); if (y > sn - 30) C.lerp(T.setHex(0xe8eef8), (y - sn + 30) / 30); }
+      else { C.setHex(0x8ad86a); if (shNoise(x * 0.05, z * 0.05, 8) > 0.68) C.lerp(T.setHex(0xffb8d8), 0.7); }
+      C.offsetHSL(0, 0, shNoise(x * 0.08, z * 0.08, 2) * 0.08 - 0.04); col.push(C.r, C.g, C.b);
+    }
+  }
+  const ring = (i) => i === 0 ? 0 : 1 + (i - 1) * AN;
+  for (let j = 0; j < AN; j++) idx.push(0, ring(1) + (j + 1) % AN, ring(1) + j);
+  for (let i = 1; i < RN; i++) for (let j = 0; j < AN; j++) { const a = ring(i) + j, b = ring(i) + (j + 1) % AN, c = ring(i + 1) + j, d = ring(i + 1) + (j + 1) % AN; idx.push(a, b, c, b, d, c); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  OW.mtnMat = new THREE.ShaderMaterial({
+    uniforms: { haze: { value: new THREE.Color(0x9fd8ff) }, sunDir: { value: new V3(0.5, 0.7, 0.4).normalize() }, lightCol: { value: new THREE.Color(1, 1, 1) }, amb: { value: 0.55 } },
+    vertexColors: true,
+    vertexShader: "varying vec3 vC; varying vec3 vN; varying float vD; void main(){ vC = color; vN = normalize(mat3(modelMatrix) * normal); vec4 wp = modelMatrix * vec4(position, 1.0); vD = distance(wp.xyz, cameraPosition); gl_Position = projectionMatrix * viewMatrix * wp; }",
+    fragmentShader: "uniform vec3 haze; uniform vec3 sunDir; uniform vec3 lightCol; uniform float amb; varying vec3 vC; varying vec3 vN; varying float vD; void main(){ float l = amb + max(dot(normalize(vN), sunDir), 0.0) * (1.0 - amb); vec3 c = vC * l * lightCol; float h = clamp((vD - 180.0) / 2400.0, 0.0, 0.72); gl_FragColor = vec4(mix(c, haze, h), 1.0); }",
+  });
+  const mm = new THREE.Mesh(geo, OW.mtnMat); mm.frustumCulled = false; G.add(mm);
+  // 雲の海（山の 中くらいの 高さ）
+  const cg = new THREE.IcosahedronGeometry(1, 2), cm = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x6a6a7a, fog: false });
+  const NC = 70, PER = 3, im = new THREE.InstancedMesh(cg, cm, NC * PER), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new V3(), P = new V3();
+  for (let k = 0; k < NC; k++) { const a = k / NC * Math.PI * 2 + rand(-0.05, 0.05), r = OW_M.r * rand(0.55, 1.05), s = rand(14, 30), y = rand(190, 212);
+    for (let j = 0; j < PER; j++) { const o = (j - 1) * s * 1.1, ss = s * (j === 1 ? 1 : rand(0.55, 0.75)); P.set(OW_M.x + Math.cos(a) * r - Math.sin(a) * o, y + (j === 1 ? ss * 0.25 : 0), OW_M.z + Math.sin(a) * r + Math.cos(a) * o); S.set(ss * 1.2, ss * 0.62, ss * 1.0); Q.setFromAxisAngle(new V3(0, 1, 0), a + rand(-0.4, 0.4)); M.compose(P, Q, S); im.setMatrixAt(k * PER + j, M); } }
+  im.frustumCulled = false; G.add(im); OW.cloudMat = cm;
+  // 山頂のしるし
+  const top = owH(OW_M.x, OW_M.z);
+  OW.summit = { x: OW_M.x, y: top, z: OW_M.z };
+  owMesh(new THREE.CylinderGeometry(0.12, 0.12, 5, 6), 0x8a6a4a, OW_M.x, top + 2.5, OW_M.z, { parent: G });
+  OW.summitFlag = owMesh(new THREE.BoxGeometry(2.4, 1.4, 0.06), 0xffd84a, OW_M.x + 1.2, top + 4.3, OW_M.z, { parent: G });
+  for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; owMesh(new THREE.DodecahedronGeometry(0.9, 0), 0x9a968c, OW_M.x + Math.cos(a) * 9, top + 0.3, OW_M.z + Math.sin(a) * 9, { parent: G, flat: true }); }
+}
+// ---- 木・岩・花（インスタンスで かるく。かたまりごとに 遠いと 消す） ----
+function owBuildVeg(rnd) {
+  const CN = 8, CS = OW.half * 2 / CN, buckets = [];
+  for (let k = 0; k < CN * CN; k++) buckets.push({ tree: [], pine: [], cactus: [], rock: [], flower: [], dead: [] });
+  const add = (x, z, type, o) => { const ci = Math.min(CN - 1, Math.floor((x + OW.half) / CS)), cj = Math.min(CN - 1, Math.floor((z + OW.half) / CS)); buckets[cj * CN + ci][type].push({ x, z, ...o }); };
+  for (let i = 0; i < 16000; i++) {
+    const x = (rnd() - 0.5) * 2 * 1330, z = (rnd() - 0.5) * 2 * 1330;
+    if (owD(x, z) < 495) continue;
+    const h = owH(x, z); if (h < 1.2 || h > 140) continue;
+    if (Math.hypot(x - OW_CAMP.x, z - OW_CAMP.z) < 50 || (Math.abs(z) < 12 && x > -600 && x < -440)) continue;
+    let near = false; for (const k in OW_PL) if (Math.hypot(x - OW_PL[k].x, z - OW_PL[k].z) < 30) near = true; if (near) continue;
+    if (owPyr(x, z) > -999 || Math.hypot(x - OW_M.x, z - OW_M.z) < OW_M.r * 0.75) continue;
+    const zn = owZone(x, z), dense = shNoise(x * 0.012, z * 0.012, 21), r = rnd(), s = 0.8 + rnd() * 0.8;
+    if (zn === "forest") { if (dense > 0.35 && r < 0.75) add(x, z, "tree", { h, s: s * 1.2, c: pick([0x3e9a3a, 0x2e8a34, 0x4aa840, 0x5ab84a]) }); else if (r < 0.85) add(x, z, "rock", { h, s }); }
+    else if (zn === "plain") { if (dense > 0.55 && r < 0.3) add(x, z, "tree", { h, s, c: pick([0x5ab84a, 0x6ac85a, 0x4aa840]) }); else if (r < 0.42) add(x, z, "flower", { h, s, c: pick([0xff8ac0, 0xffd84a, 0xffffff, 0xff6a6a]) }); else if (r < 0.46) add(x, z, "rock", { h, s }); }
+    else if (zn === "holy") { if (r < 0.12) add(x, z, "tree", { h, s, c: pick([0xffb7d5, 0xffc8e0, 0xff9cc8]) }); else if (r < 0.7) add(x, z, "flower", { h, s, c: pick([0xff8ac0, 0xffb8e0, 0xffffff, 0xffe070, 0xb89aff]) }); }
+    else if (zn === "snow") { if (dense > 0.4 && r < 0.4) add(x, z, "pine", { h, s, c: rnd() < 0.5 ? 0xe8f0f8 : 0x3a7a4a }); else if (r < 0.5) add(x, z, "rock", { h, s, c: 0xb8c4d0 }); }
+    else if (zn === "sand") { if (r < 0.09) add(x, z, "cactus", { h, s }); else if (r < 0.13) add(x, z, "rock", { h, s, c: 0xc8a070 }); else if (r < 0.15) add(x, z, "tree", { h, s: s * 0.8, c: 0x6ac85a, palm: 1 }); }
+    else if (zn === "fire") { if (r < 0.2) add(x, z, "rock", { h, s: s * 1.4, c: pick([0x3a302c, 0x5a4a44]) }); else if (r < 0.27) add(x, z, "dead", { h, s }); }
+  }
+  const G = { crown: new THREE.IcosahedronGeometry(1.9, 1), trunk: new THREE.CylinderGeometry(0.32, 0.42, 2.6, 6), pine: new THREE.ConeGeometry(1.7, 5, 7), cactus: new THREE.CylinderGeometry(0.42, 0.48, 3.2, 7), rock: new THREE.DodecahedronGeometry(1.3, 0), flower: new THREE.IcosahedronGeometry(0.28, 0), dead: new THREE.CylinderGeometry(0.15, 0.35, 3.4, 5) };
+  const MT = { crown: owMat(0xffffff), trunk: owMat(0x7a5230), pine: owMat(0xffffff), cactus: owMat(0x4a9a4a), rock: owMat(0xffffff, { flat: true }), flower: new THREE.MeshBasicMaterial({ color: 0xffffff }), dead: owMat(0x2a2220) };
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Sv = new V3(), P = new V3(), E = new THREE.Euler(), col = new THREE.Color();
+  OW.vegChunks = [];
+  buckets.forEach((B, k) => {
+    const ci = k % CN, cj = Math.floor(k / CN), cx = -OW.half + (ci + 0.5) * CS, cz = -OW.half + (cj + 0.5) * CS;
+    const grp = new THREE.Group(); OW.g.add(grp); OW.vegChunks.push({ g: grp, x: cx, z: cz });
+    const make = (geo, mat, list, fn, colored) => {
+      if (!list.length) return;
+      const g = geo.clone(); g.boundingSphere = new THREE.Sphere(new V3(cx, 40, cz), CS * 0.75);
+      const im = new THREE.InstancedMesh(g, mat, list.length);
+      list.forEach((it, i) => { fn(it); M.compose(P, Q, Sv); im.setMatrixAt(i, M); if (colored) im.setColorAt(i, col.setHex(it.c || 0x8a8478)); });
+      im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.receiveShadow = true; grp.add(im);
+    };
+    make(G.trunk, MT.trunk, B.tree, (t) => { P.set(t.x, t.h + 1.2 * t.s, t.z); Q.identity(); Sv.set(t.s, t.s * (t.palm ? 1.6 : 1), t.s); });
+    make(G.crown, MT.crown, B.tree, (t) => { P.set(t.x, t.h + (t.palm ? 4.4 : 3.6) * t.s, t.z); Q.setFromEuler(E.set(0, t.x, 0)); Sv.set(t.s * (t.palm ? 1.2 : 1), t.s * (t.palm ? 0.45 : 0.95), t.s * (t.palm ? 1.2 : 1)); }, true);
+    make(G.pine, MT.pine, B.pine, (t) => { P.set(t.x, t.h + 2.4 * t.s, t.z); Q.identity(); Sv.set(t.s, t.s * 1.1, t.s); }, true);
+    make(G.trunk, MT.trunk, B.pine, (t) => { P.set(t.x, t.h + 0.3, t.z); Q.identity(); Sv.set(t.s * 0.7, t.s * 0.4, t.s * 0.7); });
+    make(G.cactus, MT.cactus, B.cactus, (t) => { P.set(t.x, t.h + 1.5 * t.s, t.z); Q.identity(); Sv.set(t.s, t.s, t.s); });
+    make(G.rock, MT.rock, B.rock, (t) => { P.set(t.x, t.h + 0.4 * t.s, t.z); Q.setFromEuler(E.set(t.x, t.z, 0)); Sv.set(t.s * 1.2, t.s * 0.8, t.s); }, true);
+    make(G.flower, MT.flower, B.flower, (t) => { P.set(t.x, t.h + 0.3, t.z); Q.identity(); Sv.set(1, 1, 1); }, true);
+    make(G.dead, MT.dead, B.dead, (t) => { P.set(t.x, t.h + 1.6 * t.s, t.z); Q.setFromEuler(E.set(0.15, t.x, 0.1)); Sv.set(t.s, t.s, t.s); });
+  });
+}
+// ---- 橋・キャンプ・岩山・ピラミッド・お城・うき島など ----
+function owTent(x, z, c, ry = 0) { const h = owH(x, z); owMesh(new THREE.ConeGeometry(2.6, 3.4, 4), c, x, h + 1.7, z, { ry: ry + Math.PI / 4, sh: true }); owMesh(new THREE.BoxGeometry(0.9, 1.6, 0.1), 0x4a3020, x + Math.sin(ry) * 1.85, h + 0.8, z + Math.cos(ry) * 1.85, { ry }); }
+function owFire(x, z) {
+  const h = owH(x, z);
+  for (let k = 0; k < 6; k++) owMesh(new THREE.DodecahedronGeometry(0.35, 0), 0x8a867c, x + Math.cos(k) * 1.1, h + 0.15, z + Math.sin(k) * 1.1, { flat: true });
+  const f = owMesh(new THREE.ConeGeometry(0.6, 1.4, 7), 0xff8a2a, x, h + 0.7, z, { mat: new THREE.MeshBasicMaterial({ color: 0xff9a3a }) });
+  const f2 = owMesh(new THREE.ConeGeometry(0.35, 0.9, 6), 0xffe070, x, h + 0.55, z, { mat: new THREE.MeshBasicMaterial({ color: 0xffe070 }) });
+  OW.fires.push({ f, f2, t: Math.random() * 5 });
+}
+function owLabel(text, x, y, z, bg = "#5a3a8a", size = 2) { const l = makeLabel(text, "#fff", size, { bg }); l.position.set(x, y, z); OW.g.add(l); return l; }
+function owBuildPlaces() {
+  const B = OW_BR;
+  // 大きな木の橋（町の西 → ぼうけんギルド）
+  slope((B.x0 + 4), 0, -1, 0, 8, B.y, B.w, 0xa07a50);
+  const L = B.x0 - B.x1, cx = (B.x0 + B.x1) / 2;
+  owMesh(new THREE.BoxGeometry(L, 0.45, B.w), 0xa87a4a, cx, B.y - 0.22, 0);
+  owCol(B.x1, B.x0, B.y - 0.5, B.y, -B.w / 2, B.w / 2);
+  for (const s of [-1, 1]) { owMesh(new THREE.BoxGeometry(L, 0.18, 0.18), 0x7a5230, cx, B.y + 1, s * (B.w / 2 - 0.1)); }
+  const pg = new THREE.CylinderGeometry(0.25, 0.3, 1, 6), np = Math.floor(L / 8), pim = new THREE.InstancedMesh(pg, owMat(0x7a5230), np * 4), M = new THREE.Matrix4();
+  for (let k = 0; k < np; k++) { const x = B.x0 - 4 - k * 8; [[-1, B.y + 0.5, 1.2], [1, B.y + 0.5, 1.2], [-1, -1.5, 8], [1, -1.5, 8]].forEach(([s, y, hh], j) => { M.makeScale(1, hh, 1); M.setPosition(x, y, s * (B.w / 2 - 0.1)); pim.setMatrixAt(k * 4 + j, M); }); }
+  pim.frustumCulled = false; OW.g.add(pim);
+  for (let k = 0; k < np; k += 5) { const x = B.x0 - 4 - k * 8; for (const s of [-1, 1]) owMesh(new THREE.SphereGeometry(0.25, 8, 6), 0xffe8a0, x, B.y + 1.4, s * (B.w / 2 - 0.1), { mat: new THREE.MeshBasicMaterial({ color: 0xffe8a0 }) }); }
+  for (const x of [B.x0 - 1, B.x1 + 1]) { for (const s of [-1, 1]) owMesh(new THREE.BoxGeometry(0.8, 6, 0.8), 0x8a6a4a, x, B.y + 3, s * (B.w / 2 + 0.3)); owMesh(new THREE.BoxGeometry(0.8, 0.8, B.w + 1.6), 0x8a6a4a, x, B.y + 6, 0); }
+  owLabel("🌍 ぼうけんの世界 → （橋をわたろう）", B.x0 - 1, B.y + 8, 0, "#3a68c8", 2.2);
+  owLabel("🏰 ← ふにゃふにゃランドの町", B.x1 + 1, B.y + 8, 0, "#3a68c8", 2.2);
+  // むかしの場所 → 入れない 岩山
+  for (const e of OW_EXCL) {
+    const w = e.maxX - e.minX + 20, d = e.maxZ - e.minZ + 20, x = (e.minX + e.maxX) / 2, z = (e.minZ + e.maxZ) / 2, hh = 95;
+    const g = new THREE.BoxGeometry(w, hh, d, Math.ceil(w / 20), 6, Math.ceil(d / 20)), p = g.attributes.position, v = new V3();
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = shNoise(v.x * 0.08 + x, v.z * 0.08 + v.y * 0.05, 3) - 0.5; p.setXYZ(i, v.x + (Math.abs(v.x) > w / 2 - 1 ? n * 8 : 0), v.y, v.z + (Math.abs(v.z) > d / 2 - 1 ? n * 8 : 0)); }
+    g.computeVertexNormals();
+    owMesh(g, 0x8a7a6a, x, hh / 2 - 6, z, { flat: true });
+    owMesh(new THREE.BoxGeometry(w - 2, 1, d - 2), 0x6aa04a, x, hh - 6, z);
+    const m = 10; owCol(e.minX - m - 4, e.minX - m + 4, -6, 100, e.minZ - m - 4, e.maxZ + m + 4); owCol(e.maxX + m - 4, e.maxX + m + 4, -6, 100, e.minZ - m - 4, e.maxZ + m + 4);
+    owCol(e.minX - m - 4, e.maxX + m + 4, -6, 100, e.minZ - m - 4, e.minZ - m + 4); owCol(e.minX - m - 4, e.maxX + m + 4, -6, 100, e.maxZ + m - 4, e.maxZ + m + 4);
+    owCol(e.minX - m, e.maxX + m, 88, 100, e.minZ - m, e.maxZ + m);
+  }
+  // 世界の はし
+  const E = OW.half - 6; owCol(-E - 4, -E, -10, 600, -E, E); owCol(E, E + 4, -10, 600, -E, E); owCol(-E, E, -10, 600, -E - 4, -E); owCol(-E, E, -10, 600, E, E + 4);
+  // ぼうけんギルド（キャンプ）
+  const C = OW_CAMP, ch = 2.5;
+  owMesh(new THREE.BoxGeometry(12, 5, 9), 0xc89a6a, C.x - 16, ch + 2.5, C.z - 14, { sh: true }); owCol(C.x - 22, C.x - 10, ch, ch + 5, C.z - 18.5, C.z - 9.5);
+  owMesh(new THREE.ConeGeometry(9, 4, 4), 0xd8603a, C.x - 16, ch + 7, C.z - 14, { ry: Math.PI / 4, sh: true });
+  owLabel("⚔️ ぼうけんギルド", C.x - 16, ch + 11, C.z - 14, "#a0502a", 2.4);
+  owTent(C.x + 14, C.z - 16, 0xe85a5a); owTent(C.x + 20, C.z + 14, 0x5a8ae8, Math.PI); owTent(C.x - 18, C.z + 16, 0xe8c85a, Math.PI);
+  owFire(C.x + 2, C.z + 2);
+  for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; if (Math.abs(Math.cos(a)) > 0.95) continue; owMesh(new THREE.CylinderGeometry(0.15, 0.15, 1.2, 5), 0x8a6a4a, C.x + Math.cos(a) * 40, owH(C.x + Math.cos(a) * 40, C.z + Math.sin(a) * 40) + 0.6, C.z + Math.sin(a) * 40); }
+  // うまごや
+  owMesh(new THREE.BoxGeometry(10, 0.3, 6), 0x8a6a4a, C.x + 22, ch + 3.6, C.z - 2); for (const [ox, oz] of [[-4.8, -2.8], [4.8, -2.8], [-4.8, 2.8], [4.8, 2.8]]) owMesh(new THREE.CylinderGeometry(0.15, 0.15, 3.6, 5), 0x7a5230, C.x + 22 + ox, ch + 1.8, C.z - 2 + oz);
+  owLabel("🐴 うまごや・🐉 ドラゴンのす", C.x + 22, ch + 5.5, C.z - 2, "#6a8a3a", 1.6);
+  // 小さいキャンプ（たき火で 休める・ふっかつ地点）
+  for (const k in OW_PL) { const P = OW_PL[k]; if (!P.name) continue; owFire(P.x, P.z); owTent(P.x + 6, P.z - 4, pick([0xe85a5a, 0x5a8ae8, 0xe8c85a, 0x8ae85a])); owLabel(P.name, P.x, owH(P.x, P.z) + 5, P.z, "#a0502a", 1.6); }
+  // ピラミッド
+  const P = OW_PYR, steps = 10;
+  for (let i = 0; i < steps; i++) { const s = P.s * 2 * (1 - i / steps), y = P.y0 + P.h * i / steps; owMesh(new THREE.BoxGeometry(s, P.h / steps, s), i % 2 ? 0xe8c878 : 0xd8b868, P.x, y + P.h / steps / 2 - 0.6, P.z, { flat: true }); }
+  owMesh(new THREE.BoxGeometry(4, 5, 1), 0x2a1a10, P.x, P.y0 + 2.5, P.z - P.s + 1.2);
+  // こおりの お城（ヒエドラの す）
+  const I = OW_PL.ice, ih = owH(I.x, I.z);
+  for (const [ox, oz, h] of [[-14, -14, 26], [14, -14, 22], [-14, 14, 20], [14, 14, 28], [0, -22, 34]]) { owMesh(new THREE.CylinderGeometry(3, 3.6, h, 6), 0xb8e8ff, I.x + ox, ih + h / 2, I.z + oz, { mat: new THREE.MeshLambertMaterial({ color: 0xb8e8ff, emissive: 0x1a3a5a, transparent: true, opacity: 0.88 }) }); owMesh(new THREE.ConeGeometry(4, 8, 6), 0xe8f8ff, I.x + ox, ih + h + 4, I.z + oz); owCol(I.x + ox - 3, I.x + ox + 3, ih - 2, ih + h, I.z + oz - 3, I.z + oz + 3); }
+  owLabel("❄️ こおりの城（ヒエドラの す）", I.x, ih + 40, I.z - 22, "#3a8ad8", 2.2);
+  // 大きな木（森のぬし の す）
+  const T = OW_PL.bigTree, th = owH(T.x, T.z);
+  owMesh(new THREE.CylinderGeometry(5, 8, 30, 10), 0x6a4a2a, T.x, th + 15, T.z, { sh: true }); owCol(T.x - 5.5, T.x + 5.5, th - 2, th + 30, T.z - 5.5, T.z + 5.5);
+  for (const [ox, oy, oz, r] of [[0, 36, 0, 16], [10, 30, 6, 11], [-10, 31, -5, 12], [4, 42, -6, 10], [-6, 28, 9, 10]]) owMesh(new THREE.IcosahedronGeometry(r, 1), pick([0x3e9a3a, 0x2e8a34, 0x4aa840]), T.x + ox, th + oy, T.z + oz, { flat: true });
+  owLabel("🌳 森のぬしの 大きな木", T.x, th + 54, T.z, "#3a7a3a", 2.2);
+  // どうくつの 入口
+  const V = OW_PL.cave, vh = owH(V.x, V.z);
+  owMesh(new THREE.DodecahedronGeometry(14, 1), 0x7a7268, V.x, vh + 4, V.z - 8, { flat: true }); owCol(V.x - 11, V.x + 11, vh - 2, vh + 14, V.z - 20, V.z - 2);
+  owMesh(new THREE.CircleGeometry(3.4, 16), 0x111111, V.x, vh + 2.6, V.z + 2.1, { mat: new THREE.MeshBasicMaterial({ color: 0x0a0a0a }) });
+  owLabel("🕳️ どうくつダンジョン", V.x, vh + 20, V.z, "#4a4a5a", 2.2);
+  // やみの城
+  const D = OW_PL.dark, dh = owH(D.x, D.z), dm = new THREE.MeshLambertMaterial({ color: 0x4a3a6a, emissive: 0x1a0a2a });
+  owMesh(new THREE.BoxGeometry(30, 18, 22), 0, D.x, dh + 9, D.z - 6, { mat: dm }); owCol(D.x - 15, D.x + 15, dh - 2, dh + 18, D.z - 17, D.z + 5);
+  for (const [ox, oz, h] of [[-15, -17, 32], [15, -17, 32], [-15, 5, 26], [15, 5, 26], [0, -10, 44]]) { owMesh(new THREE.CylinderGeometry(3, 3.4, h, 8), 0, D.x + ox, dh + h / 2, D.z + oz, { mat: dm }); owMesh(new THREE.ConeGeometry(4, 9, 8), 0x8a2a6a, D.x + ox, dh + h + 4.5, D.z + oz); }
+  owMesh(new THREE.BoxGeometry(5, 7, 0.4), 0x1a0a1a, D.x, dh + 3.5, D.z + 5.1, { mat: new THREE.MeshBasicMaterial({ color: 0x2a0a3a }) });
+  owLabel("🏯 やみの城", D.x, dh + 26, D.z + 6, "#5a2a7a", 2.4);
+  // 火山の マグマ
+  const lv = owMesh(new THREE.CircleGeometry(OW_VOL.cr * 0.8, 24), 0, OW_VOL.x, owGrid(OW_VOL.x, OW_VOL.z) + 1.2, OW_VOL.z, { mat: new THREE.MeshBasicMaterial({ color: 0xff5a1a }) }); lv.rotation.x = -Math.PI / 2; OW.lava.push(lv);
+  owLabel("🌋 ぐらぐら火山", OW_VOL.x, OW_VOL.h + 30, OW_VOL.z, "#a03a1a", 2.6);
+  // 空に うかぶ島（空を 飛んで 行こう）
+  OW_SKY.forEach(([x, y, z], i) => {
+    const r = 9 + (i % 3) * 2;
+    const cone = owMesh(new THREE.ConeGeometry(r, r * 2, 9, 2), 0x9a968c, x, y - r - 0.5, z, { flat: true }); cone.rotation.x = Math.PI;
+    owMesh(new THREE.CylinderGeometry(r * 1.03, r, 1, 9), 0x6ac04a, x, y, z);
+    owMesh(new THREE.CylinderGeometry(0.3, 0.4, 2.4, 6), 0x7a5230, x + r * 0.4, y + 1.6, z); owMesh(new THREE.IcosahedronGeometry(1.8, 1), 0x5ab84a, x + r * 0.4, y + 3.6, z);
+    owCol(x - r * 0.75, x + r * 0.75, y - 2, y + 0.5, z - r * 0.75, z + r * 0.75);
+  });
+  // いせき（石の わ）
+  for (const [x, z] of [[-700, 420], [420, -640], [640, 640], [-460, -760], [-1150, -150], [150, 620]]) { const h = owH(x, z); if (h < 1) continue; for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2; owMesh(new THREE.BoxGeometry(1.4, 4 + (k % 3), 1), 0xa8a49a, x + Math.cos(a) * 7, h + 2, z + Math.sin(a) * 7, { flat: true, ry: a }); } }
+}
+function owBuild() {
+  owMakeGrid();
+  OW.w = world; OW.age = 0; OW.cls = null; OW.place = ""; OW.camSet = ""; OW.fires = []; OW.lava = [];
+  OW.g = new THREE.Group(); world.add(OW.g);
+  // 町の 海の かべ（川へ 出られるように はずす）
+  colliders = colliders.filter((c) => !(c.maxY === 90 && c.minY === -5 && (Math.abs(Math.abs(c.minX + c.maxX) / 2 - 391) < 0.1 || Math.abs(Math.abs(c.minZ + c.maxZ) / 2 - 391) < 0.1)));
+  const rnd = fdRng(20261213);
+  owBuildTerrain(); owBuildMountain(); owBuildVeg(rnd); owBuildPlaces();
+  OW.g.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.geometry && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); });
+  if (typeof owGameBuild === "function") owGameBuild();
+}
+// ---- 見える物を へらす（町・遠い場所・冒険の世界） ----
+function owClassify() {
+  OW.cls = world; OW.townList = []; OW.farList = [];
+  const skip = new Set([OW.g, me.model && me.model.g, town.sky && town.sky.dome]);
+  for (const id in net.players) { const r = net.players[id]; if (r && r.model) skip.add(r.model.g); }
+  const v50 = new Set(); for (const k in vis50.lists) for (const o of vis50.lists[k]) v50.add(o);
+  const box = new THREE.Box3(), c = new V3();
+  for (const o of world.children) {
+    if (skip.has(o) || o.isLight || v50.has(o) || o.isSprite) continue;
+    let p = o.position;
+    if (p.x === 0 && p.y === 0 && p.z === 0) { box.setFromObject(o); if (box.isEmpty()) continue; box.getCenter(c); p = c; }
+    const ax = Math.abs(p.x), az = Math.abs(p.z);
+    if (ax < 430 && az < 430) OW.townList.push(o); else if (ax > 1480 || az > 1480) OW.farList.push(o);
+  }
+}
+function owShow(list, key, on) {
+  if (OW.vis[key] === on) return; OW.vis[key] = on;
+  for (const o of list) { if (on) { if (o.userData.v56 !== undefined) { o.visible = o.userData.v56; delete o.userData.v56; } } else if (o.userData.v56 === undefined) { o.userData.v56 = o.visible; o.visible = false; } }
+}
+function owCamera(kind) {
+  if (OW.camSet === kind) return; OW.camSet = kind;
+  if (kind === "wide") { camera.near = 0.12; camera.far = 3600; } else { camera.near = 0.05; camera.far = 600; }
+  camera.updateProjectionMatrix();
+}
+ADV_UPD2.ow56 = (dt, a) => {
+  if (mode !== "town") return;
+  if (OW.w !== world) { if (!town.sky || RAIL.w !== world) return; owBuild(); }
+  OW.age += dt;
+  if (OW.cls !== world && OW.age > 2 && vis50.w === world) { owClassify(); OW.vis = {}; }
+  const pl = owPlace(), dO = owD(me.pos.x, me.pos.z);
+  OW.g.visible = pl === "town" || pl === "ow";
+  if (OW.cls === world) {
+    owShow(OW.townList, "town", pl !== "ow" || dO < 1150);
+    owShow(OW.farList, "far", pl !== "town" && pl !== "ow");
+  }
+  owCamera(pl === "town" || pl === "ow" ? "wide" : "near");
+  if (pl !== OW.place) {
+    const was = OW.place; OW.place = pl;
+    if (pl === "ow" && was === "town") { hype("🌍 ぼうけんの世界", "川の向こうの 大きな世界。ギルドで 話を聞こう！", "#9fe0ff"); }
+  }
+  if (!OW.g.visible) return;
+  // 木の かたまり：遠いと 消す
+  OW.vt = (OW.vt || 0) - dt;
+  if (OW.vt <= 0) { OW.vt = 0.3; const cx = camera.position.x, cz = camera.position.z; for (const c of OW.vegChunks) c.g.visible = Math.hypot(c.x - cx, c.z - cz) < 560; }
+  if (OW.waterTex) { OW.waterTex.offset.x += dt * 0.01; OW.waterTex.offset.y += dt * 0.006; }
+  for (const F of OW.fires) { F.t += dt; const s = 1 + Math.sin(F.t * 13) * 0.15 + Math.sin(F.t * 7) * 0.1; F.f.scale.set(s, s * (1 + Math.sin(F.t * 9) * 0.2), s); F.f2.scale.setScalar(2 - s); }
+  for (const lv of OW.lava) lv.material.color.setHSL(0.04 + Math.sin(gameTime * 1.5) * 0.015, 1, 0.5 + Math.sin(gameTime * 2.3) * 0.06);
+  if (OW.summitFlag) OW.summitFlag.rotation.y = Math.sin(gameTime * 3) * 0.3;
+  // 山の 色（空と 光に あわせる）
+  if (OW.mtnMat) {
+    const U = OW.mtnMat.uniforms; if (scene.fog) U.haze.value.copy(scene.fog.color);
+    U.lightCol.value.copy(sun.color).multiplyScalar(Math.min(1.25, sun.intensity * 0.9 + hemi.intensity * 0.55));
+    U.sunDir.value.copy(sun.position).sub(sun.target ? sun.target.position : new V3()).normalize();
+  }
+};
+// ---- 空・きり（町と 冒険の世界は 遠くまで 見える） ----
+const _advAreaLook56 = advAreaLook;
+advAreaLook = function (a, dt) {
+  _advAreaLook56(a, dt);
+  if (mode !== "town" || !scene.fog || (a && a !== "mansion")) return;
+  if (a === "mansion" && advMansionInside()) return;
+  const pl = OW.place;
+  if (pl === "town" || pl === "ow") { scene.fog.near = pl === "ow" ? 120 : 150; scene.fog.far = pl === "ow" ? 720 : 860; }
+};
+// カメラが 地面に もぐらないように
+const _render56 = renderer.render.bind(renderer);
+renderer.render = function (s, c) {
+  if (c === camera && OW.H && OW.place === "ow") { const th = owH(c.position.x, c.position.z) + 0.5; if (c.position.y < th) { c.position.y = th; c.updateMatrixWorld(); } }
+  return _render56(s, c);
+};
+
+// =====================================================================
+//  57. ぼうけんの世界の あそび（武器・よろい・魔法の杖・敵・ボス・ダンジョン・クエスト・のれる生き物）
+// =====================================================================
+function owS() { const t = (townSave.ow = townSave.ow || {}); t.inv = t.inv || {}; t.q = t.q || {}; t.qc = t.qc || {}; t.side = t.side || {}; t.got = t.got || {}; t.chest = t.chest || {}; t.boss = t.boss || {}; t.lv = t.lv || 1; t.xp = t.xp || 0; t.chestN = t.chestN || 0; return t; }
+function owSave() { saveTown(true); }
+const OWI = {
+  sw_wood: { n: "木のけん", e: "🗡️", t: "sw", dmg: 14, cd: 0.34, reach: 2.0, col: 0xb08a5a },
+  sw_iron: { n: "鉄のけん", e: "⚔️", t: "sw", dmg: 22, cd: 0.34, reach: 2.1, col: 0xd8d8e0 },
+  sw_spear: { n: "長いやり", e: "🔱", t: "sw", dmg: 25, cd: 0.45, reach: 3.0, col: 0xc8c8d0, spear: 1 },
+  sw_axe: { n: "大きなおの", e: "🪓", t: "sw", dmg: 38, cd: 0.7, reach: 2.3, col: 0x9a9aa0, axe: 1 },
+  sw_fire: { n: "ほのおのけん", e: "🔥", t: "sw", dmg: 32, cd: 0.34, reach: 2.2, col: 0xff6a2a, fx: "burn", glow: 1 },
+  sw_ice: { n: "こおりのけん", e: "🧊", t: "sw", dmg: 30, cd: 0.34, reach: 2.2, col: 0x8ae0ff, fx: "slow", glow: 1 },
+  sw_star: { n: "星のけん", e: "🌟", t: "sw", dmg: 46, cd: 0.3, reach: 2.4, col: 0xffe060, glow: 1 },
+  sw_legend: { n: "でんせつの ふにゃブレード", e: "🌈", t: "sw", dmg: 75, cd: 0.28, reach: 2.9, col: 0xff9af0, glow: 1, fx: "burn" },
+  st_fire: { n: "ほのおの杖", e: "🔥", t: "st", dmg: 28, cd: 0.6, col: 0xff6a2a, shot: "fire" },
+  st_ice: { n: "こおりの杖", e: "❄️", t: "st", dmg: 22, cd: 0.42, col: 0x8ae0ff, shot: "ice" },
+  st_thunder: { n: "かみなりの杖", e: "⚡", t: "st", dmg: 38, cd: 0.9, col: 0xffe040, shot: "thunder" },
+  st_star: { n: "星くずの杖", e: "✨", t: "st", dmg: 16, cd: 0.7, col: 0xff9af0, shot: "star" },
+  st_wind: { n: "かぜの杖", e: "🌪️", t: "st", dmg: 20, cd: 0.5, col: 0x9affc8, shot: "wind" },
+  st_heal: { n: "いやしの杖", e: "💚", t: "st", dmg: 10, cd: 1.1, col: 0x6aff8a, shot: "heal" },
+  bow: { n: "ゆみ", e: "🏹", t: "st", dmg: 21, cd: 0.42, col: 0xb08a5a, shot: "arrow" },
+  ar_cloth: { n: "ぬののふく", e: "👕", t: "ar", def: 3, col: 0xd8c8a8 },
+  ar_leather: { n: "かわのよろい", e: "🦺", t: "ar", def: 6, col: 0x9a6a3a },
+  ar_iron: { n: "鉄のよろい", e: "🛡️", t: "ar", def: 10, col: 0xc8c8d0 },
+  ar_knight: { n: "きしのよろい", e: "🛡️", t: "ar", def: 14, col: 0x5a7ad8 },
+  ar_ice: { n: "こおりのよろい", e: "🧊", t: "ar", def: 16, col: 0x8ae0ff },
+  ar_fire: { n: "ほのおのよろい", e: "🔥", t: "ar", def: 16, col: 0xff7a3a },
+  ar_dragon: { n: "ドラゴンのよろい", e: "🐉", t: "ar", def: 22, col: 0x3aa86a },
+  ar_star: { n: "星のよろい", e: "🌟", t: "ar", def: 28, col: 0xffe060 },
+};
+const OW_DROPS = { plain: ["sw_iron", "ar_leather", "bow"], forest: ["sw_spear", "ar_iron", "sw_axe"], sand: ["st_fire", "ar_knight", "sw_iron"], snow: ["st_ice", "sw_ice", "ar_knight"], fire: ["sw_axe", "ar_fire", "st_fire"], dun: ["ar_knight", "st_ice", "sw_fire"] };
+const OWF = {
+  slime: { n: "スライム", hp: 30, dmg: 6, spd: 2.2, size: 0.8, xp: 6, z: "plain" },
+  bunny: { n: "いたずらウサギ", hp: 40, dmg: 7, spd: 3.4, size: 0.8, xp: 8, z: "plain" },
+  shroom: { n: "キノコン", hp: 55, dmg: 9, spd: 2.0, size: 0.9, xp: 10, z: "forest" },
+  wolf: { n: "おおかみぬい", hp: 75, dmg: 11, spd: 4.2, size: 1.0, xp: 14, z: "forest" },
+  goblin: { n: "ゴブぬい", hp: 90, dmg: 12, spd: 2.8, size: 1.0, xp: 16, z: "forest" },
+  scorp: { n: "サソリン", hp: 85, dmg: 12, spd: 3.2, size: 1.0, xp: 16, z: "sand" },
+  mummy: { n: "ミイラぬい", hp: 130, dmg: 15, spd: 1.8, size: 1.1, xp: 20, z: "sand" },
+  cactus: { n: "サボテンマン", hp: 80, dmg: 10, spd: 1.4, size: 1.1, xp: 16, z: "sand", shoot: 0x7ad86a },
+  snowman: { n: "ゆきだるマン", hp: 100, dmg: 11, spd: 1.6, size: 1.1, xp: 18, z: "snow", shoot: 0xffffff },
+  bat: { n: "こおりコウモリ", hp: 60, dmg: 10, spd: 4.5, size: 0.8, xp: 14, z: "snow", fly: 1.6 },
+  penguin: { n: "ペンギンきし", hp: 140, dmg: 15, spd: 2.6, size: 1.0, xp: 22, z: "snow" },
+  imp: { n: "ほのおインプ", hp: 110, dmg: 13, spd: 3.0, size: 0.9, xp: 22, z: "fire", shoot: 0xff6a2a },
+  golem: { n: "マグマゴーレム", hp: 220, dmg: 20, spd: 1.6, size: 1.5, xp: 34, z: "fire" },
+  skel: { n: "ガイコツぬい", hp: 120, dmg: 14, spd: 2.6, size: 1.0, xp: 20, z: "dun" },
+  ghost: { n: "おばけぬい", hp: 90, dmg: 12, spd: 2.8, size: 1.0, xp: 18, z: "dun", fly: 0.5, shoot: 0xb08aff },
+};
+const OW_ZFOES = { plain: ["slime", "slime", "bunny"], forest: ["shroom", "wolf", "goblin"], sand: ["scorp", "mummy", "cactus"], snow: ["snowman", "bat", "penguin"], fire: ["imp", "golem", "imp"] };
+// ボス（at：場所。dun：ダンジョンの おく）
+const OWB = {
+  kingslime: { n: "👑 キングスライム", kind: "slime", hp: 900, dmg: 16, spd: 2.4, size: 3.2, col: 0x5ad8ff, atk: ["slam", "jump", "summon"], minion: "slime", drop: "ar_iron", xp: 120, coins: 150, at: () => ({ x: OW_PL.slime.x, z: OW_PL.slime.z }) },
+  donguri: { n: "🌰 森のぬし ドングリオン", kind: "shroom", hp: 1500, dmg: 20, spd: 2.2, size: 3.4, col: 0xc88a3a, atk: ["ring", "slam", "line", "summon"], minion: "shroom", drop: "st_star", xp: 200, coins: 220, at: () => ({ x: OW_PL.bigTree.x, z: OW_PL.bigTree.z + 22 }) },
+  hiedora: { n: "🐉 こおりのドラゴン ヒエドラ", kind: "dragon", hp: 2200, dmg: 24, spd: 3.0, size: 3.0, col: 0x8ae0ff, atk: ["line", "rain", "ring"], minion: "bat", drop: "ar_dragon", xp: 300, coins: 300, at: () => ({ x: OW_PL.ice.x, z: OW_PL.ice.z }) },
+  magma: { n: "🌋 マグマキング", kind: "golem", hp: 2600, dmg: 26, spd: 1.8, size: 3.0, col: 0xff5a1a, atk: ["rain", "slam", "ring", "summon"], minion: "imp", drop: "sw_star", xp: 350, coins: 350, at: () => ({ x: OW_VOL.x + 55, z: OW_VOL.z + 55 }) },
+  skelgen: { n: "💀 ガイコツ将軍", kind: "skel", hp: 1600, dmg: 20, spd: 2.4, size: 2.6, col: 0xb08aff, atk: ["slam", "summon", "ring"], minion: "skel", drop: "sw_fire", xp: 220, coins: 250, dun: "cave" },
+  pharaoh: { n: "🏺 砂の王 スナファラオ", kind: "mummy", hp: 1900, dmg: 22, spd: 2.2, size: 2.8, col: 0xffd84a, atk: ["ring", "summon", "line", "rain"], minion: "mummy", drop: "st_thunder", xp: 260, coins: 300, dun: "pyr" },
+  maou: { n: "😈 やみの魔王 ノロイヌイ", kind: "maou", hp: 4200, dmg: 28, spd: 2.6, size: 3.2, col: 0xc04aff, atk: ["ring", "rain", "line", "summon", "slam", "jump"], minion: "ghost", drop: "sw_legend", drop2: "ar_star", xp: 600, coins: 800, dun: "dark" },
+};
+const OWQ = [
+  { id: "m1", t: "ギルドの たいちょうと 話そう", to: () => ({ x: OW_CAMP.x - 8, z: OW_CAMP.z - 6 }) },
+  { id: "m2", t: "スライムを 5ひき たおそう", n: 5, kill: "slime", to: () => OW_PL.slime },
+  { id: "m3", t: "キングスライムを たおそう", boss: "kingslime" },
+  { id: "m4", t: "森のぬし ドングリオンを たおそう", boss: "donguri" },
+  { id: "m5", t: "どうくつダンジョンの ガイコツ将軍を たおそう", boss: "skelgen", to: () => OW_PL.cave },
+  { id: "m6", t: "ピラミッドの スナファラオを たおそう", boss: "pharaoh", to: () => ({ x: OW_PYR.x, z: OW_PYR.z - OW_PYR.s - 4 }) },
+  { id: "m7", t: "こおりのドラゴン ヒエドラを たおそう", boss: "hiedora" },
+  { id: "m8", t: "マグマキングを たおそう", boss: "magma" },
+  { id: "m9", t: "やみの城の 魔王 ノロイヌイを たおそう", boss: "maou", to: () => ({ x: OW_PL.dark.x, z: OW_PL.dark.z + 8 }) },
+  { id: "m10", t: "遠くの 大きな山の てっぺんへ 行ってみよう", to: () => ({ x: OW_M.x, z: OW_M.z }) },
+];
+const OWSQ = {
+  mush: { who: "くすりやの クマぬい", at: "forestCamp", t: "森の キノコ🍄を 8こ あつめて", need: 8, reward: "st_heal", coins: 120 },
+  chick: { who: "のうかの ヒヨコママ", at: "guild2", t: "まいごの ヒヨコ🐤を 3わ さがして（草原）", need: 3, reward: "bow", coins: 80 },
+  gem: { who: "たんけんかの ラクダぬい", at: "sandCamp", t: "砂漠に うまった 宝石💎を 4こ 見つけて", need: 4, reward: "sw_fire", coins: 150 },
+  snow: { who: "ゆきぐにの シロクマ", at: "snowCamp", t: "ゆきだるマンを 10たい たおして", need: 10, kill: "snowman", reward: "ar_ice", coins: 150 },
+  lava: { who: "かじやの ドワぬい", at: "fireCamp", t: "火山の マグマの かけら🔶を 5こ あつめて", need: 5, reward: "ar_fire", coins: 200 },
+  sky: { who: "空を見る フクロウ", at: "holyCamp", t: "空に うかぶ島に 5こ 行ってみて（ドラゴンで 飛ぼう）", need: 5, reward: "st_wind", coins: 150 },
+  egg: { who: "ドラゴンつかいの おじいさん", at: "guild3", t: "空の島の どこかにある ドラゴンのたまご🥚を 見つけて", need: 1, reward: null, coins: 300 },
+  chest: { who: "宝さがしの ネコぬい", at: "guild4", t: "宝箱を 15こ あけて", need: 15, reward: "ar_knight", coins: 300 },
+};
+const OWG = { foes: [], shots: [], items: [], chests: [], mounts: {}, npcs: [], hud: null, cd: 0, spawnT: 0, t: 0, wepG: {}, armG: null, armK: "", dun: {}, whale: null, pets: [], lvShown: 0 };
+// ---- 見た目（形は つかいまわして かるく） ----
+const OWGEO = { s: new THREE.SphereGeometry(1, 12, 10), c: new THREE.ConeGeometry(1, 1, 8), y: new THREE.CylinderGeometry(1, 1, 1, 8), b: new THREE.BoxGeometry(1, 1, 1), o: new THREE.OctahedronGeometry(1, 0), t: new THREE.TorusGeometry(1, 0.25, 6, 16) };
+const owTM = {}; function owT(c, e) { const k = c + ":" + (e || 0); return owTM[k] || (owTM[k] = new THREE.MeshToonMaterial({ color: c, emissive: e || 0 })); }
+function owP(g, geo, c, x, y, z, sx = 1, sy = sx, sz = sx, o = {}) { const m = new THREE.Mesh(OWGEO[geo], o.mat || owT(c, o.e)); m.position.set(x, y, z); m.scale.set(sx, sy, sz); if (o.rx) m.rotation.x = o.rx; if (o.rz) m.rotation.z = o.rz; if (o.ry) m.rotation.y = o.ry; g.add(m); return m; }
+function owEyes(g, y, z, sx = 0.14, r = 0.08, col = 0x111111) { for (const s of [-1, 1]) { owP(g, "s", 0xffffff, s * sx, y, z, r * 1.3); owP(g, "s", col, s * sx, y, z + r * 0.9, r * 0.7); } }
+function owFoeMesh(kind, col) {
+  const g = new THREE.Group();
+  if (kind === "slime") { const c = col || pick([0x6ad86a, 0x6ab8ff, 0xff8ac0]); owP(g, "s", c, 0, 0.45, 0, 0.6, 0.48, 0.6, { mat: new THREE.MeshToonMaterial({ color: c, transparent: true, opacity: 0.85 }) }); owEyes(g, 0.55, 0.45, 0.16, 0.09); }
+  else if (kind === "bunny") { owP(g, "s", 0xfff0f4, 0, 0.45, 0, 0.42, 0.45, 0.4); owP(g, "s", 0xfff0f4, 0, 0.95, 0.05, 0.32); for (const s of [-1, 1]) owP(g, "s", 0xffc8d8, s * 0.12, 1.35, 0, 0.08, 0.3, 0.06); owEyes(g, 1.0, 0.28, 0.11, 0.06, 0xd82a4a); }
+  else if (kind === "shroom") { owP(g, "y", 0xf0e0c0, 0, 0.4, 0, 0.25, 0.8, 0.25); owP(g, "s", 0xe84a3a, 0, 0.85, 0, 0.6, 0.38, 0.6); for (let k = 0; k < 5; k++) owP(g, "s", 0xffffff, Math.cos(k * 1.3) * 0.38, 1.0, Math.sin(k * 1.3) * 0.38, 0.09); owEyes(g, 0.45, 0.24, 0.1, 0.06); }
+  else if (kind === "wolf") { owP(g, "s", 0x8a8a9a, 0, 0.55, 0, 0.38, 0.36, 0.6); owP(g, "s", 0x9a9aaa, 0, 0.8, 0.55, 0.3); owP(g, "c", 0x8a8a9a, 0, 0.75, 0.85, 0.12, 0.25, 0.12, { rx: Math.PI / 2 }); for (const s of [-1, 1]) owP(g, "c", 0x6a6a7a, s * 0.16, 1.12, 0.5, 0.08, 0.22, 0.06); owP(g, "c", 0x9a9aaa, 0, 0.7, -0.65, 0.12, 0.5, 0.12, { rx: -1.9 }); owEyes(g, 0.86, 0.8, 0.11, 0.06, 0xffd84a); for (const [x, z] of [[-0.2, 0.3], [0.2, 0.3], [-0.2, -0.3], [0.2, -0.3]]) owP(g, "y", 0x7a7a8a, x, 0.18, z, 0.08, 0.36, 0.08); }
+  else if (kind === "goblin") { owP(g, "s", 0x6aa84a, 0, 0.5, 0, 0.4, 0.45, 0.36); owP(g, "s", 0x7ab85a, 0, 1.1, 0, 0.38); for (const s of [-1, 1]) owP(g, "c", 0x7ab85a, s * 0.42, 1.15, 0, 0.08, 0.35, 0.06, { rz: -s * 1.2 }); owEyes(g, 1.15, 0.33, 0.13, 0.07, 0xd82a2a); owP(g, "y", 0x7a5230, 0.42, 0.7, 0.2, 0.08, 0.9, 0.08, { rx: 0.6 }); owP(g, "s", 0x7a5230, 0.42, 1.05, 0.45, 0.16); }
+  else if (kind === "scorp") { owP(g, "s", 0xc87a3a, 0, 0.35, 0, 0.5, 0.25, 0.6); for (let k = 0; k < 4; k++) owP(g, "s", 0xd88a4a, 0, 0.45 + k * 0.28, -0.5 - Math.sin(k * 0.7) * 0.3 + k * 0.08, 0.16); owP(g, "c", 0x5a2a1a, 0, 1.45, -0.3, 0.08, 0.25, 0.08, { rx: 2.4 }); for (const s of [-1, 1]) owP(g, "s", 0xd88a4a, s * 0.45, 0.35, 0.6, 0.18, 0.12, 0.22); owEyes(g, 0.45, 0.5, 0.1, 0.06); }
+  else if (kind === "mummy") { owP(g, "y", 0xf0e8d8, 0, 0.6, 0, 0.36, 1.2, 0.32); owP(g, "s", 0xf0e8d8, 0, 1.4, 0, 0.34); for (let k = 0; k < 4; k++) owP(g, "t", 0xd8d0c0, 0, 0.3 + k * 0.3, 0, 0.37, 0.37, 0.37, { rx: Math.PI / 2 + 0.2 }); owEyes(g, 1.42, 0.28, 0.12, 0.06, 0xff3a3a); for (const s of [-1, 1]) owP(g, "y", 0xf0e8d8, s * 0.35, 0.95, 0.3, 0.08, 0.6, 0.08, { rx: 1.4 }); }
+  else if (kind === "cactus") { owP(g, "y", 0x4a9a4a, 0, 0.8, 0, 0.35, 1.6, 0.35); owP(g, "s", 0x4a9a4a, 0, 1.6, 0, 0.35); for (const s of [-1, 1]) { owP(g, "y", 0x4a9a4a, s * 0.45, 1.0, 0, 0.14, 0.2, 0.14, { rz: Math.PI / 2 }); owP(g, "y", 0x4a9a4a, s * 0.55, 1.25, 0, 0.14, 0.5, 0.14); } owP(g, "s", 0xff6aa8, 0, 2.0, 0, 0.14); owEyes(g, 1.3, 0.32, 0.12, 0.07); }
+  else if (kind === "snowman") { owP(g, "s", 0xffffff, 0, 0.45, 0, 0.5); owP(g, "s", 0xffffff, 0, 1.15, 0, 0.36); owP(g, "c", 0xff8a2a, 0, 1.15, 0.45, 0.06, 0.3, 0.06, { rx: Math.PI / 2 }); owP(g, "y", 0x222222, 0, 1.6, 0, 0.26, 0.35, 0.26); owP(g, "y", 0x222222, 0, 1.44, 0, 0.38, 0.04, 0.38); owEyes(g, 1.25, 0.32, 0.12, 0.05); }
+  else if (kind === "bat") { owP(g, "s", 0x5a8ad8, 0, 0.6, 0, 0.35); for (const s of [-1, 1]) { const w = owP(g, "c", 0x3a5aa8, s * 0.55, 0.65, 0, 0.35, 0.7, 0.08, { rz: s * Math.PI / 2 }); w.userData.wing = s; } owEyes(g, 0.68, 0.3, 0.12, 0.07, 0xd82a2a); }
+  else if (kind === "penguin") { owP(g, "s", 0x2a2a3a, 0, 0.6, 0, 0.42, 0.55, 0.4); owP(g, "s", 0xffffff, 0, 0.55, 0.15, 0.32, 0.45, 0.3); owP(g, "c", 0xffa82a, 0, 0.95, 0.42, 0.07, 0.18, 0.07, { rx: Math.PI / 2 }); owEyes(g, 1.02, 0.33, 0.12, 0.06); owP(g, "b", 0xd8d8e0, 0.5, 0.8, 0.3, 0.05, 0.9, 0.1); owP(g, "s", 0x8ae0ff, 0, 1.12, 0, 0.3, 0.12, 0.3); }
+  else if (kind === "imp") { owP(g, "s", 0xd84a2a, 0, 0.55, 0, 0.42); for (const s of [-1, 1]) owP(g, "c", 0x3a1a1a, s * 0.2, 0.98, 0, 0.07, 0.22, 0.07, { rz: -s * 0.3 }); owP(g, "c", 0xffd84a, 0, 1.2, 0, 0.18, 0.45, 0.18, { mat: new THREE.MeshBasicMaterial({ color: 0xffb03a }) }); owEyes(g, 0.62, 0.36, 0.13, 0.07, 0xffe040); owP(g, "c", 0xd84a2a, 0, 0.35, -0.45, 0.06, 0.5, 0.06, { rx: -2 }); }
+  else if (kind === "golem") { owP(g, "b", 0x3a302c, 0, 0.8, 0, 1.0, 1.0, 0.8); owP(g, "b", 0x4a3a34, 0, 1.55, 0.05, 0.6, 0.5, 0.5); for (const s of [-1, 1]) owP(g, "b", 0x3a302c, s * 0.68, 0.9, 0.1, 0.35, 0.8, 0.35); owP(g, "b", 0xff6a1a, 0, 0.9, 0.41, 0.6, 0.12, 0.02, { e: 0xff4a0a }); owEyes(g, 1.6, 0.3, 0.14, 0.07, 0xff6a1a); }
+  else if (kind === "skel") { owP(g, "s", 0xf4f0e8, 0, 1.25, 0, 0.32); owEyes(g, 1.28, 0.24, 0.11, 0.08, 0x6a2a8a); for (let k = 0; k < 3; k++) owP(g, "t", 0xf4f0e8, 0, 0.55 + k * 0.17, 0, 0.26 - k * 0.02, 0.26, 0.26, { rx: Math.PI / 2 }); owP(g, "y", 0xf4f0e8, 0, 0.6, 0, 0.06, 0.7, 0.06); for (const s of [-1, 1]) owP(g, "y", 0xf4f0e8, s * 0.12, 0.15, 0, 0.05, 0.4, 0.05); owP(g, "b", 0xa0a0b0, 0.35, 0.8, 0.25, 0.05, 0.8, 0.12); }
+  else if (kind === "ghost") { const m = new THREE.MeshToonMaterial({ color: 0xf0e8ff, transparent: true, opacity: 0.8 }); owP(g, "s", 0, 0, 0.9, 0, 0.45, 0.5, 0.45, { mat: m }); owP(g, "c", 0, 0, 0.35, 0, 0.45, 0.7, 0.45, { mat: m, rx: Math.PI }); owEyes(g, 0.95, 0.38, 0.13, 0.08); }
+  else if (kind === "dragon") { const c = col || 0x8ae0ff; owP(g, "s", c, 0, 0.9, 0, 0.6, 0.5, 0.9); owP(g, "y", c, 0, 1.3, 0.7, 0.18, 0.7, 0.18, { rx: 0.7 }); owP(g, "s", c, 0, 1.6, 1.0, 0.32, 0.28, 0.4); for (const s of [-1, 1]) { owP(g, "c", 0xffffff, s * 0.14, 1.9, 0.9, 0.05, 0.25, 0.05, { rx: -0.4 }); const w = owP(g, "b", 0xc8f0ff, s * 0.95, 1.15, -0.1, 1.3, 0.05, 0.7); w.userData.wing = s; } owP(g, "c", c, 0, 0.8, -1.0, 0.2, 1.0, 0.2, { rx: -1.9 }); owEyes(g, 1.66, 1.32, 0.13, 0.06, 0x2a4a8a); }
+  else if (kind === "maou") { owP(g, "s", 0x3a2a5a, 0, 0.7, 0, 0.5, 0.65, 0.45); owP(g, "s", 0x4a3a6a, 0, 1.45, 0, 0.42); for (const s of [-1, 1]) owP(g, "c", 0xffd84a, s * 0.25, 1.9, 0, 0.08, 0.35, 0.08, { rz: -s * 0.35 }); owEyes(g, 1.48, 0.36, 0.14, 0.08, 0xff3a8a); owP(g, "c", 0x8a2a6a, 0, 0.75, -0.25, 0.6, 1.5, 0.15, { rx: 0.12 }); owP(g, "s", 0xc04aff, 0.6, 1.2, 0.3, 0.16, 0.16, 0.16, { mat: new THREE.MeshBasicMaterial({ color: 0xd08aff }) }); }
+  return g;
+}
+// ---- 敵を出す ----
+function owFloorY(x, z) { const D = owDunAt(me.pos); return D ? D.y : Math.max(SEA_Y, owH(x, z)); }
+function owFoe(kind, x, z, o = {}) {
+  const F = OWF[kind] || OWF.slime, y = owFloorY(x, z), sc = o.sc || (1 + Math.max(0, owD(x, z) - 520) / 750) * (o.dun ? 1.6 : 1);
+  const f = advFoe(kind, x, y, z, { hp: Math.round(F.hp * sc), dmg: Math.round(F.dmg * Math.sqrt(sc)), spd: F.spd, size: F.size, name: F.n, area: "ow", aggro: 15, reach: 1.1 + F.size * 0.3, mesh: () => owFoeMesh(kind), ai: F.shoot ? advShooter : advChase, onDead: owFoeDead, why: `${F.n}に やられた！`, leash: o.leash || 0 });
+  f.ow = kind; f.owSc = sc; f.baseSpd = F.spd; f.shotCol = F.shoot; f.shotDmg = Math.round(F.dmg * 0.8 * Math.sqrt(sc)); f.shotWhy = `${F.n}の こうげき！`; f.flyH = F.fly || 0; f.dunId = o.dun || null;
+  OWG.foes.push(f); return f;
+}
+function owFoeDead(f) {
+  const S = owS(), F = OWF[f.ow] || {}, B = f.bdef;
+  owGainXp(B ? B.xp : Math.round((F.xp || 6) * (f.owSc || 1)));
+  const v = B ? B.coins : Math.max(1, Math.round((2 + (F.xp || 6) / 3) * (f.owSc || 1)));
+  wallet += v; saveWallet(); popText(f.pos.x, f.pos.y + 2.2 * f.size, f.pos.z, `🪙 +${v}`, "#ffd84a"); play("coin");
+  if (!B) {
+    S.qc[f.ow] = (S.qc[f.ow] || 0) + 1;
+    if (Math.random() < 0.22) owDropHeart(f.pos.x, f.pos.z);
+    if (Math.random() < 0.05) { const zn = f.dunId ? "dun" : owZone(f.pos.x, f.pos.z), list = (OW_DROPS[zn] || OW_DROPS.plain).filter((k) => !S.inv[k]); if (list.length) owGive(pick(list)); }
+  } else {
+    S.boss[f.bid] = true; owGive(B.drop); if (B.drop2) owGive(B.drop2);
+    hype(`🏆 ${B.n.replace(/^\S+ /, "")} を たおした！`, `${OWI[B.drop].e} ${OWI[B.drop].n} を 手に入れた！`, "#ffe070"); confetti(80);
+    if (f.bid === "maou") setTimeout(() => { hype("🌈 ぼうけんの世界に 平和が もどった！", "つぎは… 遠くの 大きな山の てっぺんへ 行ってみよう", "#ffd0f0"); confetti(140); }, 3500);
+    for (const m of adv.foes.slice()) if (m.ow && !m.bdef && Math.hypot(m.pos.x - f.pos.x, m.pos.z - f.pos.z) < 40) advKillFoe(m);
+  }
+  owSave(); owQuestCheck();
+}
+function owDropHeart(x, z) { const m = new THREE.Mesh(OWGEO.s, new THREE.MeshBasicMaterial({ color: 0xff5c7a })); m.scale.set(0.28, 0.26, 0.12); advPickup(x, owFloorY(x, z), z, 0, { mesh: m, fn: () => { me.hp = Math.min(100, me.hp + 20); popText(me.pos.x, me.pos.y + 1.8, me.pos.z, "❤️ +20", "#ff8aa8"); play("item"); } }); }
+function owGainXp(v) {
+  const S = owS(); S.xp += v;
+  while (S.xp >= S.lv * 100) { S.xp -= S.lv * 100; S.lv++; me.hp = 100; hype(`⭐ レベルアップ！ Lv.${S.lv}`, "こうげきが 強くなった！ 体力も 回復！", "#ffe070"); play("rare"); }
+}
+function owGive(id) {
+  const S = owS(), it = OWI[id]; if (!it) return;
+  if (S.inv[id]) { wallet += 50; saveWallet(); atoast(`${it.e} ${it.n}（もう持っている）→ 🪙50`, 1800); return; }
+  S.inv[id] = true; play("rare");
+  atoast(`🎁 ${it.e} ${it.n} を 手に入れた！ ${touchMode ? "🎒 ボタン" : "U キー"}で そうび できるよ`, 3000);
+  if (it.t === "ar") { if (!S.arm || OWI[id].def > (OWI[S.arm] || {}).def) S.arm = id; } else if (!S.wep) S.wep = id;
+  owSave();
+}
+// ---- こうげき ----
+const _useTool57 = useTool;
+useTool = function () {
+  if (!owIn()) return _useTool57();
+  if (me.limp || me.ko > 0 || me.stun > 0 || me.jail || adv.cut || me.heldBy) return;
+  const w = WEAPONS[me.held || "hand"];
+  if (w && w.type === "gun") { if (!(adv.gunWarn > 0)) { adv.gunWarn = 2.5; atoast("🚫 ぼうけんの世界では 銃は つかえない！ 1 キーで すでに して、ぼうけんの 武器で たたかおう", 2600); } return; }
+  owAttack();
+};
+function owNearFoe(maxD, cone) {
+  let best = null, bd = maxD; const fx = Math.sin(me.ry), fz = Math.cos(me.ry);
+  for (const f of adv.foes) { if (f.hp <= 0 || f.dead || f.ghost) continue; const dx = f.pos.x - me.pos.x, dz = f.pos.z - me.pos.z, d = Math.hypot(dx, dz); if (d > bd || Math.abs(f.pos.y - me.pos.y) > 12) continue; if (cone && (dx * fx + dz * fz) / (d || 1) < cone && d > 3) continue; best = f; bd = d; }
+  return best;
+}
+function owAttack() {
+  const S = owS(), it = OWI[S.wep] || { n: "すで", t: "sw", dmg: 12, cd: 0.3, reach: 1.5 };
+  if (OWG.cd > 0) return;
+  const dmg = Math.round(it.dmg * (1 + (S.lv - 1) * 0.07) * (me.buffs.big > 0 ? 1.5 : 1));
+  OWG.cd = it.cd; me.punch = Math.min(0.35, it.cd); me.swing = me.punch;
+  if (it.t === "sw") {
+    const near = owNearFoe(it.reach + 2.5, -0.2); if (near) me.ry = Math.atan2(near.pos.x - me.pos.x, near.pos.z - me.pos.z);
+    const fx = Math.sin(me.ry), fz = Math.cos(me.ry), reach = it.reach + (me.veh ? 1 : 0);
+    play("punch"); owSlash(it, fx, fz);
+    for (const f of adv.foes.slice()) {
+      if (f.hp <= 0 || f.dead || f.ghost) continue;
+      const dx = f.pos.x - me.pos.x, dz = f.pos.z - me.pos.z, d = Math.hypot(dx, dz), dy = f.pos.y + (f.flyH || 0) - me.pos.y;
+      if (d < reach + 0.45 * f.size && (dx * fx + dz * fz) / (d || 1) > 0.05 && dy > -2.5 - f.size && dy < 2.5 * f.size) owHit(f, dmg, [fx, fz], it.fx);
+    }
+  } else owCast(it, dmg);
+}
+function owHit(f, dmg, dir, fx) {
+  advHitFoe(f, dmg, f.boss ? null : dir);
+  if (fx === "burn") { f.burnT = 3; } if (fx === "slow") { f.slowT = 3; }
+  puff(f.pos.x, f.pos.y + 0.8 * f.size, f.pos.z, 4);
+}
+function owSlash(it, fx, fz) {
+  const m = new THREE.Mesh(new THREE.RingGeometry(0.6, 1.0 + it.reach * 0.4, 16, 1, -0.9, 1.8), new THREE.MeshBasicMaterial({ color: it.glow ? it.col : 0xffffff, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false }));
+  m.rotation.set(-Math.PI / 2, 0, Math.atan2(-fz, fx)); m.position.set(me.pos.x, me.pos.y + 0.7, me.pos.z); world.add(m);
+  OWG.shots.push({ m, fx: true, life: 0.18, v: new V3() });
+}
+const OWMAT = {}; function owBM(c) { return OWMAT[c] || (OWMAT[c] = new THREE.MeshBasicMaterial({ color: c })); }
+function owShot(from, dir, sp, col, dmg, o = {}) {
+  const m = new THREE.Mesh(OWGEO.s, owBM(col)); const r = o.r || 0.25; m.scale.setScalar(r); m.position.copy(from); world.add(m);
+  OWG.shots.push({ m, v: dir.clone().multiplyScalar(sp), life: o.life || 1.6, dmg, r, ...o });
+}
+function owCast(it, dmg) {
+  const from = new V3(me.pos.x + Math.sin(me.ry) * 0.6, me.pos.y + 1.0, me.pos.z + Math.cos(me.ry) * 0.6);
+  const tg = owNearFoe(32, 0.55) || owNearFoe(10);
+  let dir;
+  if (tg) { dir = new V3(tg.pos.x, tg.pos.y + (tg.flyH || 0) + 0.7 * tg.size, tg.pos.z).sub(from).normalize(); me.ry = Math.atan2(dir.x, dir.z); }
+  else dir = new V3(-Math.sin(camYaw), me.fly ? -Math.sin(camPitch) * 0.5 : 0, -Math.cos(camYaw)).normalize();
+  const s = it.shot;
+  if (s === "fire") { owShot(from, dir, 20, 0xff6a2a, dmg, { r: 0.38, boom: 3.2, trail: 0xffc03a }); play("boom"); }
+  else if (s === "ice") { owShot(from, dir, 24, 0x8ae0ff, dmg, { r: 0.3, slow: true }); play("item"); }
+  else if (s === "arrow") { owShot(from, dir, 36, 0xd8b88a, dmg, { r: 0.16, life: 1.2 }); play("jump"); }
+  else if (s === "wind") { owShot(from, dir, 16, 0x9affc8, dmg, { r: 0.7, pierce: true, push: 10, life: 1.1 }); play("jump"); }
+  else if (s === "star") { for (let k = -1; k <= 1; k++) { const d = dir.clone().applyAxisAngle(new V3(0, 1, 0), k * 0.35); owShot(from, d, 15, 0xff9af0, dmg, { r: 0.22, home: true, life: 2.4 }); } play("rare"); }
+  else if (s === "heal") { me.hp = Math.min(100, me.hp + 14); popText(me.pos.x, me.pos.y + 1.9, me.pos.z, "💚 +14", "#7aff9a"); puff(me.pos.x, me.pos.y + 0.8, me.pos.z, 10, 0.8); owShot(from, dir, 18, 0x6aff8a, dmg, { r: 0.25 }); play("item"); }
+  else if (s === "thunder") {
+    const hit = []; let cur = tg; if (!cur) { const p = from.clone().addScaledVector(dir, 14); owBolt(p.x, owFloorY(p.x, p.z), p.z); play("thunder"); return; }
+    for (let k = 0; k < 3 && cur; k++) { hit.push(cur); owBolt(cur.pos.x, cur.pos.y, cur.pos.z); owHit(cur, Math.round(dmg * (k ? 0.7 : 1)), null); let nb = null, nd = 9; for (const f of adv.foes) { if (f.hp <= 0 || f.dead || hit.includes(f)) continue; const d = Math.hypot(f.pos.x - cur.pos.x, f.pos.z - cur.pos.z); if (d < nd) { nd = d; nb = f; } } cur = nb; }
+    play("thunder"); shake = Math.max(shake, 0.12);
+  }
+}
+function owBolt(x, y, z) {
+  const pts = []; for (let i = 0; i <= 8; i++) pts.push(new V3(x + (i && i < 8 ? rand(-0.8, 0.8) : 0), y + 22 - i * 22 / 8, z + (i && i < 8 ? rand(-0.8, 0.8) : 0)));
+  const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xfff080 })); world.add(l);
+  OWG.shots.push({ m: l, fx: true, life: 0.22, v: new V3() }); explodeFx(new V3(x, y + 0.5, z), 1.4, 0xfff080);
+}
+function owShotsUpdate(dt) {
+  for (const s of OWG.shots) {
+    s.life -= dt;
+    if (s.fx) { if (s.m.material.opacity !== undefined) s.m.material.opacity *= Math.pow(0.02, dt); if (s.life <= 0) world.remove(s.m); continue; }
+    if (s.home) { const t = owNearFoeAt(s.m.position, 14); if (t) { const d = new V3(t.pos.x, t.pos.y + (t.flyH || 0) + 0.7 * t.size, t.pos.z).sub(s.m.position).normalize().multiplyScalar(s.v.length()); s.v.lerp(d, Math.min(1, dt * 5)); } }
+    s.m.position.addScaledVector(s.v, dt);
+    if (s.trail && Math.random() < 0.5) puff(s.m.position.x, s.m.position.y, s.m.position.z, 1, 0.3);
+    const p = s.m.position; let boom = false;
+    for (const f of adv.foes) {
+      if (f.hp <= 0 || f.dead || f.ghost || (s.hits && s.hits.has(f))) continue;
+      const fy = f.pos.y + (f.flyH || 0) + 0.7 * f.size;
+      if (Math.hypot(p.x - f.pos.x, p.z - f.pos.z) < 0.5 * f.size + s.r + 0.3 && Math.abs(p.y - fy) < 1.0 * f.size + 0.5) {
+        const hs = Math.hypot(s.v.x, s.v.z) || 1;
+        owHit(f, s.dmg, [s.v.x / hs, s.v.z / hs], s.slow ? "slow" : null);
+        if (s.push && !f.boss) { f.vel.x += s.v.x / hs * s.push; f.vel.z += s.v.z / hs * s.push; }
+        if (s.pierce) { (s.hits = s.hits || new Set()).add(f); } else { boom = true; s.life = 0; break; }
+      }
+    }
+    if (s.life > 0 && pointBlocked(p.x, p.y, p.z)) { s.life = 0; boom = true; }
+    if (s.life <= 0) { if (s.boom && boom !== null) { explodeFx(p.clone(), s.boom * 0.6, 0xff8a3a); for (const f of adv.foes) if (f.hp > 0 && !f.dead && Math.hypot(f.pos.x - p.x, f.pos.z - p.z) < s.boom) owHit(f, Math.round(s.dmg * 0.5), null, "burn"); } world.remove(s.m); }
+  }
+  OWG.shots = OWG.shots.filter((s) => s.life > 0);
+}
+function owNearFoeAt(p, maxD) { let b = null, bd = maxD; for (const f of adv.foes) { if (f.hp <= 0 || f.dead || f.ghost) continue; const d = Math.hypot(f.pos.x - p.x, f.pos.z - p.z); if (d < bd) { bd = d; b = f; } } return b; }
+// よろい で ダメージを へらす（乗っている 生き物からは おちない）
+const _getHit57 = getHit;
+getHit = function (d) {
+  if (!owIn() || !d) return _getHit57(d);
+  const def = (OWI[owS().arm] || {}).def || 0;
+  d = { ...d, dmg: Math.max(1, Math.round((d.dmg || 0) * (1 - Math.min(0.72, def * 0.026)))) };
+  const mv = me.veh && OW_MOUNTS[me.veh] ? me.veh : null;
+  if (mv) me.veh = null;
+  _getHit57(d);
+  if (mv && me.ko <= 0) me.veh = mv; else if (mv) { setVehicle(null); }
+};
+// ---- 乗れる生き物 ----
+const OW_MOUNTS = { owhorse: { n: "モフウマ", e: "🐴" }, owdragon: { n: "フワドラ", e: "🐉" }, owrainbow: { n: "にじドラゴン", e: "🌈" } };
+VEHICLES.owhorse = { name: "モフウマ", seats: 1, fly: true, speed: 15, h: 0.95 };
+VEHICLES.owdragon = { name: "フワドラ", seats: 1, fly: true, speed: 24, h: 1.15 };
+VEHICLES.owrainbow = { name: "にじドラゴン", seats: 1, fly: true, speed: 34, h: 1.15 };
+function owMountMesh(k) {
+  const g = new THREE.Group(), legs = [], wings = [];
+  if (k === "owhorse") {
+    owP(g, "s", 0xfff0e0, 0, 0.75, 0, 0.42, 0.4, 0.75); owP(g, "s", 0xfff0e0, 0, 1.25, 0.7, 0.28, 0.3, 0.36); owP(g, "s", 0xffc8a0, 0, 1.18, 0.98, 0.16);
+    for (let i = 0; i < 6; i++) owP(g, "s", 0xff9ac8, 0, 1.2 + i * 0.03, 0.55 - i * 0.18, 0.14);
+    owP(g, "b", 0xd8304a, 0, 1.12, 0, 0.62, 0.08, 0.5); owEyes(g, 1.32, 0.95, 0.14, 0.06);
+    for (const s of [-1, 1]) owP(g, "c", 0xfff0e0, s * 0.14, 1.55, 0.62, 0.07, 0.2, 0.07);
+    for (const [x, z] of [[-0.22, 0.42], [0.22, 0.42], [-0.22, -0.42], [0.22, -0.42]]) { const lg = new THREE.Group(); lg.position.set(x, 0.55, z); owP(lg, "y", 0xfff0e0, 0, -0.27, 0, 0.1, 0.55, 0.1); owP(lg, "s", 0x8a6a4a, 0, -0.55, 0.02, 0.12, 0.08, 0.14); g.add(lg); legs.push(lg); }
+    owP(g, "s", 0xff9ac8, 0, 0.85, -0.8, 0.18, 0.18, 0.3);
+  } else {
+    const c = k === "owrainbow" ? 0xff9af0 : 0x7ad88a, w = k === "owrainbow" ? 0xfff0a0 : 0xd8fff0;
+    owP(g, "s", c, 0, 0.8, 0, 0.55, 0.48, 0.95); owP(g, "s", 0xfff8d8, 0, 0.7, 0.2, 0.42, 0.36, 0.6);
+    owP(g, "y", c, 0, 1.25, 0.8, 0.18, 0.7, 0.18, { rx: 0.7 }); owP(g, "s", c, 0, 1.6, 1.12, 0.34, 0.3, 0.42); owEyes(g, 1.68, 1.45, 0.14, 0.07);
+    for (const s of [-1, 1]) owP(g, "c", 0xfff0a0, s * 0.15, 1.95, 1.0, 0.06, 0.25, 0.06, { rx: -0.4 });
+    owP(g, "c", c, 0, 0.75, -1.1, 0.22, 1.1, 0.22, { rx: -1.9 }); owP(g, "b", 0xd8304a, 0, 1.2, 0.05, 0.62, 0.08, 0.5);
+    for (const s of [-1, 1]) { const wg = new THREE.Group(); wg.position.set(s * 0.45, 1.05, -0.05); owP(wg, "b", w, s * 0.85, 0, 0, 1.7, 0.05, 0.85); g.add(wg); wings.push({ g: wg, s }); }
+    if (k === "owrainbow") [0xff5c5c, 0xffd84a, 0x6ad86a, 0x4ab0ff].forEach((cc, i) => owP(g, "s", cc, 0, 1.25 - i * 0.02, -0.3 - i * 0.22, 0.12));
+  }
+  g.userData = { legs, wings }; return g;
+}
+function owMountsBuild() {
+  OWG.mounts = {};
+  const C = OW_CAMP, S = owS();
+  const spots = { owhorse: [C.x + 20, C.z - 2], owdragon: [C.x + 24, C.z + 6], owrainbow: [C.x + 28, C.z - 6] };
+  for (const k in OW_MOUNTS) {
+    const g = owMountMesh(k); OW.g.add(g);
+    const [x, z] = spots[k], M = { k, g, x, z, ry: -Math.PI / 2, t: Math.random() * 9 };
+    M.spot = addSpot(x, z, () => k === "owrainbow" && !S.got.egg ? "" : `[E] ${OW_MOUNTS[k].e} ${OW_MOUNTS[k].n}に のる`, () => owRide(k), 2.6, owH(x, z));
+    noRing49(M.spot); OWG.mounts[k] = M;
+  }
+}
+function owRide(k) {
+  if (k === "owrainbow" && !owS().got.egg) return;
+  if (me.veh) setVehicle(null);
+  setVehicle(k); const M = OWG.mounts[k];
+  me.pos.set(M.x, Math.max(me.pos.y, owH(M.x, M.z) + 0.2), M.z); me.ry = M.ry;
+  atoast(k === "owhorse" ? "🐴 モフウマに のった！ WASD で 走る・スペースで 大ジャンプ・F で おりる" : `${OW_MOUNTS[k].e} ${OW_MOUNTS[k].n}に のった！ スペースで 上・Shift で 下・クリックで こうげき・F で おりる`, 3200);
+}
+function owCall(k) { const M = OWG.mounts[k]; if (!M) return; M.x = me.pos.x + Math.sin(me.ry + 1.2) * 2.5; M.z = me.pos.z + Math.cos(me.ry + 1.2) * 2.5; M.ry = me.ry; play("honk"); atoast(`${OW_MOUNTS[k].e} ${OW_MOUNTS[k].n}が 来てくれた！`, 1600); }
+const _cycleVehicle57 = cycleVehicle;
+cycleVehicle = function () { if (me.veh && OW_MOUNTS[me.veh]) { setVehicle(null); toast("おりた", 900); return; } return _cycleVehicle57(); };
+const _setVehicle57 = setVehicle;
+setVehicle = function (v) {
+  const old = me.veh;
+  if (old && OW_MOUNTS[old] && OWG.mounts[old]) { const M = OWG.mounts[old]; M.x = me.pos.x; M.z = me.pos.z; M.ry = me.ry; }
+  return _setVehicle57(v);
+};
+function owMountsUpdate(dt) {
+  for (const k in OWG.mounts) {
+    const M = OWG.mounts[k], on = me.veh === k, g = M.g; M.t += dt;
+    g.visible = on || k !== "owrainbow" || !!owS().got.egg;
+    M.spot.r = on ? 0 : 2.6;
+    if (on) { g.position.set(me.pos.x, me.pos.y, me.pos.z); g.rotation.y = me.ry; }
+    else { const y = owH(M.x, M.z); g.position.set(M.x, (y > -900 ? y : M.y || 0) + (k === "owhorse" ? 0 : 0.2 + Math.sin(M.t * 2) * 0.1), M.z); g.rotation.y = M.ry; M.spot.x = M.x; M.spot.z = M.z; M.spot.y = Math.max(0, y); }
+    const U = g.userData, sp = on ? Math.hypot(me.vel.x, me.vel.z) : 0;
+    for (const [i, lg] of U.legs.entries()) lg.rotation.x = Math.sin(M.t * (4 + sp) + (i % 2 ? Math.PI : 0) + (i > 1 ? 1 : 0)) * Math.min(0.9, 0.15 + sp * 0.06);
+    for (const w of U.wings) w.g.rotation.z = Math.sin(M.t * (on ? 7 : 2)) * 0.5 * w.s;
+  }
+  // モフウマは 地面を 走る（ジャンプは できる）
+  if (me.veh === "owhorse") {
+    const g = owFloorY(me.pos.x, me.pos.z), up = controls && keys.Space;
+    if (up && me.pos.y < g + 0.3) me.vel.y = 10;
+    if (me.pos.y > g + 0.05 && !(up && me.vel.y > 0 && me.pos.y < g + 4)) me.vel.y = Math.min(me.vel.y, -11);
+  }
+}
+// ---- 宝箱・あつめる物 ----
+function owChestMesh(gold) { const g = new THREE.Group(); owP(g, "b", gold ? 0xd8a020 : 0x9a5a2a, 0, 0.35, 0, 1.1, 0.7, 0.75); const lid = new THREE.Group(); lid.position.set(0, 0.7, -0.37); owP(lid, "b", gold ? 0xffd84a : 0xb06a3a, 0, 0.12, 0.37, 1.14, 0.26, 0.78); g.add(lid); owP(g, "b", 0xffd84a, 0, 0.55, 0.39, 0.22, 0.22, 0.04); g.userData.lid = lid; return g; }
+function owAddChest(id, x, y, z, o = {}) {
+  const g = owChestMesh(o.gold); g.position.set(x, y, z); g.rotation.y = o.ry || rand(0, 6); (o.parent || OW.g).add(g);
+  const C = { id, g, x, y, z, item: o.item || null, zone: o.zone || owZone(x, z) };
+  C.spot = noRing49(addSpot(x, z, () => owS().chest[id] ? "" : "[E] 💰 宝箱を あける", () => owOpenChest(C), 2.2, y));
+  if (owS().chest[id]) g.userData.lid.rotation.x = -1.9;
+  OWG.chests.push(C); return C;
+}
+function owOpenChest(C) {
+  const S = owS(); if (S.chest[C.id]) return;
+  S.chest[C.id] = true; S.chestN++; C.g.userData.lid.rotation.x = -1.9; play("rare"); puff(C.x, C.y + 1, C.z, 12, 1);
+  if (C.item && !S.inv[C.item]) owGive(C.item);
+  else { const list = (OW_DROPS[C.zone] || OW_DROPS.plain).filter((k) => !S.inv[k]); if (list.length && Math.random() < 0.45) owGive(pick(list)); else { const v = Math.round(rand(30, 90)); wallet += v; saveWallet(); popText(C.x, C.y + 1.6, C.z, `🪙 +${v}`, "#ffd84a"); } }
+  if (Math.random() < 0.5) owDropHeart(C.x + 1.2, C.z);
+  owSave(); owQuestCheck();
+}
+const OW_ITEM_LOOK = {
+  mush: () => { const g = new THREE.Group(); owP(g, "y", 0xf0e0c0, 0, 0.2, 0, 0.1, 0.4, 0.1); owP(g, "s", 0xe84a3a, 0, 0.42, 0, 0.3, 0.18, 0.3); owP(g, "s", 0xffffff, 0.1, 0.5, 0.1, 0.06); return g; },
+  chick: () => { const g = new THREE.Group(); owP(g, "s", 0xffe04a, 0, 0.3, 0, 0.3); owP(g, "c", 0xffa82a, 0, 0.32, 0.3, 0.06, 0.14, 0.06, { rx: Math.PI / 2 }); owEyes(g, 0.4, 0.24, 0.1, 0.05); return g; },
+  gem: () => { const g = new THREE.Group(); owP(g, "o", 0, 0, 0.5, 0, 0.35, 0.5, 0.35, { mat: new THREE.MeshBasicMaterial({ color: 0x7af0ff }) }); return g; },
+  lava: () => { const g = new THREE.Group(); owP(g, "o", 0, 0, 0.45, 0, 0.3, 0.42, 0.3, { mat: new THREE.MeshBasicMaterial({ color: 0xff8a2a }) }); return g; },
+  egg: () => { const g = new THREE.Group(); owP(g, "s", 0xfff8e8, 0, 0.6, 0, 0.45, 0.6, 0.45); for (let k = 0; k < 5; k++) owP(g, "s", pick([0xff9af0, 0x7ad8ff, 0xffd84a]), Math.cos(k * 1.3) * 0.38, 0.5 + (k % 3) * 0.2, Math.sin(k * 1.3) * 0.38, 0.09); return g; },
+};
+function owBuildItems(rnd) {
+  OWG.items = [];
+  const S = owS(), find = (zone, n, minD = 0) => { const out = []; for (let t = 0; t < 4000 && out.length < n; t++) { const x = (rnd() - 0.5) * 2600, z = (rnd() - 0.5) * 2600; if (owD(x, z) < 520 + minD) continue; const h = owH(x, z); if (h < 1 || h > 120 || owZone(x, z) !== zone) continue; out.push([x, h, z]); } return out; };
+  const add = (kind, i, x, y, z) => { const id = kind + i, g = OW_ITEM_LOOK[kind](); g.position.set(x, y, z); OW.g.add(g); OWG.items.push({ id, kind, g, x, y, z }); };
+  find("forest", 12).forEach(([x, y, z], i) => add("mush", i, x, y, z));
+  find("plain", 3, -20).forEach(([x, y, z], i) => add("chick", i, x, y, z));
+  find("sand", 6).forEach(([x, y, z], i) => add("gem", i, x, y, z));
+  find("fire", 7).forEach(([x, y, z], i) => add("lava", i, x, y, z));
+  { const [x, y, z] = OW_SKY[4]; add("egg", 0, x - 3, y + 0.5, z + 2); }
+  // 宝箱（地面に 36こ ＋ 空の島に 8こ）
+  OWG.chests = [];
+  const zs = ["plain", "forest", "sand", "snow", "fire", "plain"];
+  for (let i = 0; i < 36; i++) { const zn = zs[i % zs.length], p = find(zn, 1)[0]; if (p) owAddChest("c" + i, p[0], p[1], p[2], { zone: zn }); }
+  const skyItems = ["st_ice", "ar_knight", "sw_spear", "st_fire", "ar_iron", "sw_ice", "st_thunder", "ar_dragon"];
+  OW_SKY.forEach(([x, y, z], i) => owAddChest("sky" + i, x + 3, y + 0.5, z - 3, { item: skyItems[i], gold: true }));
+}
+function owItemsUpdate(dt) {
+  const S = owS();
+  for (const it of OWG.items) {
+    const active = !S.got[it.id] && (it.kind === "egg" ? S.side.egg === 1 : S.side[it.kind] === 1);
+    it.g.visible = active; if (!active) continue;
+    it.g.rotation.y += dt * 2; if (it.kind === "chick") { it.g.position.x = it.x + Math.sin(OWG.t * 0.7 + it.x) * 1.5; it.g.position.y = it.y + Math.abs(Math.sin(OWG.t * 6)) * 0.15; }
+    if (Math.hypot(it.g.position.x - me.pos.x, it.g.position.z - me.pos.z) < 1.6 && Math.abs(me.pos.y - it.y) < 2.5) {
+      S.got[it.id] = true; S.qc["it_" + it.kind] = (S.qc["it_" + it.kind] || 0) + 1; play("rare"); puff(it.x, it.y + 0.6, it.z, 10, 0.8);
+      const Q = OWSQ[it.kind]; atoast(`${OW_ITEM_LOOK[it.kind] ? "✨" : ""} ${Q ? Q.t.replace(/を.*/, "") : ""}を 見つけた！（${S.qc["it_" + it.kind]}/${Q ? Q.need : 1}）`, 1800);
+      owSave(); owQuestCheck();
+    }
+  }
+  // 空の島めぐり
+  if (S.side.sky === 1) OW_SKY.forEach(([x, y, z], i) => { if (!S.got["sky" + i] && Math.hypot(me.pos.x - x, me.pos.z - z) < 9 && Math.abs(me.pos.y - y) < 3) { S.got["sky" + i] = true; S.qc.it_sky = (S.qc.it_sky || 0) + 1; play("rare"); atoast(`☁️ 空の島に 着いた！（${S.qc.it_sky}/5）`, 1800); owSave(); owQuestCheck(); } });
+}
+// ---- クエスト ----
+function owMainQ() { const S = owS(); return OWQ.find((q) => !S.q[q.id]) || null; }
+function owQuestCheck() {
+  const S = owS(), Q = owMainQ(); if (!Q) return;
+  let done = false;
+  if (Q.kill) done = (S.qc[Q.kill] || 0) - (S.qc["start_" + Q.id] || 0) >= Q.n;
+  else if (Q.boss) done = !!S.boss[Q.boss];
+  if (done) { S.q[Q.id] = true; owSave(); const N = owMainQ(); setTimeout(() => hype("📜 ミッション クリア！", N ? `つぎ：${N.t}` : "ぜんぶ クリア！", "#9fe0ff"), 600); if (N && N.kill) S.qc["start_" + N.id] = S.qc[N.kill] || 0; owQuestCheck(); }
+  for (const k in OWSQ) { const SQ = OWSQ[k]; if (S.side[k] !== 1) continue; const c = SQ.kill ? (S.qc[SQ.kill] || 0) - (S.qc["sstart_" + k] || 0) : k === "chest" ? S.chestN - (S.qc.sstart_chest || 0) : (S.qc["it_" + k] || 0); if (c >= SQ.need && !S.qc["ready_" + k]) { S.qc["ready_" + k] = 1; atoast(`📗 サブクエスト「${SQ.t}」できた！ ${SQ.who}に ほうこくしよう`, 3000); } }
+}
+function owSideTalk(k) {
+  const S = owS(), SQ = OWSQ[k], st = S.side[k];
+  if (st === 2) { advTalk(SQ.who, ["ありがとう！ また あそびに きてね 😊"]); return; }
+  if (!st) { advTalk(SQ.who, [`こんにちは！ たのみが あるんだ……`, `<b>📗 サブクエスト</b><br>${SQ.t}<br><span class="small">おれい：${SQ.reward ? OWI[SQ.reward].e + " " + OWI[SQ.reward].n + " と " : k === "egg" ? "🌈 にじドラゴンに のれる！ と " : ""}🪙${SQ.coins}</span>`], () => { S.side[k] = 1; if (SQ.kill) S.qc["sstart_" + k] = S.qc[SQ.kill] || 0; if (k === "chest") S.qc.sstart_chest = S.chestN; owSave(); atoast(`📗 サブクエスト スタート：${SQ.t}`, 2400); owQuestCheck(); }); return; }
+  if (S.qc["ready_" + k]) {
+    S.side[k] = 2; wallet += SQ.coins; saveWallet(); if (SQ.reward) owGive(SQ.reward); if (k === "egg") { S.got.egg = true; hype("🌈 にじドラゴンが なかまに なった！", "うまごやの そばで E で のれるよ。とっても はやい！", "#ffd0f0"); }
+    owSave(); advTalk(SQ.who, [`わあ！ ほんとうに ありがとう！！`, `おれいに これを どうぞ！ 🪙${SQ.coins}${SQ.reward ? " と " + OWI[SQ.reward].e + " " + OWI[SQ.reward].n : ""}`]); confetti(50); return;
+  }
+  advTalk(SQ.who, [`${SQ.t}……<br>がんばってね！`]);
+}
+function owCaptainTalk() {
+  const S = owS(), Q = owMainQ();
+  if (!S.q.m1) {
+    advTalk("⚔️ ギルドの たいちょう", ["おお、町から 来たのか！ ようこそ <b>ぼうけんの世界</b>へ！", "ここには 森・砂漠・雪原・火山……と いろんな 場所が あって、モンスターも たくさん いる。", "ここでは 町の 銃は つかえない。かわりに この <b>🗡️ 木のけん</b> と <b>👕 ぬののふく</b> を あげよう！", `${touchMode ? "こうげきボタン" : "クリック"}で こうげき、<b>${touchMode ? "🎒 ボタン" : "U キー"}</b>で もちもの・そうび。<br>宝箱や モンスターから 武器・よろい・魔法の杖が 手に入るぞ！`, "うまごやの <b>モフウマ</b> と <b>フワドラ</b> には E で のれる。空も 飛べるぞ！ F で おりる。", "まずは 草原の <b>スライムを 5ひき</b> たおしてきてくれ！ 画面の 📍 が 行き先だ。"], () => {
+      S.q.m1 = true; S.inv.sw_wood = true; S.inv.ar_cloth = true; if (!S.wep) S.wep = "sw_wood"; if (!S.arm) S.arm = "ar_cloth"; S.qc.start_m2 = S.qc.slime || 0; S.check = { x: OW_CAMP.x, z: OW_CAMP.z }; owSave(); play("rare"); hype("📜 ミッション スタート！", "スライムを 5ひき たおそう", "#9fe0ff");
+    });
+    return;
+  }
+  if (!Q) { advTalk("⚔️ ギルドの たいちょう", ["きみは この世界の えいゆうだ！！ ありがとう！", "まだ 行っていない 場所や 宝箱も あるかもしれないぞ。"]); return; }
+  advTalk("⚔️ ギルドの たいちょう", [`いまの ミッション：<b>${Q.t}</b>`, "📍 の ほうへ 行ってみよう。こまったら たき火で 休むと 体力が 回復するぞ。"]);
+}
+const OW_SHOP = [["sw_iron", 150], ["ar_leather", 120], ["bow", 220], ["st_fire", 450], ["ar_iron", 380], ["st_ice", 420], ["sw_axe", 520]];
+function owShop() {
+  const S = owS();
+  const btns = OW_SHOP.map(([k, p]) => ({ label: `${OWI[k].e} ${OWI[k].n}　🪙${p}${S.inv[k] ? "（持ってる）" : ""}`, fn: () => { controls = true; if (S.inv[k]) { toast("もう 持っているよ", 1200); return; } if (!pay49(p, OWI[k].n)) return; owGive(k); } }));
+  btns.push({ label: "とじる", fn: () => { controls = true; } });
+  showMsg("🛒 ぼうけんの 武器屋", `🪙 ${wallet} コイン　ほしい物を えらんでね`, btns);
+}
+function owBag() {
+  const S = owS(), list = Object.keys(OWI).filter((k) => S.inv[k]);
+  const btns = list.map((k) => { const it = OWI[k], on = S.wep === k || S.arm === k; return { label: `${it.e} ${it.n}${it.t === "ar" ? `（まもり ${it.def}）` : `（こうげき ${it.dmg}）`}${on ? " ✅" : ""}`, fn: () => { controls = true; if (it.t === "ar") S.arm = k; else S.wep = k; owSave(); play("item"); toast(`${it.e} ${it.n} を そうび した`, 1200); } }; });
+  for (const m in OWG.mounts) if (m !== "owrainbow" || S.got.egg) btns.push({ label: `${OW_MOUNTS[m].e} ${OW_MOUNTS[m].n}を よぶ`, fn: () => { controls = true; owCall(m); } });
+  btns.push({ label: "とじる", fn: () => { controls = true; } });
+  const Q = owMainQ(), side = Object.keys(OWSQ).filter((k) => S.side[k] === 1).map((k) => `📗 ${OWSQ[k].t}`).join("<br>");
+  showMsg("🎒 ぼうけんの もちもの", `⭐ Lv.${S.lv}　🪙 ${wallet}<br>📜 ${Q ? Q.t : "メインミッション ぜんぶ クリア！"}${side ? "<br>" + side : ""}<br><span class="small">ボタンを おすと そうび できるよ</span>`, btns);
+}
+addEventListener("keydown", (e) => { if (e.code === "KeyU" && !e.repeat && controls && owIn() && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) owBag(); });
+// ---- NPC（ギルド・キャンプ） ----
+function owNpcs() {
+  adv.npcs = adv.npcs.filter((n) => !n.ow56);
+  const C = OW_CAMP, y = 2.5, mk = (x, z, o) => { const n = advNpc(x, owH(x, z), z, o); n.ow56 = true; return n; };
+  mk(C.x - 8, C.z - 6, { name: "⚔️ ギルドの たいちょう", look: { cloth: 0xa0502a, helmet: true }, talk: owCaptainTalk, bg: "#a0502a" });
+  mk(C.x - 2, C.z - 12, { name: "🛒 武器屋の ぬい", look: { cloth: 0x5a7ad8, hat: 0xd8304a }, talk: owShop, bg: "#3a5aa8", prompt: () => "[E] 🛒 武器屋" });
+  const where = { guild2: [C.x + 8, C.z + 12], guild3: [C.x + 26, C.z + 10], guild4: [C.x - 12, C.z + 8] };
+  for (const k in OWSQ) { const SQ = OWSQ[k], P = OW_PL[SQ.at], at = where[SQ.at] || [P.x - 5, P.z + 5]; mk(at[0], at[1], { name: SQ.who, look: { cloth: pick([0x8a6a4a, 0x6a8a4a, 0x8a4a6a, 0x4a6a8a]), beard: k === "egg", hat: k === "chest" ? 0xffd84a : null }, talk: () => owSideTalk(k), bg: "#3a7a4a", prompt: () => `[E] 🗣️ ${SQ.who}${owS().side[k] === 1 ? (owS().qc["ready_" + k] ? " ❗" : "") : owS().side[k] ? "" : " ❓"}` }); }
+}
+// ---- 友だちの 生き物（ヒツジ・ペンギン・空クジラ） ----
+function owPets(rnd) {
+  OWG.pets = [];
+  const mk = (kind, x, z) => { const g = new THREE.Group(); if (kind === "sheep") { owP(g, "s", 0xffffff, 0, 0.55, 0, 0.5, 0.42, 0.62); owP(g, "s", 0x3a3a3a, 0, 0.7, 0.55, 0.2, 0.22, 0.24); owEyes(g, 0.74, 0.74, 0.08, 0.04); for (const [a, b] of [[-0.2, 0.3], [0.2, 0.3], [-0.2, -0.3], [0.2, -0.3]]) owP(g, "y", 0x3a3a3a, a, 0.15, b, 0.06, 0.3, 0.06); } else { owP(g, "s", 0x2a2a3a, 0, 0.45, 0, 0.3, 0.42, 0.28); owP(g, "s", 0xffffff, 0, 0.42, 0.12, 0.22, 0.34, 0.2); owP(g, "c", 0xffa82a, 0, 0.72, 0.3, 0.05, 0.12, 0.05, { rx: Math.PI / 2 }); owEyes(g, 0.78, 0.24, 0.08, 0.04); } OW.g.add(g); const P = { kind, g, x, z, hx: x, hz: z, ry: rand(0, 6), t: rand(0, 9), tx: x, tz: z };
+    P.spot = noRing49(addSpot(x, z, () => kind === "sheep" ? "[E] 🐑 なでる" : "[E] 🐧 なでる", () => { me.hp = Math.min(100, me.hp + 10); popText(P.x, owH(P.x, P.z) + 1.4, P.z, "💕", "#ff9ac8"); play("item"); }, 2, owH(x, z))); OWG.pets.push(P); };
+  for (let i = 0; i < 10; i++) { const a = rnd() * Math.PI * 2, r = 520 + rnd() * 90, x = Math.cos(a) * r, z = Math.sin(a) * r; if (owZone(x, z) === "plain" && owH(x, z) > 1) mk("sheep", x, z); }
+  for (let i = 0; i < 6; i++) mk("penguin", OW_PL.snowCamp.x + rand(-20, 20), OW_PL.snowCamp.z + rand(-20, 20));
+  // 空クジラ（ゆっくり 空を およぐ）
+  const w = new THREE.Group(); owP(w, "s", 0x7aa8e8, 0, 0, 0, 6, 4, 11); owP(w, "s", 0xe8f0ff, 0, -1.5, 1, 5, 2.6, 9); owP(w, "c", 0x7aa8e8, 0, 0.5, -12, 3, 6, 1.2, { rx: -Math.PI / 2 }); for (const s of [-1, 1]) owP(w, "b", 0x6a98d8, s * 6, -1, 2, 5, 0.4, 2.5, { rz: s * 0.3 }); owEyes(w, 0.5, 9.6, 3.2, 0.7);
+  OW.g.add(w); OWG.whale = w;
+}
+function owPetsUpdate(dt) {
+  for (const P of OWG.pets) {
+    P.t += dt; const d = Math.hypot(P.x - me.pos.x, P.z - me.pos.z); if (d > 150) continue;
+    if (Math.hypot(P.tx - P.x, P.tz - P.z) < 0.5 || P.t > 6) { P.t = 0; P.tx = P.hx + rand(-8, 8); P.tz = P.hz + rand(-8, 8); }
+    const dx = P.tx - P.x, dz = P.tz - P.z, l = Math.hypot(dx, dz) || 1; P.x += dx / l * dt * 0.8; P.z += dz / l * dt * 0.8; P.ry = lerpAngle(P.ry, Math.atan2(dx, dz), dt * 3);
+    const y = owH(P.x, P.z); P.g.position.set(P.x, y + Math.abs(Math.sin(P.t * 5)) * 0.05, P.z); P.g.rotation.y = P.ry; P.spot.x = P.x; P.spot.z = P.z; P.spot.y = y;
+  }
+  if (OWG.whale) { const a = gameTime * 0.012, R = 900; OWG.whale.position.set(Math.cos(a) * R, 120 + Math.sin(gameTime * 0.2) * 5, Math.sin(a) * R); OWG.whale.rotation.y = -a + Math.PI; }
+}
+// ---- ダンジョン（地下の へや。入口から ワープ） ----
+const OWD = {
+  cave: { n: "🕳️ どうくつダンジョン", ent: () => ({ x: OW_PL.cave.x, z: OW_PL.cave.z + 5 }), x: -820, z: 560, y: -200, wall: 0x5a5048, floor: 0x6a6058, foes: ["skel", "ghost", "skel"], boss: "skelgen", fog: 0x1a1410 },
+  pyr: { n: "🔺 ピラミッドの 中", ent: () => ({ x: OW_PYR.x, z: OW_PYR.z - OW_PYR.s - 2 }), x: 260, z: 1060, y: -260, wall: 0xc8a868, floor: 0xb89858, foes: ["mummy", "scorp", "skel"], boss: "pharaoh", fog: 0x2a1e10 },
+  dark: { n: "🏯 やみの城の 中", ent: () => ({ x: OW_PL.dark.x, z: OW_PL.dark.z + 8 }), x: 1000, z: -900, y: -320, wall: 0x3a2a4a, floor: 0x4a3a5a, foes: ["ghost", "skel", "imp"], boss: "maou", fog: 0x120818, lock: 6 },
+};
+const OWD_ROOM = 26, OWD_STEP = 36, OWD_N = 4;
+function owDunAt(p) { for (const k in OWD) { const D = OWD[k]; if (p.y < D.y + 20 && p.y > D.y - 20 && p.x > D.x - 20 && p.x < D.x + OWD_STEP * OWD_N && Math.abs(p.z - D.z) < 24) return D; } return null; }
+function owDunBuild() {
+  for (const k in OWD) {
+    const D = OWD[k], G = new THREE.Group(); D.g = G; D.k = k; D.cleared = {}; D.spawned = {}; OW.g.parent.add(G); G.visible = false;
+    const y = D.y, H = 8, wm = owMat(D.wall, { flat: true }), L = OWD_STEP * (OWD_N - 1) + OWD_ROOM + 4, cx = D.x + (OWD_STEP * (OWD_N - 1)) / 2;
+    const box = (x, yy, z, w, h, d, m, col = true) => { const b = new THREE.Mesh(OWGEO.b, m || wm); b.scale.set(w, h, d); b.position.set(x, yy + h / 2, z); G.add(b); if (col) colliders.push({ minX: x - w / 2, maxX: x + w / 2, minY: yy, maxY: yy + h, minZ: z - d / 2, maxZ: z + d / 2, hide: false }); return b; };
+    box(cx, y - 1, D.z, L, 1, OWD_ROOM + 4, owMat(D.floor));
+    box(cx, y + H, D.z, L, 1, OWD_ROOM + 4, owMat(0x2a2420), true);
+    const R = OWD_ROOM / 2, gap = 3;
+    for (let i = 0; i < OWD_N; i++) {
+      const rx = D.x + i * OWD_STEP;
+      box(rx, y, D.z - R, OWD_ROOM, H, 1); box(rx, y, D.z + R, OWD_ROOM, H, 1);
+      for (const s of [-1, 1]) { const wx = rx + s * R, open = (s < 0 && i > 0) || (s > 0 && i < OWD_N - 1); if (!open) box(wx, y, D.z, 1, H, OWD_ROOM); else { box(wx, y, D.z - (R + gap) / 2, 1, H, R - gap); box(wx, y, D.z + (R + gap) / 2, 1, H, R - gap); } }
+      if (i < OWD_N - 1) { const mx = rx + OWD_STEP / 2; box(mx, y, D.z - gap - 0.5, OWD_STEP - OWD_ROOM, H, 1); box(mx, y, D.z + gap + 0.5, OWD_STEP - OWD_ROOM, H, 1); }
+      for (const [tx, tz] of [[-R + 1, -R + 1], [R - 1, -R + 1], [-R + 1, R - 1], [R - 1, R - 1]]) { const t = new THREE.Mesh(OWGEO.s, owBM(0xffb040)); t.scale.setScalar(0.3); t.position.set(rx + tx, y + 3.2, D.z + tz); G.add(t); }
+    }
+    // 出口
+    const ex = D.x - R + 3; const pm = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.2, 8, 20), owBM(0x7af0ff)); pm.position.set(ex, y + 1.6, D.z); pm.rotation.y = Math.PI / 2; G.add(pm); D.portal = pm;
+    noRing49(addSpot(ex, D.z, () => owDunAt(me.pos) === D ? "[E] 🚪 外に 出る" : "", () => owDunExit(D), 2.4, y));
+    // 宝箱（へや2・3）
+    for (const i of [1, 2]) owAddChest(k + "ch" + i, D.x + i * OWD_STEP, y, D.z - R + 3, { parent: G, gold: true, zone: "dun", item: { cave: ["ar_knight", "st_ice"], pyr: ["sw_ice", "ar_fire"], dark: ["ar_dragon", "st_thunder"] }[k][i - 1] });
+    // 入口（外）
+    const E = D.ent(), eh = owH(E.x, E.z);
+    noRing49(addSpot(E.x, E.z, () => OW.place === "ow" ? `[E] ${D.n}に 入る` : "", () => owDunEnter(D), 3.2, eh));
+  }
+}
+function owDunEnter(D) {
+  const S = owS();
+  if (D.lock && Object.keys(S.boss).filter((k) => S.boss[k] && k !== "maou").length < D.lock) { atoast(`🔒 とびらが かたく しまっている……（ボスを ${D.lock}たい たおすと ひらく。いま ${Object.keys(S.boss).filter((k) => S.boss[k]).length}たい）`, 3200); play("hmm"); return; }
+  advFade(true, 400);
+  setTimeout(() => { D.spawned = {}; advWarp(D.x - OWD_ROOM / 2 + 5, D.y + 0.2, D.z, Math.PI / 2, ""); owS().check = { dun: D.k }; advFade(false, 600); hype(D.n, "おくの へやに ボスが いる……！", "#c8b0ff"); }, 420);
+}
+function owDunExit(D) {
+  advFade(true, 400);
+  for (const f of adv.foes.slice()) if (f.dunId === D.k) advRemoveFoe(f);
+  setTimeout(() => { const E = D.ent(); advWarp(E.x, owH(E.x, E.z) + 0.3, E.z + 4, 0, ""); owS().check = { x: E.x, z: E.z + 4 }; advFade(false, 600); }, 420);
+}
+function owDunUpdate(dt) {
+  const D = owDunAt(me.pos);
+  for (const k in OWD) if (OWD[k].g) OWD[k].g.visible = OWD[k] === D;
+  if (!D) return;
+  D.portal.rotation.x += dt;
+  const i = Math.round((me.pos.x - D.x) / OWD_STEP);
+  if (i >= 0 && i < OWD_N && Math.abs(me.pos.x - (D.x + i * OWD_STEP)) < OWD_ROOM / 2 - 2 && !D.spawned[i]) {
+    D.spawned[i] = true; const rx = D.x + i * OWD_STEP;
+    if (i === OWD_N - 1) { const B = OWB[D.boss]; if (!owS().boss[D.boss] || true) owSpawnBoss(D.boss, rx + 6, D.z, D); }
+    else if (i > 0) for (let n = 0; n < 3 + i; n++) owFoe(pick(D.foes), rx + rand(-9, 9), D.z + rand(-9, 9), { dun: D.k, leash: 11 }).home.set(rx, D.y, D.z);
+  }
+}
+// ---- ボス ----
+function owSpawnBoss(id, x, z, D) {
+  const B = OWB[id], sc = 1;
+  const f = owFoe(B.kind === "dragon" || B.kind === "maou" ? "slime" : B.kind, x, z, { sc: 1, dun: D ? D.k : null, leash: D ? 11 : 26 });
+  world.remove(f.g); f.g = owFoeMesh(B.kind, B.col); f.g.scale.setScalar(B.size); world.add(f.g);
+  if (f.lab) { world.remove(f.lab); f.lab = null; }
+  Object.assign(f, { boss: true, hp: B.hp, max: B.hp, dmg: B.dmg, spd: B.spd, baseSpd: B.spd, size: B.size, name: B.n, bdef: B, bid: id, reach: 1.2 + B.size * 0.5, aggro: 40, ai: owBossAI, flyH: B.kind === "dragon" ? 2.5 : 0 });
+  f.home.set(x, f.pos.y, z); f.atkT = 2.5; f.owBossHome = { x, z };
+  OWG.boss = f; return f;
+}
+function owBossAI(f, dt) {
+  const B = f.bdef, P = me.pos, d = Math.hypot(P.x - f.pos.x, P.z - f.pos.z);
+  if (f.jumpT > 0) { f.jumpT -= dt; const k = 1 - f.jumpT / 0.9; f.pos.x += (f.jumpTo.x - f.pos.x) * Math.min(1, dt * 4); f.pos.z += (f.jumpTo.z - f.pos.z) * Math.min(1, dt * 4); f.jy = Math.sin(k * Math.PI) * 6; return; } f.jy = 0;
+  advChase(f, dt);
+  if (me.ko > 0 || d > 45) return;
+  f.atkT -= dt * (f.hp < f.max / 2 ? 1.35 : 1);
+  if (!f.angry && f.hp < f.max / 2) { f.angry = true; popText(f.pos.x, f.pos.y + 2.5 * f.size, f.pos.z, "💢 おこった！", "#ff5c5c"); play("roar"); }
+  if (f.atkT > 0) return;
+  f.atkT = 2.6; const a = pick(B.atk), dmg = f.dmg, why = `${B.n}の こうげき！`, gy = (x, z) => owFloorY(x, z);
+  if (a === "slam") advAoe(P.x, gy(P.x, P.z), P.z, 4.5, 1.1, dmg, why, B.col);
+  else if (a === "jump") { f.jumpT = 0.9; f.jumpTo = new V3(P.x, 0, P.z); advAoe(P.x, gy(P.x, P.z), P.z, 6, 0.9, dmg, why, B.col); }
+  else if (a === "rain") { for (let k = 0; k < 6; k++) { const x = P.x + rand(-8, 8), z = P.z + rand(-8, 8); advAoe(x, gy(x, z), z, 3, 0.9 + k * 0.22, Math.round(dmg * 0.8), why, B.col); } }
+  else if (a === "ring") { const n = 14, from = new V3(f.pos.x, gy(f.pos.x, f.pos.z) + 0.8, f.pos.z), o = rand(0, 1); for (let k = 0; k < n; k++) { const an = (k + o) / n * Math.PI * 2; advShot(from, from.clone().add(new V3(Math.cos(an), 0, Math.sin(an))), B.col, Math.round(dmg * 0.6), 8, why, { flat: true, r: 0.45, life: 4 }); } play("boom"); }
+  else if (a === "line") advLine(new V3(f.pos.x, gy(f.pos.x, f.pos.z), f.pos.z), new V3(P.x - f.pos.x, 0, P.z - f.pos.z), 30, 3.4, 1.0, dmg, why, B.col, null, { y: gy(f.pos.x, f.pos.z) });
+  else if (a === "summon") { const n = adv.foes.filter((m) => m.ow && !m.bdef && Math.hypot(m.pos.x - f.pos.x, m.pos.z - f.pos.z) < 30).length; for (let k = 0; k < 3 && n + k < 6; k++) owFoe(B.minion, f.pos.x + rand(-5, 5), f.pos.z + rand(-5, 5), { dun: f.dunId, leash: f.dunId ? 11 : 0 }); popText(f.pos.x, f.pos.y + 2.5 * f.size, f.pos.z, "なかまを よんだ！", "#ffb0b0"); }
+}
+function owBossTick() {
+  const S = owS();
+  for (const id in OWB) {
+    const B = OWB[id]; if (B.dun || S.boss[id]) continue;
+    const A = B.at(), d = Math.hypot(me.pos.x - A.x, me.pos.z - A.z), alive = adv.foes.find((f) => f.bid === id && !f.dead);
+    if (!alive && d < 60 && OW.place === "ow") { owSpawnBoss(id, A.x, A.z); hype(B.n, "ボスが あらわれた！", "#ff9a9a"); play("roar"); }
+    if (alive && d > 110) advRemoveFoe(alive);
+  }
+  const b = adv.foes.find((f) => f.bdef && !f.dead && f.hp > 0 && Math.hypot(me.pos.x - f.pos.x, me.pos.z - f.pos.z) < 50);
+  if (b) adv.boss = b; else if (adv.boss && adv.boss.bdef) adv.boss = null;
+}
+// ---- まいフレーム ----
+function owFoesPost(dt) {
+  for (const f of adv.foes) {
+    if (!f.ow || f.dead) continue;
+    const D = f.dunId ? OWD[f.dunId] : null;
+    let gy = D ? D.y : owH(f.pos.x, f.pos.z);
+    if (!D && (gy < 0.2 || owD(f.pos.x, f.pos.z) < 480)) { f.pos.x += (f.home.x - f.pos.x) * 0.1; f.pos.z += (f.home.z - f.pos.z) * 0.1; gy = Math.max(0, owH(f.pos.x, f.pos.z)); }
+    f.pos.y = gy; f.g.position.y = gy + (f.flyH ? f.flyH + Math.sin(f.t * 3) * 0.3 : 0) + (f.jy || 0);
+    if (f.lab) f.lab.position.y = f.g.position.y + 1.55 * f.size + 0.35;
+    if (f.burnT > 0) { f.burnT -= dt; f.bt = (f.bt || 0) + dt; if (f.bt > 0.5) { f.bt = 0; if (f.hp > 0) { f.hp -= 4; popText(f.pos.x, f.pos.y + 1.6 * f.size, f.pos.z, "-4🔥", "#ff9a3a"); if (f.hp <= 0) advKillFoe(f); } } }
+    f.spd = (f.baseSpd || f.spd) * (f.slowT > 0 ? 0.45 : 1); if (f.slowT > 0) f.slowT -= dt;
+    for (const c of f.g.children) if (c.userData.wing) c.rotation.z = c.userData.wing * (Math.PI / 2 + Math.sin(f.t * 14) * 0.5);
+  }
+  if (OWG.boss && OWG.boss.dead) OWG.boss = null;
+}
+function owSpawnTick() {
+  if (OW.place !== "ow" || owD(me.pos.x, me.pos.z) < 470) return;
+  const mine = adv.foes.filter((f) => f.ow && !f.bdef && !f.dunId && !f.dead);
+  for (const f of mine) if (Math.hypot(f.pos.x - me.pos.x, f.pos.z - me.pos.z) > 125) advRemoveFoe(f);
+  const zn = owZone(me.pos.x, me.pos.z); if (zn === "holy") return;
+  const n = adv.foes.filter((f) => f.ow && !f.bdef && !f.dunId && !f.dead).length, want = zn === "plain" ? 7 : 10;
+  for (let k = 0; k < 2 && n + k < want; k++) {
+    const a = rand(0, Math.PI * 2), r = rand(38, 75), x = me.pos.x + Math.cos(a) * r, z = me.pos.z + Math.sin(a) * r, h = owH(x, z), z2 = owZone(x, z);
+    if (h < 0.5 || h > 160 || z2 === "holy" || owD(x, z) < 495) continue;
+    let safe = Math.hypot(x - OW_CAMP.x, z - OW_CAMP.z) < 55; for (const q in OW_PL) if (OW_PL[q].name && Math.hypot(x - OW_PL[q].x, z - OW_PL[q].z) < 35) safe = true; if (safe) continue;
+    owFoe(pick(OW_ZFOES[z2] || OW_ZFOES.plain), x, z);
+  }
+}
+// たき火で 休む・ふっかつ 地点
+function owCampTick() {
+  const S = owS();
+  const list = [{ x: OW_CAMP.x + 2, z: OW_CAMP.z + 2 }, ...Object.values(OW_PL).filter((p) => p.name)];
+  for (const P of list) if (Math.hypot(me.pos.x - P.x, me.pos.z - P.z) < 7) {
+    if (!S.check || S.check.x !== P.x || S.check.z !== P.z) { S.check = { x: P.x, z: P.z }; owSave(); atoast("🔥 たき火で 休んだ。ここから ふっかつ できるよ", 2000); }
+    if (me.hp < 100 && me.ko <= 0) { me.hp = Math.min(100, me.hp + 0.5); }
+  }
+}
+const _respawnHere57 = respawnHere;
+respawnHere = function () {
+  const pl = owPlace(), S = owS();
+  if (pl === "dun") { const D = owDunAt(me.pos); spawnMe(D.x - OWD_ROOM / 2 + 5, D.y + 0.2, D.z, Math.PI / 2); return; }
+  if (pl === "ow" && owD(me.pos.x, me.pos.z) > 452) { const c = S.check && S.check.x != null ? S.check : OW_CAMP; spawnMe(c.x + 2, owH(c.x + 2, c.z + 2) + 0.3, c.z + 2, 0); return; }
+  return _respawnHere57();
+};
+// ---- 手に 武器・体に よろい ----
+function owWeaponMesh(id) {
+  const it = OWI[id], g = new THREE.Group(), glow = it.glow ? { e: it.col } : {};
+  if (it.t === "sw") {
+    if (it.spear) { owP(g, "y", 0x8a5a3a, 0, 0.6, 0.05, 0.035, 1.6, 0.035); owP(g, "c", it.col, 0, 1.5, 0.05, 0.09, 0.3, 0.09); }
+    else if (it.axe) { owP(g, "y", 0x8a5a3a, 0, 0.4, 0.05, 0.04, 1.1, 0.04); owP(g, "b", it.col, 0.14, 0.85, 0.05, 0.28, 0.3, 0.05); }
+    else { owP(g, "b", it.col, 0, 0.55, 0.05, 0.07, 0.85, 0.03, { e: it.glow ? new THREE.Color(it.col).multiplyScalar(0.35).getHex() : 0 }); owP(g, "b", 0xffd84a, 0, 0.12, 0.05, 0.3, 0.06, 0.08); owP(g, "y", 0x6a3a2a, 0, 0.0, 0.05, 0.04, 0.2, 0.04); }
+  } else if (id === "bow") { owP(g, "t", 0x8a5a3a, 0, 0.4, 0.05, 0.45, 0.45, 0.2, { rz: Math.PI / 2 }); }
+  else { owP(g, "y", 0x8a5a3a, 0, 0.45, 0.05, 0.035, 1.3, 0.035); owP(g, "s", 0, 0, 1.15, 0.05, 0.13, 0.13, 0.13, { mat: owBM(it.col) }); owP(g, "t", 0xffd84a, 0, 1.15, 0.05, 0.15, 0.15, 0.15); }
+  return g;
+}
+function owLookUpdate() {
+  const H = me.model && me.model.hands && me.model.hands.rHand; if (!H) return;
+  const on = owIn() && !me.limp, S = owS();
+  if (H.userData.owM !== me.model) { H.userData.owM = me.model; OWG.wepG = {}; OWG.armG = null; OWG.armK = ""; }
+  for (const k in OWG.wepG) OWG.wepG[k].visible = on && S.wep === k;
+  if (on && S.wep && OWI[S.wep] && !OWG.wepG[S.wep]) { const g = owWeaponMesh(S.wep); H.add(g); OWG.wepG[S.wep] = g; }
+  // よろい（肩あて・ベルト・マント）：体の 絵が 見えるように 少しだけ
+  const body = OWG.body && OWG.body.parent === H.parent ? OWG.body : (OWG.body = H.parent.children.find((c) => c.isMesh && c.geometry && c.geometry.parameters && c.geometry.parameters.radius === 0.27));
+  if (!body) return;
+  const ak = on ? S.arm || "" : "";
+  if (ak !== OWG.armK) {
+    if (OWG.armG) body.remove(OWG.armG); OWG.armG = null; OWG.armK = ak;
+    if (ak && OWI[ak]) { const it = OWI[ak], g = new THREE.Group(); for (const s of [-1, 1]) owP(g, "s", it.col, s * 0.24, 0.16, 0, 0.12, 0.08, 0.12); owP(g, "t", it.col, 0, -0.12, 0, 0.27, 0.27, 0.4, { rx: Math.PI / 2 }); owP(g, "s", 0xffd84a, 0, -0.1, 0.27, 0.05, 0.05, 0.02); if (it.def >= 14) owP(g, "b", it.col, 0, -0.05, -0.27, 0.42, 0.55, 0.02); body.add(g); OWG.armG = g; }
+  }
+}
+// ---- 画面の 表示（右上） ----
+function owHudMake() {
+  const el = document.createElement("div"); el.id = "owHud";
+  el.style.cssText = "position:fixed;right:10px;top:150px;z-index:20;background:#0009;color:#fff;font-weight:800;font-size:13px;padding:7px 10px;border-radius:12px;max-width:250px;line-height:1.45;display:none;pointer-events:auto";
+  document.body.appendChild(el); OWG.hud = el;
+  el.addEventListener("click", (e) => { if (e.target && e.target.dataset && e.target.dataset.bag) owBag(); });
+}
+function owHudUpdate() {
+  const el = OWG.hud || (owHudMake(), OWG.hud); const on = owIn() && !adv.cut;
+  el.style.display = on ? "block" : "none"; if (!on) return;
+  const S = owS(), w = OWI[S.wep], a = OWI[S.arm], Q = owMainQ();
+  let tgt = Q && Q.to ? Q.to() : null;
+  if (Q && Q.boss && !tgt) { const B = OWB[Q.boss]; tgt = B.at ? B.at() : null; }
+  if (Q && Q.kill) { tgt = Q.to(); }
+  let arrow = "";
+  if (tgt && OW.place !== "dun") { const dx = tgt.x - me.pos.x, dz = tgt.z - me.pos.z, d = Math.hypot(dx, dz), ang = Math.atan2(dx, dz) - (camYaw + Math.PI); arrow = `<span style="display:inline-block;transform:rotate(${(-ang * 180 / Math.PI).toFixed(0)}deg)">⬆️</span> ${d < 1000 ? Math.round(d) + "m" : (d / 1000).toFixed(1) + "km"}`; }
+  const prog = Q && Q.kill ? `（${Math.max(0, (S.qc[Q.kill] || 0) - (S.qc["start_" + Q.id] || 0))}/${Q.n}）` : "";
+  const zn = OW.place === "dun" ? (owDunAt(me.pos) || {}).n : OW_ZN[owZone(me.pos.x, me.pos.z)];
+  setH(el, `<div style="font-size:12px;opacity:.85">${zn || ""}</div>⭐ Lv.${S.lv} <span style="opacity:.7;font-size:11px">${S.xp}/${S.lv * 100}</span>　❤️ ${Math.max(0, Math.round(me.hp))}<br>${w ? w.e + " " + w.n : "✊ すで"}<br>${a ? a.e + " " + a.n + "（まもり" + a.def + "）" : "🧸 よろい なし"}<br><span style="color:#ffe070">📜 ${Q ? Q.t + prog : "ぜんぶ クリア！"}</span>${arrow ? "<br>📍 " + arrow : ""}<br><button data-bag="1" style="margin-top:4px;font-weight:800;border:0;border-radius:8px;padding:3px 10px;background:#ffd84a;cursor:pointer">🎒 もちもの${touchMode ? "" : "（U）"}</button>`);
+}
+// ---- BGM（冒険・ダンジョン・山のふもと） ----
+SONGS.ow = { bpm: 116, play(s, t, spb) {
+  const bar = Math.floor(stepI / 16) % 4, r = [50, 55, 57, 50][bar], ch = [[62, 66, 69], [62, 67, 71], [64, 69, 73], [62, 66, 69]][bar];
+  const mel = [[74, -1, 78, 81, 79, 78, 76, -1], [74, -1, 79, 83, 81, 79, 78, -1], [76, 78, 79, 81, 83, -1, 81, 79], [78, -1, 76, -1, 74, -1, -1, -1]][bar];
+  if (s % 4 === 0) tone(t, mtof(r - 12), spb * 3, "triangle", 0.38, musicBus);
+  if (s % 2 === 0) tone(t, mtof(ch[(s / 2) % 3] + 12), spb * 0.9, "square", 0.025, musicBus);
+  if (s % 2 === 0 && Math.floor(stepI / 64) % 2 === 1) { const m = mel[s / 2]; if (m > 0) tone(t, mtof(m), spb * 2.2, "triangle", 0.12, musicBus); }
+  if (s % 8 === 4) noise(t, 0.1, 0.12, musicBus, "bandpass", 1800); if (s % 8 === 0) tone(t, 120, 0.15, "sine", 0.3, musicBus, 50);
+  if (s % 2 === 1) noise(t, 0.02, 0.03, musicBus, "highpass", 7000);
+} };
+SONGS.dun = { bpm: 84, play(s, t, spb) {
+  const bar = Math.floor(stepI / 16) % 4, r = [45, 41, 43, 40][bar];
+  if (s === 0) { tone(t, mtof(r - 12), spb * 14, "triangle", 0.35, musicBus); tone(t, mtof(r + 12), spb * 14, "sine", 0.05, musicBus); }
+  if (s % 4 === 2) tone(t, mtof(r + [7, 10, 12, 15][(s / 4 | 0) % 4] + 12), spb * 2, "sine", 0.06, musicBus);
+  if (s % 8 === 0) tone(t, 70, 0.3, "sine", 0.25, musicBus, 40);
+} };
+SONGS.holy = { bpm: 72, play(s, t, spb) {
+  const bar = Math.floor(stepI / 16) % 4, ch = [[60, 64, 67, 71], [57, 60, 64, 67], [65, 69, 72, 76], [67, 71, 74, 77]][bar];
+  if (s === 0) for (const m of ch) tone(t, mtof(m), spb * 15, "sine", 0.05, musicBus);
+  if (s % 4 === 0) tone(t, mtof(ch[0] - 24), spb * 4, "triangle", 0.25, musicBus);
+  if (s % 3 === 0) tone(t, mtof(ch[(s / 3) % 4] + 24), spb * 1.5, "sine", 0.045, musicBus);
+} };
+const _advMusicPick57 = advMusicPick;
+advMusicPick = function () {
+  const B = adv.boss; if (B && B.hp > 0 && !B.dead) return _advMusicPick57();
+  if (typeof OWF2 !== "undefined" && OWF2.music) return OWF2.music;
+  const pl = OW.place;
+  if (pl === "dun") return "dun";
+  if (pl === "ow" && owD(me.pos.x, me.pos.z) > 470) return owZone(me.pos.x, me.pos.z) === "holy" ? "holy" : "ow";
+  return _advMusicPick57();
+};
+// ダンジョンの 中の 空・きり
+const _advAreaLook57 = advAreaLook;
+advAreaLook = function (a, dt) {
+  _advAreaLook57(a, dt);
+  if (OW.place !== "dun" || !scene.fog) return;
+  const D = owDunAt(me.pos); if (!D) return;
+  scene.background.setHex(D.fog); scene.fog.color.setHex(D.fog); scene.fog.near = 14; scene.fog.far = 75; adv.fogSet = true; hemi.intensity = 0.95; sun.intensity = 0.3;
+};
+// ---- つくる・まいフレーム ----
+function owGameBuild() {
+  const rnd = fdRng(77001);
+  OWG.foes = []; OWG.shots = []; OWG.boss = null; OWG.body = null;
+  for (const f of adv.foes.slice()) if (f.ow) advRemoveFoe(f);
+  owMountsBuild(); owBuildItems(rnd); owNpcs(); owPets(rnd); owDunBuild();
+}
+ADV_UPD2.ow57 = (dt) => {
+  if (mode !== "town" || OW.w !== world) return;
+  OWG.t += dt; if (OWG.cd > 0) OWG.cd -= dt;
+  owLookUpdate();
+  OWG.hudT = (OWG.hudT || 0) - dt; if (OWG.hudT <= 0) { OWG.hudT = 0.25; owHudUpdate(); }
+  owShotsUpdate(dt);
+  owDunUpdate(dt);
+  const pl = OW.place; if (pl !== "ow" && pl !== "dun" && pl !== "town") return;
+  owMountsUpdate(dt);
+  if (pl === "town") return;
+  owFoesPost(dt);
+  OWG.spawnT -= dt; if (OWG.spawnT <= 0) { OWG.spawnT = 0.7; owSpawnTick(); owBossTick(); owCampTick(); }
+  owItemsUpdate(dt); owPetsUpdate(dt);
+  if (owIn() && me.held && WEAPONS[me.held] && WEAPONS[me.held].type === "gun") { me.held = "hand"; if (!(OWG.gunT > 0)) { OWG.gunT = 8; atoast("🚫 ぼうけんの世界では 町の 銃は つかえない！ ぼうけんの 武器で たたかおう", 2600); } }
+  if (OWG.gunT > 0) OWG.gunT -= dt;
+};
+
+// =====================================================================
+//  58. 大きな山の てっぺん：壮大な BGM と 夕日の アニメーション ／ 温度を なくす（服は おしゃれ）
+// =====================================================================
+const OWF2 = { on: false, t: 0, music: null, away: true, M: null, sunDisk: null, glow: null, birds: null, saved: null, ui: null, DUR: 67 };
+const OWF2_DIR = new V3(-1, 0, -0.38).normalize(); // 夕日の 方角
+// ---- オーケストラ（町の BGM を 大きく アレンジ） ----
+function owf2MusicStart() {
+  initAudio(); if (!actx) return;
+  const ac = actx, out = ac.createGain(); out.gain.value = 0.55; out.connect(master);
+  const conv = ac.createConvolver(), len = ac.sampleRate * 3.2, ir = ac.createBuffer(2, len, ac.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+  conv.buffer = ir; const wet = ac.createGain(); wet.gain.value = 0.45; conv.connect(wet); wet.connect(out);
+  const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.connect(out); comp.connect(conv);
+  OWF2.M = { ac, out, comp, t0: ac.currentTime + 0.15, bar: 0, beat: 60 / 72 };
+}
+function owf2MusicStop(fade = 2) { const M = OWF2.M; if (!M) return; const t = M.ac.currentTime; M.out.gain.cancelScheduledValues(t); M.out.gain.setValueAtTime(M.out.gain.value, t); M.out.gain.linearRampToValueAtTime(0.0001, t + fade); setTimeout(() => { try { M.out.disconnect(); } catch (e) {} }, fade * 1000 + 200); OWF2.M = null; }
+function owf2Tick() {
+  const M = OWF2.M; if (!M) return;
+  const bl = M.beat * 4;
+  while (M.bar < 20 && M.t0 + M.bar * bl < M.ac.currentTime + 1.5) { owf2Bar(M, M.bar, M.t0 + M.bar * bl, M.beat); M.bar++; }
+}
+function owf2Bar(M, n, st, b) {
+  const ac = M.ac, hz = (m) => 440 * Math.pow(2, (m - 69) / 12), dst = M.comp;
+  const env = (g, t, a, d, v, r = 0.5) => { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.setValueAtTime(v, t + Math.max(a, d - r)); g.gain.linearRampToValueAtTime(0.0001, t + d); };
+  const strings = (m, t, d, v) => { const g = ac.createGain(), f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 1700; for (const det of [-9, 0, 8]) { const o = ac.createOscillator(); o.type = "sawtooth"; o.frequency.value = hz(m); o.detune.value = det; o.connect(f); o.start(t); o.stop(t + d + 0.1); } f.connect(g); g.connect(dst); env(g, t, Math.min(0.6, d * 0.35), d, v, Math.min(0.8, d * 0.4)); };
+  const brass = (m, t, d, v) => { const g = ac.createGain(), f = ac.createBiquadFilter(); f.type = "lowpass"; f.Q.value = 2; f.frequency.setValueAtTime(500, t); f.frequency.linearRampToValueAtTime(2600, t + 0.12); f.frequency.linearRampToValueAtTime(1500, t + d); for (const [ty, det] of [["sawtooth", -5], ["square", 6]]) { const o = ac.createOscillator(); o.type = ty; o.frequency.value = hz(m); o.detune.value = det; o.connect(f); o.start(t); o.stop(t + d + 0.1); } f.connect(g); g.connect(dst); env(g, t, 0.07, d, v, 0.25); };
+  const choir = (m, t, d, v) => { const g = ac.createGain(); for (const fq of [700, 1150, 2600]) { const f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = fq; f.Q.value = 6; f.connect(g); for (const det of [-12, 10]) { const o = ac.createOscillator(); o.type = "sawtooth"; o.frequency.value = hz(m); o.detune.value = det; const lf = ac.createOscillator(), lg = ac.createGain(); lf.frequency.value = 5 + Math.random(); lg.gain.value = 6; lf.connect(lg); lg.connect(o.detune); o.connect(f); o.start(t); o.stop(t + d + 0.1); lf.start(t); lf.stop(t + d + 0.1); } } g.connect(dst); env(g, t, Math.min(0.9, d * 0.4), d, v * 1.6, Math.min(1, d * 0.4)); };
+  const harp = (m, t, v) => { for (const [ty, mul, vv] of [["triangle", 1, v], ["sine", 2, v * 0.4]]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = ty; o.frequency.value = hz(m) * mul; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vv, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4); o.connect(g); g.connect(dst); o.start(t); o.stop(t + 1.5); } };
+  const bell = (m, t, v) => { for (const [mul, vv, dd] of [[1, v, 3], [2.76, v * 0.35, 1.6], [5.4, v * 0.12, 0.8]]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = "sine"; o.frequency.value = hz(m) * mul; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vv, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dd); o.connect(g); g.connect(dst); o.start(t); o.stop(t + dd + 0.1); } };
+  const nz = (t, d, v, type, fq, swell) => { const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = fq; const g = ac.createGain(); if (swell) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + d); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.08); } else { g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); } s.connect(f); f.connect(g); g.connect(dst); s.start(t, Math.random()); s.stop(t + d + 0.2); };
+  const timp = (t, v, m = 36) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = "sine"; o.frequency.setValueAtTime(hz(m) * 1.5, t); o.frequency.exponentialRampToValueAtTime(hz(m), t + 0.08); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6); o.connect(g); g.connect(dst); o.start(t); o.stop(t + 1.7); nz(t, 0.25, v * 0.25, "lowpass", 300); };
+  const crash = (t, v) => { nz(t, 3.2, v, "highpass", 5000); nz(t, 1.2, v * 0.5, "bandpass", 3000); };
+  // 和音（C F G C の 町の 進行を 中心に）
+  const CH = { C: [36, 48, 55, 60, 64, 67], Am: [33, 45, 52, 57, 60, 64], F: [29, 41, 53, 57, 60, 65], G: [31, 43, 50, 55, 59, 62], Gs: [31, 43, 50, 55, 60, 62], D: [38, 50, 57, 62, 66, 69], Gd: [31, 43, 55, 59, 62, 67], A: [33, 45, 52, 57, 61, 64], Bm: [35, 47, 54, 59, 62, 66] };
+  const PLAN = ["C", "Am", "F", "G", "C", "F", "G", "C", "Am", "F", "C", "Gs", "D", "Gd", "A", "D", "Gd", "A", "D", "D"];
+  const ch = CH[PLAN[n]], bar = b * 4;
+  // 町の メロディ（ド ミ ソ ド を 大きく）
+  const THEME = [[[72, 0, 1], [76, 1, 1], [79, 2, 1], [84, 3, 1]], [[84, 0, 1.5], [81, 1.5, 0.5], [77, 2, 1], [81, 3, 1]], [[79, 0, 1], [83, 1, 1], [86, 2, 1], [83, 3, 1]], [[84, 0, 3], [79, 3, 1]]];
+  const sec = n < 4 ? "intro" : n < 8 ? "theme" : n < 12 ? "build" : n < 16 ? "climax" : "outro";
+  // ストリングス（いつも）
+  const sv = sec === "intro" ? 0.035 + n * 0.006 : sec === "climax" ? 0.06 : sec === "outro" ? 0.045 : 0.05;
+  for (const m of ch.slice(2)) strings(m, st, bar + 0.25, sv);
+  strings(ch[1], st, bar + 0.25, sv * 1.2);
+  if (sec !== "outro" || n < 19) { const o = ac.createOscillator(), g = ac.createGain(); o.type = "triangle"; o.frequency.value = hz(ch[0]); o.connect(g); g.connect(dst); env(g, st, 0.3, bar + 0.2, sec === "climax" ? 0.32 : 0.22, 0.4); o.start(st); o.stop(st + bar + 0.3); }
+  // コーラス
+  if (sec !== "theme") for (const m of ch.slice(3, 6)) choir(m, st, bar + 0.3, sec === "climax" ? 0.035 : sec === "intro" ? 0.012 + n * 0.005 : 0.022);
+  // ハープ（アルペジオ）
+  if (sec !== "climax") { const arp = [ch[2], ch[3], ch[4], ch[5], ch[3] + 12, ch[5], ch[4], ch[3]]; for (let k = 0; k < 8; k++) harp(arp[k] + 12, st + k * b / 2, sec === "outro" ? 0.05 : 0.07); }
+  if (n === 17) for (let k = 0; k < 14; k++) harp(ch[2 + (k % 4)] + 12 + Math.floor(k / 4) * 12, st + bar * 0.5 + k * 0.06, 0.06);
+  // メロディ
+  if (sec === "theme" || sec === "climax") {
+    const up = sec === "climax" ? 2 : 0;
+    for (const [m, s, d] of THEME[n % 4]) { brass(m + up - 12, st + s * b, d * b * 0.98, sec === "climax" ? 0.07 : 0.055); if (sec === "climax") { brass(m + up, st + s * b, d * b * 0.98, 0.045); choir(m + up, st + s * b, d * b, 0.03); } }
+  }
+  if (sec === "build") { for (let k = 0; k < 8; k++) strings(ch[3 + (k % 3)] + 12, st + k * b / 2, b * 0.45, 0.03); brass(ch[3], st, b * 1.8, 0.035); brass(ch[4], st + b * 2, b * 1.8, 0.035); }
+  if (sec === "outro" && n >= 18) { const mel = n === 18 ? [[78, 0], [81, 1], [86, 2]] : [[90, 0]]; for (const [m, s] of mel) bell(m, st + s * b, 0.08); }
+  // ティンパニ・シンバル
+  if (sec === "intro" && n === 3) for (let k = 0; k < 16; k++) timp(st + k * b / 4, 0.05 + k * 0.022, 31);
+  if (sec === "theme") timp(st, 0.35, ch[0] + 12);
+  if (sec === "build") { timp(st, 0.35, ch[0] + 12); timp(st + b * 2, 0.3, ch[0] + 12); if (n === 11) { nz(st, bar, 0.5, "highpass", 6000, true); for (let k = 0; k < 8; k++) timp(st + b * 2 + k * b / 4, 0.1 + k * 0.05, 31); } }
+  if (sec === "climax") { if (n === 12) crash(st, 0.6); for (let k = 0; k < 4; k++) timp(st + k * b, k ? 0.3 : 0.55, ch[0] + 12); timp(st + 3.5 * b, 0.25, ch[0] + 12); for (let k = 0; k < 8; k++) nz(st + k * b / 2, 0.06, 0.04, "highpass", 8000); }
+  if (n === 16) { crash(st, 0.35); timp(st, 0.5, 38); }
+  if (n === 18) { crash(st, 0.3); timp(st, 0.6, 38); }
+}
+// ---- 夕日の 色 ----
+const OWF2_KEYS = [
+  [0, 0xffe8c0, 0x4a86e0, 0xffe0b0, 0xffd8a8, 0.75, 1.0, 14], [20, 0xffb060, 0x4a6ac8, 0xffb070, 0xffb88a, 0.66, 0.95, 8],
+  [40, 0xff7a3a, 0x3a3a90, 0xff7a4a, 0xff9a6a, 0.56, 0.85, 1.5], [50, 0xff5a5a, 0x2a2470, 0xff6a6a, 0xd86a7a, 0.46, 0.6, -1.5],
+  [60, 0x8a5aa8, 0x0e0e30, 0x7a4a8a, 0x4a3a6a, 0.36, 0.25, -6], [70, 0x4a4a8a, 0x06061a, 0x2a2a5a, 0x2a2a4a, 0.3, 0.15, -10],
+];
+function owf2Look(t) {
+  let i = 0; while (i < OWF2_KEYS.length - 2 && t > OWF2_KEYS[i + 1][0]) i++;
+  const A = OWF2_KEYS[i], B = OWF2_KEYS[i + 1], u = clamp((t - A[0]) / (B[0] - A[0]), 0, 1), c = (k) => new THREE.Color(A[k]).lerp(new THREE.Color(B[k]), u);
+  return { sun: c(1), top: c(2), bot: c(3), fog: c(4), hemi: A[5] + (B[5] - A[5]) * u, sunI: A[6] + (B[6] - A[6]) * u, el: (A[7] + (B[7] - A[7]) * u) * Math.PI / 180 };
+}
+function owf2SunDir(el) { return new V3(OWF2_DIR.x * Math.cos(el), Math.sin(el), OWF2_DIR.z * Math.cos(el)); }
+function owf2Make() {
+  const cv = document.createElement("canvas"); cv.width = cv.height = 128; const x = cv.getContext("2d"), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, "rgba(255,240,200,1)"); gr.addColorStop(0.25, "rgba(255,180,90,.65)"); gr.addColorStop(1, "rgba(255,120,60,0)"); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+  OWF2.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
+  OWF2.sunDisk = new THREE.Mesh(new THREE.CircleGeometry(1, 32), new THREE.MeshBasicMaterial({ color: 0xffe0a0, fog: false, depthWrite: false }));
+  for (const o of [OWF2.glow, OWF2.sunDisk]) { o.frustumCulled = false; o.renderOrder = 1; }
+  const bg = new THREE.Group(); OWF2.birds = bg;
+  for (let k = 0; k < 9; k++) { const b = new THREE.Group(); for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.05, 0.25), new THREE.MeshBasicMaterial({ color: 0x2a1a2a, fog: false })); w.position.x = s * 0.45; w.userData.s = s; b.add(w); } b.position.set((k % 3) * 2.2 - Math.floor(k / 3) * 1.4, Math.floor(k / 3) * -0.8, Math.floor(k / 3) * 2); bg.add(b); }
+  const ui = document.createElement("div"); ui.style.cssText = "position:fixed;inset:0;z-index:40;pointer-events:none;display:none;font-family:inherit";
+  ui.innerHTML = `<div id="owf2T" style="position:absolute;left:0;right:0;top:38%;text-align:center;color:#fff;font-weight:900;font-size:min(9vw,64px);letter-spacing:.08em;text-shadow:0 0 18px #ff9a5a,0 4px 12px #0008;opacity:0;transition:opacity 2s">ふにゃふにゃランド</div><div id="owf2S" style="position:absolute;left:0;right:0;top:calc(38% + min(11vw,80px));text-align:center;color:#ffe8f0;font-weight:800;font-size:min(4.5vw,24px);text-shadow:0 2px 8px #000a;opacity:0;transition:opacity 2s"></div><div id="owf2C" style="position:absolute;left:0;right:0;bottom:16%;text-align:center;color:#fff;font-weight:800;font-size:min(4.5vw,22px);text-shadow:0 2px 8px #000c;opacity:0;transition:opacity 1.2s"></div><button id="owf2Skip" style="position:absolute;right:14px;bottom:14px;pointer-events:auto;font-weight:800;border:0;border-radius:10px;padding:6px 12px;background:#fff8;cursor:pointer">⏭ スキップ</button>`;
+  document.body.appendChild(ui); OWF2.ui = ui; ui.querySelector("#owf2Skip").onclick = () => owf2End(true);
+}
+function owf2Cap(id, html, on) { const e = document.getElementById(id); if (!e) return; if (html != null) e.innerHTML = html; e.style.opacity = on ? 1 : 0; }
+function owf2Start() {
+  if (OWF2.on) return;
+  if (!OWF2.ui) owf2Make();
+  OWF2.on = true; OWF2.t = 0; OWF2.away = false; OWF2.music = "none"; adv.song = null;
+  if (me.veh) setVehicle(null);
+  me.vel.set(0, 0, 0);
+  const S = OW.summit; OWF2.P = new V3(S.x + OWF2_DIR.x * 6, S.y, S.z + OWF2_DIR.z * 6);
+  me.pos.copy(OWF2.P); me.ry = Math.atan2(OWF2_DIR.x, OWF2_DIR.z);
+  OWF2.saved = { hemiC: hemi.color.clone(), sunC: sun.color.clone() };
+  world.add(OWF2.sunDisk); world.add(OWF2.glow); world.add(OWF2.birds);
+  OWF2.ui.style.display = "block"; owf2Cap("owf2T", null, false); owf2Cap("owf2S", null, false); owf2Cap("owf2C", "…… てっぺんに 着いた。", true);
+  owf2MusicStart();
+  advCut([{ d: OWF2.DUR, noSkip: true, cam: (t) => owf2Cam(t), upd: (t, dt) => owf2Upd(t, dt) }], () => owf2End(false));
+  const st = owS(); if (!st.q.m10) { st.q.m10 = true; owSave(); }
+}
+function owf2Cam(t) {
+  const P = OWF2.P, S = OW.summit, D = OWF2_DIR, side = new V3(-D.z, 0, D.x), lerp = (a, b, u) => a + (b - a) * u, e = (u) => u * u * (3 - 2 * u);
+  const at = (o, l) => ({ p: new V3(o[0], o[1], o[2]), l: new V3(l[0], l[1], l[2]) });
+  if (t < 7) { const u = e(t / 7); return at([P.x - D.x * lerp(4, 7, u), P.y + lerp(1.6, 2.6, u), P.z - D.z * lerp(4, 7, u)], [P.x + D.x * 30, P.y + lerp(0, 6, u), P.z + D.z * 30]); }
+  if (t < 20) { const u = (t - 7) / 13, a = Math.atan2(D.x, D.z) + Math.PI * 0.35 + u * Math.PI * 0.9, r = lerp(9, 14, u); return at([P.x + Math.sin(a) * r, P.y + lerp(3, 6, u), P.z + Math.cos(a) * r], [P.x, P.y + 1, P.z]); }
+  if (t < 33) { const u = e((t - 20) / 13), a = Math.atan2(D.x, D.z) + Math.PI * 0.75 - u * 0.5, r = lerp(110, 170, u); return at([S.x + Math.sin(a) * r, S.y + lerp(-40, 10, u), S.z + Math.cos(a) * r], [S.x + D.x * 40 * u, S.y - 30 + 20 * u, S.z + D.z * 40 * u]); }
+  if (t < 40) { const u = e((t - 33) / 7); return at([S.x + D.x * lerp(60, 140, u) + side.x * 30, S.y - 185 + 10 * u, S.z + D.z * lerp(60, 140, u) + side.z * 30], [S.x + D.x * 600, S.y - 120, S.z + D.z * 600]); }
+  if (t < 53) { const u = e((t - 40) / 13); return at([P.x - D.x * lerp(3.5, 9, u) + side.x * lerp(1.2, 3, u), P.y + lerp(0.8, 7, u), P.z - D.z * lerp(3.5, 9, u) + side.z * lerp(1.2, 3, u)], [P.x + D.x * 50, P.y + lerp(1.4, 0, u), P.z + D.z * 50]); }
+  if (t < 62) { const u = e((t - 53) / 9); return at([S.x - D.x * 60 + side.x * lerp(-40, 40, u), S.y + lerp(40, 80, u), S.z - D.z * 60 + side.z * lerp(-40, 40, u)], [S.x + D.x * 500, S.y - 90, S.z + D.z * 500]); }
+  const u = e(Math.min(1, (t - 62) / 5)); return at([P.x - D.x * 7 + side.x * 4, P.y + 1.6 + u * 2, P.z - D.z * 7 + side.z * 4], [P.x + D.x * 50, P.y + 3 + u * 10, P.z + D.z * 50]);
+}
+function owf2Upd(t, dt) {
+  OWF2.t = t; owf2Tick();
+  me.pos.copy(OWF2.P); me.vel.set(0, 0, 0); me.ry = Math.atan2(OWF2_DIR.x, OWF2_DIR.z);
+  if (t > 4 && t < 4.2) owf2Cap("owf2C", null, false);
+  if (t > 21 && t < 21.2) owf2Cap("owf2C", "雲の上の 世界", true); if (t > 27 && t < 27.2) owf2Cap("owf2C", null, false);
+  if (t > 45 && t < 45.2) owf2Cap("owf2C", "きれいだね……", true); if (t > 50 && t < 50.2) owf2Cap("owf2C", null, false);
+  if (t > 60 && t < 60.2) { owf2Cap("owf2T", null, true); owf2Cap("owf2S", `ぼうけん、おつかれさま。${myName ? "<br>" + myName.replace(/[<>&]/g, "") + " さん" : ""}`, true); }
+  // 鳥
+  const B = OWF2.birds, S = OW.summit; if (B) { const u = (t - 8) / 30; B.visible = u > 0 && u < 1; B.position.set(S.x + OWF2_DIR.x * 40 - OWF2_DIR.z * (u * 160 - 80), S.y + 6 + u * 4, S.z + OWF2_DIR.z * 40 + OWF2_DIR.x * (u * 160 - 80)); B.rotation.y = Math.atan2(-OWF2_DIR.z, OWF2_DIR.x); for (const b of B.children) for (const w of b.children) w.rotation.z = w.userData.s * Math.sin(t * 9 + b.position.x) * 0.6; }
+}
+function owf2End(skip) {
+  if (!OWF2.on) return;
+  OWF2.on = false; OWF2.music = null; owf2MusicStop(skip ? 1 : 3);
+  for (const o of [OWF2.sunDisk, OWF2.glow, OWF2.birds]) if (o && o.parent) o.parent.remove(o);
+  if (OWF2.saved) { hemi.color.copy(OWF2.saved.hemiC); sun.color.copy(OWF2.saved.sunC); }
+  if (OW.cloudMat) { OW.cloudMat.color.setHex(0xffffff); OW.cloudMat.emissive.setHex(0x6a6a7a); }
+  OWF2.ui.style.display = "none"; owf2Cap("owf2T", null, false); owf2Cap("owf2S", null, false); owf2Cap("owf2C", null, false);
+  if (skip && adv.cut) advCutEnd();
+  atoast("🌄 すてきな けしきだった……（また 来てね）", 2600);
+}
+// 描く 直前に 空と 光を 夕日に する（ほかの 処理より あとで）
+const _render58 = renderer.render.bind(renderer);
+renderer.render = function (s, c) {
+  if (OWF2.on && c === camera && scene.fog) {
+    const L = owf2Look(OWF2.t), dir = owf2SunDir(L.el);
+    scene.background.copy(L.bot); scene.fog.color.copy(L.fog); scene.fog.near = 260; scene.fog.far = 2600;
+    if (town.sky) { town.sky.mat.uniforms.top.value.copy(L.top); town.sky.mat.uniforms.bottom.value.copy(L.bot); for (const cl of town.sky.clouds) cl.visible = false; }
+    hemi.color.copy(L.sun).lerp(new THREE.Color(0xffffff), 0.4); hemi.intensity = L.hemi; sun.color.copy(L.sun); sun.intensity = L.sunI;
+    sun.position.copy(me.pos).addScaledVector(dir, 40); sun.position.y = Math.max(me.pos.y + 3, sun.position.y); sun.target.position.copy(me.pos);
+    if (OW.mtnMat) { const U = OW.mtnMat.uniforms; U.haze.value.copy(L.fog); U.lightCol.value.copy(L.sun).multiplyScalar(L.sunI * 0.9 + L.hemi * 0.55); U.sunDir.value.copy(dir).setY(Math.max(0.05, dir.y)).normalize(); }
+    if (OW.cloudMat) { OW.cloudMat.color.copy(new THREE.Color(0xffffff).lerp(L.sun, 0.5)); OW.cloudMat.emissive.copy(L.top).lerp(L.fog, 0.5).multiplyScalar(0.7); }
+    const N = town.night; if (N) { if (N.stars) { N.stars.position.copy(c.position); N.stars.material.opacity = clamp((OWF2.t - 50) / 10, 0, 0.9); } if (N.moon) N.moon.material.opacity = 0; }
+    const sp = c.position.clone().addScaledVector(dir, 430), sz = 26 + Math.max(0, 8 - L.el * 180 / Math.PI) * 1.2;
+    OWF2.sunDisk.position.copy(sp); OWF2.sunDisk.lookAt(c.position); OWF2.sunDisk.scale.setScalar(sz); OWF2.sunDisk.material.color.copy(new THREE.Color(0xfff0c0).lerp(L.sun, 0.45));
+    OWF2.glow.position.copy(sp); OWF2.glow.scale.setScalar(sz * 9); OWF2.glow.material.opacity = clamp(L.sunI * 1.1, 0, 1); OWF2.glow.material.color.copy(L.sun);
+    if (camera.far < 3600) { camera.far = 3600; camera.near = 0.12; camera.updateProjectionMatrix(); }
+  }
+  return _render58(s, c);
+};
+// てっぺんに 着いたら はじまる（はなれて もどると また 見られる）
+ADV_UPD2.owf58 = (dt) => {
+  if (mode !== "town" || !OW.summit || OW.w !== world) return;
+  const S = OW.summit, d = Math.hypot(me.pos.x - S.x, me.pos.z - S.z);
+  if (d > 60) OWF2.away = true;
+  if (!OWF2.on && OWF2.away && d < 14 && me.pos.y > S.y - 3 && me.pos.y < S.y + 6 && me.ko <= 0 && !adv.cut && controls) owf2Start();
+};
+
+// ---- 温度は なくす（服は おしゃれとして そのまま） ----
+envTemp = function () { return null; };
+clothMenu = function () {
+  if (mode !== "town") return;
+  const own = (townSave.clothes || []).filter((k) => CLOTHES[k]), o = myOutfit();
+  const btns = own.map((k) => { const C = CLOTHES[k]; return { label: `${C.e} ${C.name}${o.includes(k) ? " ✅" : ""}`, fn: () => { controls = true; wearCloth(k); play("item"); atoast(`${C.e} ${C.name} を きた！`, 1600); } }; });
+  btns.push({ label: "とじる", fn: () => { controls = true; } });
+  showMsg("👕 服をきがえる（おしゃれ）", `すきな 服を きて おしゃれしよう！<br><span class="small">服は 広場の 服屋「ふにゃブティック」で 買えるよ${own.length ? "" : "（まだ 服を 持っていないよ）"}</span>`, btns);
+};
 
 // 町モードで届いたメッセージ（onNet から呼ばれる）
 function onNetTown(d, conn) {
