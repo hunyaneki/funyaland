@@ -630,7 +630,7 @@
     <button id="bUi" class="sub">🔀 ボタン配置：いまの</button>
     <button id="bWalk" class="pink" hidden style="display:none">🚶 歩けフニャランド</button>
   </div>
-  <p class="small" style="opacity:.7;margin:2px 0">🆕 ver.6</p><p class="small" id="libMsg"></p>
+  <p class="small" style="opacity:.7;margin:2px 0">🆕 ver.7</p><p class="small" id="libMsg"></p>
   <p id="fsHint" hidden></p>
 </div>
 
@@ -20542,6 +20542,583 @@ memMenu = function () {
   else rows.push({ html: `<span class="small">（ワルベに勝った回数：${wa}/3　ぼうけんの世界の ボス：${bn}/${bAll}）</span>` });
   openPanel("🌙 思い出の戦い", "番人たち「あの戦いを、もう一度思い出すかい？」", rows, memMenu);
 };
+
+// =====================================================================
+//  60. ぼうけんの世界の ストーリー（7章）・将軍の ミッション（5つ → ボスの ハプニング）
+//      ボスの なわばり（ボス戦の へや）・アイテム（50こまで）・町との テレポート・進みぐあいに あった 武器
+// =====================================================================
+// ---- 武器・よろいの「ランク」（ボスを たおすと 上の ランクが 出る） ----
+const OW_TIER = { sw_wood: 1, ar_cloth: 1, ar_leather: 1, bow: 1, sw_iron: 2, sw_spear: 2, ar_iron: 2, st_heal: 2, sw_axe: 3, st_fire: 3, ar_knight: 3, st_wind: 3, sw_fire: 4, st_thunder: 4, ar_fire: 4, st_ice: 4, sw_ice: 5, ar_ice: 5, st_star: 5, ar_dragon: 6, sw_star: 7, sw_legend: 8, ar_star: 8 };
+function owTierNow() { return owBossN() + 1; }
+function owAllowed(t) { const T = t || owTierNow(); return Object.keys(OWI).filter((k) => (OW_TIER[k] || 9) <= T); }
+function owTierRefresh() {
+  const L = owAllowed();
+  for (const z in OW_DROPS) OW_DROPS[z] = L.filter((k) => OW_TIER[k] >= owTierNow() - 1);
+  OW_SHOP.length = 0; L.forEach((k) => OW_SHOP.push([k, Math.round(60 * Math.pow(OW_TIER[k], 1.7) / 10) * 10 + 40]));
+}
+// 強すぎる 物は いまの ランクの 物に かえる
+const _owGive60 = owGive;
+owGive = function (id, force) {
+  const S = owS();
+  if (!force && OWI[id] && (OW_TIER[id] || 9) > owTierNow()) {
+    const t = OWI[id].t, alt = owAllowed().filter((k) => !S.inv[k] && OWI[k].t === t).sort((a, b) => OW_TIER[b] - OW_TIER[a])[0] || owAllowed().filter((k) => !S.inv[k])[0];
+    if (alt) id = alt; else { wallet += 80; saveWallet(); atoast("🪙 80コイン を 手に入れた", 1400); return; }
+  }
+  return _owGive60(id);
+};
+// ボスの 強さ・ごほうび（章の じゅんばん）
+Object.assign(OWB.kingslime, { hp: 700, dmg: 12, cd: 3.0, drop: "sw_iron", xp: 150, coins: 150 });
+Object.assign(OWB.donguri, { hp: 1300, dmg: 15, cd: 2.9, drop: "ar_knight", xp: 260, coins: 220 });
+Object.assign(OWB.skelgen, { hp: 2000, dmg: 18, cd: 2.7, drop: "sw_fire", xp: 380, coins: 280 });
+Object.assign(OWB.pharaoh, { hp: 2800, dmg: 21, cd: 2.6, drop: "ar_ice", xp: 520, coins: 340 });
+Object.assign(OWB.hiedora, { hp: 3300, dmg: 24, cd: 2.5, drop: "ar_dragon", xp: 700, coins: 420 });
+Object.assign(OWB.magma, { hp: 4200, dmg: 27, cd: 2.4, drop: "sw_star", xp: 900, coins: 520 });
+Object.assign(OWB.maou, { hp: 5600, dmg: 30, cd: 2.2, drop: "sw_legend", drop2: "ar_star", xp: 1500, coins: 1000 });
+const _owBossAI60 = owBossAI;
+owBossAI = function (f, dt) { const a = f.atkT; _owBossAI60(f, dt); if (f.atkT === 2.6 && a !== 2.6 && f.bdef && f.bdef.cd) f.atkT = f.bdef.cd; };
+
+// ---- アイテム（ストック 50こまで） ----
+const OWBAG_MAX = 50;
+const OWIT = {
+  herb: { n: "薬草", e: "🌿", heal: 30 }, berry: { n: "ベリー", e: "🫐", heal: 12 }, mush: { n: "キノコ", e: "🍄", heal: 18 }, gmush: { n: "金のキノコ", e: "🌟", heal: 100 },
+  cfruit: { n: "サボテンの実", e: "🌵", heal: 25 }, iflower: { n: "こおりの花", e: "❄️", heal: 20 }, fstone: { n: "ほのおの石", e: "🔥", bomb: 80 }, seed: { n: "ちからのたね", e: "💪", power: 30 },
+  jelly: { n: "スライムゼリー", e: "💧", heal: 8 }, bone: { n: "ほね", e: "🦴" }, curse: { n: "のろいのわた", e: "🖤" },
+};
+const OW_GATHER = { plain: ["herb", "herb", "berry"], forest: ["mush", "mush", "herb", "gmush"], sand: ["cfruit", "cfruit", "herb"], snow: ["iflower", "iflower", "berry"], fire: ["fstone", "fstone", "cfruit"], holy: ["herb", "berry"] };
+function owBagS() { const S = owS(); S.bag = S.bag || {}; return S.bag; }
+function owBagN() { const B = owBagS(); let n = 0; for (const k in B) n += B[k]; return n; }
+function owBagAdd(k, n = 1, x, y, z) {
+  const B = owBagS(), it = OWIT[k];
+  if (owBagN() + n > OWBAG_MAX) { if (!(OWG.fullT > 0)) { OWG.fullT = 4; atoast(`🎒 アイテムが いっぱい！（${OWBAG_MAX}こまで）。${touchMode ? "🎒" : "U キー"}で つかおう`, 2200); play("hmm"); } return false; }
+  B[k] = (B[k] || 0) + n; const S = owS(); S.qc["g_" + k] = (S.qc["g_" + k] || 0) + n;
+  if (x != null) popText(x, y + 1.4, z, `${it.e} +${n}`, "#c8ffb0"); play("item");
+  owSave(); owQuestCheck(); return true;
+}
+function owUseItem(k) {
+  const B = owBagS(), it = OWIT[k]; if (!B[k]) return;
+  if (it.heal) { if (me.hp >= 100) { toast("体力は まんたん だよ", 1000); return; } me.hp = Math.min(100, me.hp + it.heal); popText(me.pos.x, me.pos.y + 1.9, me.pos.z, `${it.e} +${it.heal}`, "#7aff9a"); puff(me.pos.x, me.pos.y + 0.8, me.pos.z, 8, 0.8); }
+  else if (it.bomb) { explodeFx(me.pos.clone().add(new V3(0, 0.6, 0)), 5, 0xff7a2a); play("boom"); shake = Math.max(shake, 0.3); for (const f of adv.foes.slice()) if (f.hp > 0 && !f.dead && Math.hypot(f.pos.x - me.pos.x, f.pos.z - me.pos.z) < 7) owHit(f, it.bomb, null, "burn"); }
+  else if (it.power) { me.buffs.big = it.power; hype("💪 ちからのたね！", "30びょう 大きくなって こうげき 1.5ばい！", "#ffb04a"); }
+  else { toast(`${it.e} ${it.n} は ミッションの ざいりょう だよ`, 1500); return; }
+  B[k]--; if (!B[k]) delete B[k]; play("item"); owSave();
+}
+function owQuickUse() {
+  const B = owBagS(), miss = 100 - me.hp;
+  const heals = Object.keys(B).filter((k) => OWIT[k].heal && B[k] > 0).sort((a, b) => OWIT[a].heal - OWIT[b].heal);
+  if (!heals.length) { toast("🎒 体力が もどる アイテムが ない……（薬草🌿や キノコ🍄を さがそう）", 1800); return; }
+  if (miss <= 0) { toast("体力は まんたん だよ", 1000); return; }
+  owUseItem(heals.find((k) => OWIT[k].heal >= miss) || heals[heals.length - 1]);
+}
+const _eatIngredient60 = eatIngredient;
+eatIngredient = function () { if (owIn()) return owQuickUse(); return _eatIngredient60.apply(this, arguments); };
+// ひろえる物（まわりに すこしずつ 出てくる）
+const OWGN = { list: [], t: 0, geo: {} };
+function owGatherMesh(k) {
+  const g = new THREE.Group();
+  if (k === "herb") for (let i = 0; i < 3; i++) owP(g, "c", 0x4ac84a, Math.cos(i * 2.1) * 0.12, 0.25, Math.sin(i * 2.1) * 0.12, 0.09, 0.45, 0.04, { rz: Math.cos(i * 2.1) * 0.4, rx: Math.sin(i * 2.1) * 0.4 });
+  else if (k === "berry") { owP(g, "s", 0x3a8a3a, 0, 0.15, 0, 0.3, 0.15, 0.3); for (let i = 0; i < 4; i++) owP(g, "s", 0x5a6aff, Math.cos(i * 1.6) * 0.15, 0.3, Math.sin(i * 1.6) * 0.15, 0.09); }
+  else if (k === "mush" || k === "gmush") { owP(g, "y", 0xf0e0c0, 0, 0.15, 0, 0.07, 0.3, 0.07); owP(g, "s", k === "gmush" ? 0xffd84a : 0xc85a3a, 0, 0.33, 0, 0.22, 0.13, 0.22, { e: k === "gmush" ? 0x8a6a00 : 0 }); }
+  else if (k === "cfruit") { owP(g, "y", 0x4a9a4a, 0, 0.25, 0, 0.12, 0.5, 0.12); owP(g, "s", 0xff6aa8, 0, 0.55, 0, 0.12); }
+  else if (k === "iflower") { owP(g, "o", 0, 0, 0.3, 0, 0.18, 0.28, 0.18, { mat: owBM(0xbaf0ff) }); owP(g, "y", 0x6aa86a, 0, 0.1, 0, 0.03, 0.2, 0.03); }
+  else if (k === "fstone") owP(g, "o", 0, 0, 0.25, 0, 0.22, 0.25, 0.22, { mat: owBM(0xff8a2a) });
+  else owP(g, "s", 0xffffff, 0, 0.3, 0, 0.2);
+  const sp = owP(g, "o", 0, 0, 0.9, 0, 0.07, 0.1, 0.07, { mat: owBM(0xfff8a0) }); sp.userData.spark = 1;
+  return g;
+}
+function owGatherTick() {
+  const L = OWGN.list;
+  for (let i = L.length - 1; i >= 0; i--) if (Math.hypot(L[i].x - me.pos.x, L[i].z - me.pos.z) > 95) { OW.g.remove(L[i].g); L.splice(i, 1); }
+  if (OW.place !== "ow" || owD(me.pos.x, me.pos.z) < 470 || L.length >= 10) return;
+  const a = rand(0, Math.PI * 2), r = rand(14, 55), x = me.pos.x + Math.cos(a) * r, z = me.pos.z + Math.sin(a) * r, h = owH(x, z);
+  if (h < 0.5 || h > 300 || owD(x, z) < 495) return;
+  const zn = owZone(x, z), M = owCurM(); let k = pick(OW_GATHER[zn] || OW_GATHER.plain);
+  if (k === "gmush" && Math.random() < 0.8) k = "mush";
+  if (M && M.g && (OW_GATHER[zn] || []).includes(M.g) && Math.random() < 0.55) k = M.g;
+  const g = owGatherMesh(k); g.position.set(x, h, z); OW.g.add(g); L.push({ k, g, x, z, y: h, t: rand(0, 6) });
+}
+function owGatherUpdate(dt) {
+  for (let i = OWGN.list.length - 1; i >= 0; i--) {
+    const N = OWGN.list[i]; N.t += dt;
+    const sp = N.g.children[N.g.children.length - 1]; sp.position.y = 0.9 + Math.sin(N.t * 3) * 0.12; sp.rotation.y += dt * 3;
+    if (Math.hypot(N.x - me.pos.x, N.z - me.pos.z) < 1.6 && Math.abs(me.pos.y - N.y) < 2.5 && me.ko <= 0) { if (owBagAdd(N.k, 1, N.x, N.y, N.z)) { puff(N.x, N.y + 0.4, N.z, 6, 0.6); OW.g.remove(N.g); OWGN.list.splice(i, 1); } }
+  }
+}
+// 敵から 出る ざいりょう
+const _owFoeDead60 = owFoeDead;
+owFoeDead = function (f) {
+  const wasArena = f.bid && AR60.active && AR60.boss === f;
+  _owFoeDead60(f);
+  if (!f.bdef) {
+    const M = owCurM(), r = Math.random(), want = (k) => M && M.g === k ? 0.75 : 0.4;
+    if (f.ow === "slime" && r < want("jelly")) owBagAdd("jelly", 1, f.pos.x, f.pos.y, f.pos.z);
+    else if (f.ow === "skel" && r < want("bone")) owBagAdd("bone", 1, f.pos.x, f.pos.y, f.pos.z);
+    else if ((f.ow === "ghost" || f.ow === "imp" || f.ow === "skel") && f.dunId === "dark" && r < want("curse")) owBagAdd("curse", 1, f.pos.x, f.pos.y, f.pos.z);
+    else if (Math.random() < 0.06) owBagAdd(pick(["herb", "berry", "mush"]), 1, f.pos.x, f.pos.y, f.pos.z);
+  }
+  if (wasArena) owArenaWin(f);
+};
+
+// =====================================================================
+//  ストーリー
+// =====================================================================
+const OW_GEN = "⚔️ 将軍 モフガルド";
+const OW_CH = [
+  { boss: "kingslime", t: "第1章 ぷるぷる草原の ねばねば事件", to: () => OW_PL.slime,
+    intro: ["草原の 畑が スライムに あらされて こまっているんだ。", "スライムたちは もともと 子どもに あいされた ゼリーの ぬいぐるみ だった……。のろいの わたで おかしく なっているんだ。", "まずは 畑を まもってくれ！"],
+    ms: [
+      { t: "畑を あらす スライムを 5ひき たおそう", kill: "slime", n: 5, to: () => OW_PL.slime },
+      { t: "けがをした ヒツジの ために 薬草🌿を 5こ あつめよう", g: "herb", n: 5, to: () => OW_PL.slime, say: "薬草は 草原や 森に はえている。キラキラ ひかる 物を さがそう！" },
+      { t: "いたずらウサギを 4ひき おとなしく させよう", kill: "bunny", n: 4, to: () => OW_PL.slime },
+      { t: "草原の 丘の 上へ 行って ようすを 見よう", go: () => ({ x: OW_PL.slime.x - 40, z: OW_PL.slime.z + 30 }) },
+      { t: "スライムゼリー💧を 4こ あつめて しらべよう", g: "jelly", n: 4, to: () => OW_PL.slime, say: "スライムを たおすと ゼリーを おとすぞ。なにか ひみつが あるはずだ……" },
+    ],
+    hap: "地面が ぷるぷる ゆれだした……！？ ゼリーが ひとつに あつまっていく！！", bossLine: "のろいの わたで 大きく なった ゼリーの 王さま！",
+    freed: "プルン", fr: ["……あれ？ ぼく、なにを していたの？", "ぼくは プルン。のろいの わたが 体に 入って、なにも わからなく なってたんだ……", "たすけてくれて ありがとう！ これは ぼくの 『心のかけら』。きみに あずけるね"],
+    after: ["プルンを たすけたのか！ よく やった！！", "『心のかけら』……！ 7つ あつまると、のろいを はらえると いう 言いつたえが ある。", "つぎは 西の 森だ。森の ようすが おかしい……"] },
+  { boss: "donguri", t: "第2章 まよいの森の ドングリオン", to: () => OW_PL.forestCamp,
+    intro: ["西の 森の 木が 夜でも ざわざわ さわいでいる。", "森の キャンプに いる なかまが しんぱいだ。行ってみてくれ！"],
+    ms: [
+      { t: "森の キャンプへ 行こう", go: () => OW_PL.forestCamp },
+      { t: "あばれる キノコンを 6ぴき たおそう", kill: "shroom", n: 6, to: () => OW_PL.forestCamp },
+      { t: "くすりに つかう キノコ🍄を 6こ あつめよう", g: "mush", n: 6, to: () => OW_PL.forestCamp },
+      { t: "森の おおかみぬいを 4ひき たおそう", kill: "wolf", n: 4, to: () => OW_PL.bigTree },
+      { t: "森を あらす ゴブぬいを 5ひき たおそう", kill: "goblin", n: 5, to: () => OW_PL.bigTree },
+    ],
+    hap: "森じゅうの 木が ざわざわ……！ 空から 大きな ドングリが ふってきた！！", bossLine: "森の 大きな 木に すむ ぬしの ぬいぐるみ！",
+    freed: "ドン", fr: ["いててて……", "おいらは ドン。森の みんなを まもる 役目 だったのに……のろいに まけちまった。", "ありがとよ！ 心のかけら、もっていってくれ！"],
+    after: ["森も しずかに なったな。", "でも 北の どうくつから、カタカタ ほねの 音が きこえると いう 話だ。"] },
+  { boss: "skelgen", t: "第3章 ほねほね どうくつの 将軍", to: () => OWD.cave.ent(),
+    intro: ["北の どうくつに ガイコツの へいたいが あつまっている。", "わたしと おなじ『将軍』を なのる ものが いるらしい……ゆるせん！"],
+    ms: [
+      { t: "どうくつの 入口へ 行こう", go: () => OWD.cave.ent() },
+      { t: "どうくつの 中の ガイコツぬいを 5ひき たおそう", kill: "skel", n: 5, to: () => OWD.cave.ent() },
+      { t: "ほね🦴を 4こ あつめよう（ガイコツが おとす）", g: "bone", n: 4, to: () => OWD.cave.ent() },
+      { t: "おばけぬいを 4ひき たおそう", kill: "ghost", n: 4, to: () => OWD.cave.ent() },
+      { t: "どうくつの いちばん おくの へやへ 行こう", dun: "cave", to: () => OWD.cave.ent() },
+    ],
+    hap: "ゴゴゴゴ……！ ゆかが くずれて 下へ おちていく！！", bossLine: "ほねの へいたいを したがえる どうくつの 将軍！",
+    freed: "ホネスケ", fr: ["カタ……カタ……", "わしは ホネスケ。ハロウィンの かざりの ぬいぐるみ じゃった。", "すてられて さみしくて……のろいに つけこまれたんじゃ。ありがとう、心のかけらを うけとってくれ"],
+    after: ["にせの 将軍は ホネスケ だったのか……さみしかったんだな。", "つぎは 南の 砂漠。ピラミッドが ひかっていると いう。"] },
+  { boss: "pharaoh", t: "第4章 すなの 王さまの ねむり", to: () => OW_PL.sandCamp,
+    intro: ["南の 砂漠で、ピラミッドの 中から 声が すると いうんだ。", "あつさに 気をつけろ。サボテンの実🌵は 水が いっぱいで 体力が もどるぞ。"],
+    ms: [
+      { t: "オアシスの キャンプへ 行こう", go: () => OW_PL.sandCamp },
+      { t: "サソリンを 5ひき たおそう", kill: "scorp", n: 5, to: () => OW_PL.sandCamp },
+      { t: "サボテンの実🌵を 5こ あつめよう", g: "cfruit", n: 5, to: () => OW_PL.sandCamp },
+      { t: "ミイラぬいを 4ひき たおそう", kill: "mummy", n: 4, to: () => ({ x: OW_PYR.x, z: OW_PYR.z - OW_PYR.s - 4 }) },
+      { t: "ピラミッドの いちばん おくの へやへ 行こう", dun: "pyr", to: () => OWD.pyr.ent() },
+    ],
+    hap: "ギギギ……！ 大きな ひつぎが ひらいた！！ すなの あらしが ふきあれる！", bossLine: "ピラミッドで ねむっていた すなの 王さま！",
+    freed: "スナオ", fr: ["……ふぁぁ。よく ねた。", "わしは スナオ。おみやげやさんの ぬいぐるみ じゃった。だれにも かわれずに ねむっていたら……", "おこしてくれて ありがとう。心のかけらじゃ"],
+    after: ["4つめの かけらか！ すごいぞ！", "つぎは 北東の 雪原。こおりの 城の 上で ドラゴンが ないているそうだ。"] },
+  { boss: "hiedora", t: "第5章 こおりの 城の ドラゴン", to: () => OW_PL.snowCamp,
+    intro: ["北の 雪原は とても さむい。こおりの花❄️で 体を あたためると いい。", "こおりの 城に すむ ドラゴンが、雪を ふらせつづけているらしい。"],
+    ms: [
+      { t: "雪の キャンプへ 行こう", go: () => OW_PL.snowCamp },
+      { t: "こおりの花❄️を 4こ あつめよう", g: "iflower", n: 4, to: () => OW_PL.snowCamp },
+      { t: "ゆきだるマンを 6たい たおそう", kill: "snowman", n: 6, to: () => OW_PL.snowCamp },
+      { t: "ペンギンきしを 4ひき たおそう", kill: "penguin", n: 4, to: () => OW_PL.snowCamp },
+      { t: "こおりの 城へ 行こう", go: () => OW_PL.ice },
+    ],
+    hap: "空が いっしゅんで こおりついた……！ ドラゴンの さけび声！！", bossLine: "こおりの 城の 空を まう ドラゴン！",
+    freed: "ヒエラ", fr: ["……くしゅん！", "わたしは ヒエラ。冬の あいだ だけ だいじに されて、夏には しまわれちゃう ぬいぐるみ……", "ずっと 冬なら わすれられないと 思ったの。……ごめんね。心のかけら、あげる"],
+    after: ["雪が やんだ！ ありがとう！", "のこるは 東の 火山と……やみの 城だ。火山へ いそいでくれ！"] },
+  { boss: "magma", t: "第6章 ばくはつ火山の マグマキング", to: () => OW_PL.fireCamp,
+    intro: ["東の 火山が いまにも ばくはつ しそうだ。", "ほのおの石🔥は なげると ばくはつ する。つよい 敵に つかうと いいぞ。"],
+    ms: [
+      { t: "火山の キャンプへ 行こう", go: () => OW_PL.fireCamp },
+      { t: "ほのおインプを 6ぴき たおそう", kill: "imp", n: 6, to: () => OW_PL.fireCamp },
+      { t: "ほのおの石🔥を 5こ あつめよう", g: "fstone", n: 5, to: () => OW_PL.fireCamp },
+      { t: "マグマゴーレムを 3たい たおそう", kill: "golem", n: 3, to: () => OW_PL.fireCamp },
+      { t: "火山の 火口の ちかくへ 行こう", go: () => ({ x: OW_VOL.x + 55, z: OW_VOL.z + 55 }) },
+    ],
+    hap: "ドッカーーン！！ 火山が ばくはつした！！ マグマの 中から なにかが 出てくる！", bossLine: "火山の 中で あばれる マグマの 王！",
+    freed: "マグ", fr: ["あちちち……", "おれは マグ。だんろの そばに いた あったかい ぬいぐるみ だったんだ。", "家が なくなって……つめたい 気持ちを ごまかしたくて あばれちまった。かけら、たのむぜ"],
+    after: ["6つめ……！ のこるは ひとつ。", "やみの城の とびらが ひらいた。魔王 ノロイヌイが まっている。", "……きをつけろ。わたしも ついて いきたいが、ここを まもらねば ならん。"] },
+  { boss: "maou", t: "最終章 やみの城と 魔王ノロイヌイ", to: () => OWD.dark.ent(),
+    intro: ["ついに 魔王の 城だ。", "のろいの わたは、魔王の かなしい 気持ちから 生まれているらしい……", "かならず 帰ってこい。やくそくだぞ。"],
+    ms: [
+      { t: "やみの城の 入口へ 行こう", go: () => OWD.dark.ent() },
+      { t: "城の 中の おばけぬいを 6ぴき たおそう", kill: "ghost", n: 6, to: () => OWD.dark.ent() },
+      { t: "のろいのわた🖤を 5こ あつめよう（城の 中の 敵が おとす）", g: "curse", n: 5, to: () => OWD.dark.ent() },
+      { t: "ほのおインプを 5ひき たおそう（城の 中）", kill: "imp", n: 5, to: () => OWD.dark.ent() },
+      { t: "やみの城の いちばん おくの へやへ 行こう", dun: "dark", to: () => OWD.dark.ent() },
+    ],
+    hap: "まっくらに なった……。どこからか わらい声が ひびく。「よく 来たな……ふにゃふにゃの ぬいぐるみ よ……」", bossLine: "のろいの わたを 生みだす やみの 魔王！",
+    freed: "ノロ", fr: ["…………。", "ぼくは ノロ。くらい おしいれの おくで、何年も ずっと ひとりぼっち だった。", "みんなも ぼくと おなじに なれば、さみしくないと 思ったんだ……", "でも きみは、こんな ぼくにも 手を のばしてくれた。……ありがとう。さいごの 心のかけら だよ"],
+    after: ["ノロ……そうだったのか。ここに いっしょに すめば いい。もう ひとりじゃないぞ。", "7つの 心のかけらが そろった！ のろいは 消えた！！", "かけらが 遠くの 大きな山を さしている……。てっぺんで なにかが まっているのかもしれない。"] },
+];
+const OW_END = { t: "エピローグ 大きな山の てっぺんへ", m: { t: "大きな山の てっぺんへ のぼろう（風と 落石に 気をつけて）", go: () => ({ x: OW_M.x, z: OW_M.z }), summit: true } };
+// ---- しんこう ----
+function owSt() {
+  const S = owS();
+  if (!S.st) {
+    const order = OW_CH.map((c) => c.boss); let ch = 0; while (ch < 7 && S.boss[order[ch]]) ch++;
+    S.st = { ch, mi: 0, ph: S.q.m1 ? "new" : "pro", base: 0, ret: null };
+  }
+  return S.st;
+}
+function owCurM() { const T = owSt(); if (T.ph !== "do") return null; if (T.ch >= 7) return T.ch === 7 ? OW_END.m : null; return OW_CH[T.ch].ms[T.mi]; }
+function owMKey(M) { return M.kill || (M.g ? "g_" + M.g : null); }
+function owMProg(M) { const S = owS(), T = owSt(), k = owMKey(M); return k ? Math.max(0, (S.qc[k] || 0) - (T.base || 0)) : 0; }
+function owGiveMission() { const S = owS(), T = owSt(), M = owCurM() || (T.ch < 7 ? OW_CH[T.ch].ms[T.mi] : OW_END.m); T.ph = "do"; const k = owMKey(M); T.base = k ? S.qc[k] || 0 : 0; owSave(); hype("📜 ミッション スタート！", M.t, "#9fe0ff"); play("rare"); owQuestCheck(); }
+function owMDone(M) {
+  const S = owS();
+  if (M.kill || M.g) return owMProg(M) >= M.n;
+  if (M.summit) return !!S.q.m10;
+  if (M.dun) { const D = OWD[M.dun], P = me.pos; return owDunAt(P) === D && P.x > D.x + OWD_STEP * (OWD_N - 1) - OWD_ROOM / 2 + 2; }
+  if (M.go) { const g = M.go(); return OW.place === "ow" && Math.hypot(me.pos.x - g.x, me.pos.z - g.z) < 12; }
+  return false;
+}
+// まいフレームの チェック（ミッションが できたら 将軍に ほうこく。5つめは ハプニング！）
+function owStoryTick() {
+  const T = owSt(), M = owCurM(); if (!M || adv.cut) return;
+  if (!owMDone(M)) return;
+  if (T.ch < 7 && T.mi === 4) { T.ph = "hap"; T.hapT = 1.2; owSave(); return; }
+  T.ph = "rep"; owSave(); play("rare");
+  hype("✅ ミッション クリア！", `${OW_GEN.replace(/^\S+ /, "")}に ほうこく しよう（${touchMode ? "🎒" : "U"} → 🌀 で ギルドへ ワープ できる）`, "#9fe0ff");
+}
+const _owQuestCheck60 = owQuestCheck;
+owQuestCheck = function () {
+  const S = owS();
+  for (const k in OWSQ) { const SQ = OWSQ[k]; if (S.side[k] !== 1) continue; const c = SQ.kill ? (S.qc[SQ.kill] || 0) - (S.qc["sstart_" + k] || 0) : k === "chest" ? S.chestN - (S.qc.sstart_chest || 0) : (S.qc["it_" + k] || 0); if (c >= SQ.need && !S.qc["ready_" + k]) { S.qc["ready_" + k] = 1; atoast(`📗 サブクエスト「${SQ.t}」できた！ ${SQ.who}に ほうこくしよう`, 3000); } }
+  owStoryTick();
+};
+owMainQ = function () {
+  const T = owSt(), M = owCurM(), gen = { x: OW_CAMP.x - 8, z: OW_CAMP.z - 6 };
+  if (T.ph === "pro" || T.ph === "new") return { t: `${OW_GEN.replace(/^\S+ /, "")}に 話しかけよう（ギルド）`, to: () => gen };
+  if (T.ph === "rep") return { t: `ミッション クリア！ ${OW_GEN.replace(/^\S+ /, "")}に ほうこく しよう`, to: () => gen };
+  if (T.ph === "won") return { t: `ボスを たおした！ ${OW_GEN.replace(/^\S+ /, "")}に ほうこく しよう`, to: () => gen };
+  if (T.ph === "boss" && AR60.D && owDunAt(me.pos) === AR60.D) return { t: AR60.active ? `⚔️ ${OWB[OW_CH[T.ch].boss].n.replace(/^\S+ /, "")}を たおせ！` : "おくへ すすむと ボス戦！（🌀で にげられる）", to: null };
+  if (T.ph === "boss" || T.ph === "hap") return { t: `⚠️ ボスが まっている！（${touchMode ? "🎒" : "U"} → ⚔️ ボスに いどむ）`, to: null };
+  if (T.ph === "end") return null;
+  if (!M) return null;
+  const n = M.n ? `（${Math.min(M.n, owMProg(M))}/${M.n}）` : "";
+  return { t: `${T.ch < 7 ? T.mi + 1 + "/5 " : ""}${M.t}${n}`, to: M.dun ? (owDunAt(me.pos) ? null : M.to) : M.go || M.to || null };
+};
+function owGenSay(pages, done) { advTalk(OW_GEN, pages, done); }
+owCaptainTalk = function () {
+  const S = owS(), T = owSt();
+  if (T.ph === "pro") {
+    owGenSay(["おお、町から 来た ふにゃふにゃの ぬいぐるみ だな！ わたしは この ギルドの 将軍、モフガルド。",
+      "ここは『わすれられた ぬいぐるみたちの 国』。むかし 子どもたちに だいじに された ぬいぐるみが あつまって くらしている。",
+      "だが さいきん、やみの 魔王 ノロイヌイの『のろいの わた』で、なかまたちが モンスターに かえられて しまっているんだ……",
+      "町から 来た きみには、のろいに まけない ふにゃふにゃの 心が ある！ どうか 力を かしてくれ！",
+      `この <b>🗡️ 木のけん</b> と <b>👕 ぬののふく</b> を あげよう。${touchMode ? "こうげきボタン" : "クリック"}で こうげき、<b>${touchMode ? "🎒" : "U キー"}</b>で もちもの。<br>薬草🌿や キノコ🍄を ひろうと <b>${touchMode ? "🍙" : "Q キー"}</b>で 体力が もどるぞ（${OWBAG_MAX}こまで もてる）。`,
+      "ミッションを クリアしたら、わたしに ほうこく しに 来てくれ。つぎの ミッションを たのむ。"], () => {
+      S.q.m1 = true; S.inv.sw_wood = true; S.inv.ar_cloth = true; if (!S.wep) S.wep = "sw_wood"; if (!S.arm) S.arm = "ar_cloth"; S.check = { x: OW_CAMP.x, z: OW_CAMP.z };
+      owBagAdd("herb", 3); T.mi = 0; owGenSay([`<b>📖 ${OW_CH[T.ch].t}</b>`, ...OW_CH[T.ch].intro], () => owGiveMission());
+    });
+    return;
+  }
+  if (T.ph === "new") { if (T.ch >= 7) { owGenSay(OW_CH[6].after, () => { T.mi = 0; owGiveMission(); }); return; } T.mi = 0; owGenSay([`<b>📖 ${OW_CH[T.ch].t}</b>`, ...OW_CH[T.ch].intro], () => owGiveMission()); return; }
+  if (T.ph === "rep") {
+    if (T.ch >= 7) { T.ph = "end"; owSave(); owGenSay(["山の てっぺんで……夕日を 見たのか。", "あの 夕日は、きみが まもった みんなの 心の 色だな。", "ありがとう、ゆうしゃよ。この国は ずっと きみの ことを わすれない。", "<b>🎉 ぼうけんの世界 ストーリー クリア！！</b><br>これからも 自由に ぼうけんしてくれ！"], () => { hype("🎉 ストーリー クリア！！", "ありがとう！", "#ffd0f0"); confetti(160); wallet += 2000; saveWallet(); }); return; }
+    const ch = T.ch, v = 40 + ch * 40, xp = 40 + ch * 35, M = OW_CH[ch].ms[T.mi];
+    wallet += v; saveWallet(); owGainXp(xp);
+    const gift = T.mi === 2 ? owAllowed().filter((k) => !S.inv[k]).sort((a, b) => OW_TIER[b] - OW_TIER[a])[0] : null;
+    T.mi++; const N = OW_CH[ch].ms[T.mi];
+    owGenSay([`よくやった！「${M.t}」クリアだ！<br>ほうしゅう：🪙${v}　⭐${xp}XP${gift ? `<br>それと これも もっていけ！ ${OWI[gift].e} ${OWI[gift].n}` : ""}`, ...(N.say ? [N.say] : []), `つぎの ミッションだ（${T.mi + 1}/5）：<br><b>${N.t}</b>`], () => { if (gift) owGive(gift); owGiveMission(); });
+    return;
+  }
+  if (T.ph === "won") {
+    const C = OW_CH[T.ch]; T.ch++; T.mi = 0;
+    if (T.ch >= 7) { T.ph = "do"; owGenSay([...C.after, "<b>📖 " + OW_END.t + "</b>"], () => { T.base = 0; owSave(); hype("📜 さいごの ミッション！", OW_END.m.t, "#ffd0f0"); }); return; }
+    owGenSay([...C.after, `<b>📖 ${OW_CH[T.ch].t}</b>`, ...OW_CH[T.ch].intro], () => owGiveMission());
+    return;
+  }
+  if (T.ph === "boss" || T.ph === "hap") { owGenSay(["ボスが まっている！ じゅんびは いいか？", "薬草🌿などを たくさん もっていくと いいぞ。"], null, [{ label: "⚔️ ボスに いどむ！", fn: () => { controls = true; owArenaGo(); } }, { label: "まだ じゅんびする", fn: () => { controls = true; } }]); return; }
+  if (T.ph === "end") { owGenSay(["やあ、ゆうしゃ！ 元気か？", "ノロも ギルドの みんなと なかよく やっているぞ。"]); return; }
+  const M = owCurM(); owGenSay([`いまの ミッション：<b>${M ? M.t : ""}</b>`, "📍 の ほうへ 行ってみよう。たき火で 休むと 体力が 回復するぞ。"]);
+};
+// ギルドの 人たち（将軍の 名前を かえる）
+owNpcs = function () {
+  adv.npcs = adv.npcs.filter((n) => !n.ow56);
+  const C = OW_CAMP, mk = (x, z, o) => { const n = advNpc(x, owH(x, z), z, o); n.ow56 = true; return n; };
+  mk(C.x - 8, C.z - 6, { name: OW_GEN, look: { cloth: 0xa0502a, helmet: true, beard: true }, talk: () => owCaptainTalk(), bg: "#a0502a", prompt: () => { const p = owSt().ph; return `[E] ${OW_GEN}${p === "rep" || p === "won" || p === "new" || p === "pro" ? " ❗" : ""}`; } });
+  mk(C.x - 2, C.z - 12, { name: "🛒 武器屋の ぬい", look: { cloth: 0x5a7ad8, hat: 0xd8304a }, talk: () => owShop(), bg: "#3a5aa8", prompt: () => "[E] 🛒 武器屋" });
+  const where = { guild2: [C.x + 8, C.z + 12], guild3: [C.x + 26, C.z + 10], guild4: [C.x - 12, C.z + 8] };
+  for (const k in OWSQ) { const SQ = OWSQ[k], P = OW_PL[SQ.at], at = where[SQ.at] || [P.x - 5, P.z + 5]; mk(at[0], at[1], { name: SQ.who, look: { cloth: pick([0x8a6a4a, 0x6a8a4a, 0x8a4a6a, 0x4a6a8a]), beard: k === "egg", hat: k === "chest" ? 0xffd84a : null }, talk: () => owSideTalk(k), bg: "#3a7a4a", prompt: () => `[E] 🗣️ ${SQ.who}${owS().side[k] === 1 ? (owS().qc["ready_" + k] ? " ❗" : "") : owS().side[k] ? "" : " ❓"}` }); }
+};
+owShop = function () {
+  owTierRefresh(); const S = owS();
+  const btns = OW_SHOP.map(([k, p]) => ({ label: `${OWI[k].e} ${OWI[k].n}　🪙${p}${S.inv[k] ? "（持ってる）" : ""}`, fn: () => { controls = true; if (S.inv[k]) { toast("もう 持っているよ", 1200); return; } if (!pay49(p, OWI[k].n)) return; owGive(k, true); } }));
+  btns.push({ label: "🌿 薬草を 3こ　🪙30", fn: () => { controls = true; if (owBagN() + 3 > OWBAG_MAX) { toast("🎒 いっぱい", 1200); return; } if (!pay49(30, "薬草")) return; owBagAdd("herb", 3); } });
+  btns.push({ label: "とじる", fn: () => { controls = true; } });
+  showMsg("🛒 ぼうけんの 武器屋", `🪙 ${wallet} コイン<br><span class="small">ボスを たおすと もっと 強い 武器が 入荷するよ（いま ランク ${owTierNow()}）</span>`, btns);
+};
+// ---- もちもの ----
+owBag = function () {
+  const S = owS(), T = owSt(), Q = owMainQ();
+  const btns = [
+    { label: "⚔️ そうびを かえる", fn: () => owEquipMenu() },
+    { label: `🍄 アイテム（${owBagN()}/${OWBAG_MAX}）`, fn: () => owItemMenu() },
+  ];
+  if (T.ph === "boss" || T.ph === "hap") btns.push({ label: "⚔️ ボスに いどむ！", fn: () => { controls = true; owArenaGo(); } });
+  if (!owDunAt(me.pos)) for (const m in OWG.mounts) if (m !== "owrainbow" || S.got.egg) btns.push({ label: `${OW_MOUNTS[m].e} ${OW_MOUNTS[m].n}を よぶ`, fn: () => { controls = true; owCall(m); } });
+  if (!AR60.active) { btns.push({ label: "🌀 ギルドへ ワープ", fn: () => { controls = true; owTele("guild"); } }); btns.push({ label: "🏙️ 町へ もどる", fn: () => { controls = true; owTele("town"); } }); }
+  btns.push({ label: "とじる", fn: () => { controls = true; } });
+  const side = Object.keys(OWSQ).filter((k) => S.side[k] === 1).map((k) => `📗 ${OWSQ[k].t}`).join("<br>");
+  showMsg("🎒 ぼうけんの もちもの", `⭐ Lv.${S.lv}　🪙 ${wallet}　💎 心のかけら ${owBossN()}/7<br>📜 ${Q ? Q.t : "ストーリー クリア！"}${side ? "<br>" + side : ""}`, btns);
+};
+function owEquipMenu() {
+  const S = owS(), list = Object.keys(OWI).filter((k) => S.inv[k]);
+  const btns = list.map((k) => { const it = OWI[k], on = S.wep === k || S.arm === k; return { label: `${it.e} ${it.n}${it.t === "ar" ? `（まもり ${it.def}）` : `（こうげき ${it.dmg}）`}${on ? " ✅" : ""}`, fn: () => { if (it.t === "ar") S.arm = k; else S.wep = k; owSave(); play("item"); toast(`${it.e} ${it.n} を そうび した`, 1200); owEquipMenu(); } }; });
+  btns.push({ label: "◀ もどる", fn: () => owBag() });
+  showMsg("⚔️ そうび", "ボタンを おすと そうび できるよ", btns);
+}
+function owItemMenu() {
+  const B = owBagS(), ks = Object.keys(B).filter((k) => B[k] > 0);
+  const btns = ks.map((k) => { const it = OWIT[k]; return { label: `${it.e} ${it.n} ×${B[k]}　${it.heal ? `（体力+${it.heal}）` : it.bomb ? "（ばくはつ！）" : it.power ? "（30びょう 大きくなる）" : "（ざいりょう）"}`, fn: () => { owUseItem(k); owItemMenu(); } }; });
+  btns.push({ label: "◀ もどる", fn: () => owBag() });
+  showMsg(`🍄 アイテム（${owBagN()}/${OWBAG_MAX}）`, `❤️ ${Math.round(me.hp)}/100<br><span class="small">${touchMode ? "🍙 ボタン" : "Q キー"}で 体力が もどる アイテムを すぐ つかえるよ</span>`, btns);
+}
+
+// =====================================================================
+//  町 ⇄ ぼうけんの世界 テレポート
+// =====================================================================
+const OW_TP = { town: { x: -76, z: 14 }, guild: { x: OW_CAMP.x + 8, z: OW_CAMP.z + 16 }, w: null };
+function owTele(where) {
+  if (adv.cut || AR60.active) return;
+  if (me.veh) setVehicle(null);
+  advFade(true, 380); play("rare");
+  setTimeout(() => {
+    if (where === "town") { advWarp(OW_TP.town.x + 2.5, 0.3, OW_TP.town.z + 2.5, Math.PI / 4, ""); atoast("🏙️ 町に もどった！（🌀の わで また ぼうけんへ 行けるよ）", 2600); }
+    else { const P = OW_TP.guild; advWarp(P.x + 2.5, owH(P.x + 2.5, P.z + 2.5) + 0.3, P.z + 2.5, 0, ""); owS().check = { x: OW_CAMP.x, z: OW_CAMP.z }; atoast("🌀 ぼうけんの世界の ギルドに 着いた！", 2200); }
+    advFade(false, 600);
+  }, 400);
+}
+function owTpBuild() {
+  OW_TP.w = world; OW_TP.rings = [];
+  for (const k of ["town", "guild"]) {
+    const P = OW_TP[k], y = k === "town" ? 0 : owH(P.x, P.z), g = new THREE.Group(); g.position.set(P.x, y, P.z); world.add(g);
+    owP(g, "y", 0xb0a8d8, 0, 0.1, 0, 1.8, 0.2, 1.8);
+    const r = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.16, 8, 26), owBM(0x9a7aff)); r.position.y = 1.8; g.add(r);
+    const c = new THREE.Mesh(new THREE.CircleGeometry(1.4, 24), new THREE.MeshBasicMaterial({ color: 0xc8b0ff, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false })); c.position.y = 1.8; g.add(c);
+    const l = makeLabel(k === "town" ? "🌀 ぼうけんの世界へ" : "🌀 町へ もどる", "#fff", 1.6, { bg: "#6a4ad8" }); l.position.y = 4; g.add(l);
+    OW_TP.rings.push({ g, r, c });
+    noRing49(addSpot(P.x, P.z, () => k === "town" ? "[E] 🌀 ぼうけんの世界へ テレポート" : "[E] 🌀 町へ テレポート", () => owTele(k === "town" ? "guild" : "town"), 2.6, y));
+  }
+}
+
+// =====================================================================
+//  ボスの なわばり（ボス戦の へや）
+// =====================================================================
+const AR60 = { w: null, g: null, active: false, boss: null, id: null, D: null, gate: null, exit: null, mats: {}, cx: 0, cz: 0, R: 19 };
+const AR_THEME = {
+  kingslime: { floor: 0x7ac85a, wall: 0x8a7a5a, fog: 0x1e3a24, deco: 0x6ad8ff, n: "🌾 ぷるぷる草原の なわばり" },
+  donguri: { floor: 0x5a7a3a, wall: 0x6a4a2a, fog: 0x14261a, deco: 0xc88a3a, n: "🌳 大きな木の 根っこの 広場" },
+  skelgen: { floor: 0x5a5048, wall: 0x3a342e, fog: 0x120e0a, deco: 0xb08aff, n: "💀 ほねの 王座の 間" },
+  pharaoh: { floor: 0xd8b878, wall: 0xa88848, fog: 0x2a1e10, deco: 0xffd84a, n: "🏺 王の ひつぎの 間" },
+  hiedora: { floor: 0xd8f0ff, wall: 0x8ab8d8, fog: 0x1a2a40, deco: 0x8ae0ff, n: "🧊 こおりの 城の 屋上" },
+  magma: { floor: 0x3a2a24, wall: 0x2a1e1a, fog: 0x2a0a04, deco: 0xff5a1a, n: "🌋 火口の そこ" },
+  maou: { floor: 0x3a2a4a, wall: 0x241a30, fog: 0x0e0614, deco: 0xc04aff, n: "😈 魔王の 間" },
+};
+function arBuild() {
+  const D = { n: "⚔️ ボスの なわばり", x: 2200, z: -2200, y: -380, fog: 0x1a1a1a, arena: true, k: "arena", spawned: { 0: 1, 1: 1, 2: 1, 3: 1 }, foes: [] };
+  AR60.D = D; AR60.w = world; AR60.cx = D.x + 34; AR60.cz = D.z; AR60.active = false; AR60.boss = null;
+  const G = new THREE.Group(); G.visible = false; world.add(G); AR60.g = G; D.g = G;
+  const m = (c) => new THREE.MeshLambertMaterial({ color: c });
+  AR60.mats = { floor: m(0x888888), wall: m(0x666666), deco: new THREE.MeshBasicMaterial({ color: 0xffffff }) };
+  // ゆか（あたり判定は 1つの 大きな 板）
+  colliders.push({ minX: D.x - 18, maxX: D.x + 58, minY: D.y - 2, maxY: D.y, minZ: D.z - 24, maxZ: D.z + 24, hide: false });
+  const fl = new THREE.Mesh(new THREE.CylinderGeometry(AR60.R + 1, AR60.R + 1, 1, 40), AR60.mats.floor); fl.position.set(AR60.cx, D.y - 0.5, AR60.cz); G.add(fl);
+  const ante = new THREE.Mesh(OWGEO.b, AR60.mats.floor); ante.scale.set(32, 1, 16); ante.position.set(D.x - 1, D.y - 0.5, D.z); G.add(ante);
+  // かべ（入口だけ あいている）
+  const wall = new THREE.Mesh(new THREE.CylinderGeometry(AR60.R + 1.2, AR60.R + 1.2, 9, 40, 1, true, Math.PI * 1.5 + 0.17, Math.PI * 2 - 0.34), AR60.mats.wall); wall.material.side = THREE.DoubleSide; wall.position.set(AR60.cx, D.y + 4.5, AR60.cz); G.add(wall);
+  for (const [x, z, w, d] of [[D.x - 1, D.z - 8, 32, 1], [D.x - 1, D.z + 8, 32, 1], [D.x - 17, D.z, 1, 16], [D.x + 15 - 0.5, D.z - 5.5, 1, 5], [D.x + 15 - 0.5, D.z + 5.5, 1, 5]]) { const b = new THREE.Mesh(OWGEO.b, AR60.mats.wall); b.scale.set(w, 7, d); b.position.set(x, D.y + 3.5, z); G.add(b); }
+  // はしら・ひかり
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.2; if (Math.abs(Math.cos(a) + 1) < 0.1) continue; const x = AR60.cx + Math.cos(a) * (AR60.R - 1.5), z = AR60.cz + Math.sin(a) * (AR60.R - 1.5); const p = new THREE.Mesh(OWGEO.y, AR60.mats.wall); p.scale.set(0.8, 8, 0.8); p.position.set(x, D.y + 4, z); G.add(p); const t = new THREE.Mesh(OWGEO.s, AR60.mats.deco); t.scale.setScalar(0.45); t.position.set(x, D.y + 8.3, z); G.add(t); }
+  for (const s of [-1, 1]) { const t = new THREE.Mesh(OWGEO.s, AR60.mats.deco); t.scale.setScalar(0.35); t.position.set(D.x + 13.5, D.y + 4, D.z + s * 3.6); G.add(t); }
+  // 天井（空が 見えないように）
+  AR60.mats.sky = new THREE.MeshBasicMaterial({ color: 0x222222, side: THREE.BackSide, fog: false });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(AR60.R + 1.3, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), AR60.mats.sky); dome.scale.y = 0.75; dome.position.set(AR60.cx, D.y + 8.5, AR60.cz); G.add(dome);
+  const lid = new THREE.Mesh(OWGEO.b, AR60.mats.wall); lid.scale.set(34, 0.6, 18); lid.position.set(D.x, D.y + 7.3, D.z); G.add(lid);
+  // とびら（たたかいの あいだ しまる）
+  const gate = new THREE.Group(); for (let i = -2; i <= 2; i++) { const b = new THREE.Mesh(OWGEO.y, owBM(0x8a8a9a)); b.scale.set(0.12, 6, 0.12); b.position.set(0, 3, i * 1.3); gate.add(b); } gate.position.set(AR60.cx - AR60.R - 0.6, D.y, AR60.cz); G.add(gate); AR60.gate = gate;
+  // にげる わ・帰る わ
+  const ring = (x, z, col) => { const r = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.18, 8, 24), owBM(col)); r.position.set(x, D.y + 1.6, z); r.rotation.y = Math.PI / 2; G.add(r); return r; };
+  AR60.esc = ring(D.x - 14, D.z, 0x7af0ff); AR60.exit = ring(AR60.cx, AR60.cz, 0xffd84a); AR60.exit.visible = false;
+  noRing49(addSpot(D.x - 14, D.z, () => owDunAt(me.pos) === D && !AR60.active ? "[E] 🌀 にげる（もとの 場所へ）" : "", () => arLeave(false), 2.4, D.y));
+  AR60.exitSpot = noRing49(addSpot(AR60.cx, AR60.cz, () => AR60.exit.visible && owDunAt(me.pos) === D ? "[E] 🌀 ギルドへ もどる" : "", () => arLeave(true), 2.4, D.y));
+  OWD.arena = D;
+}
+function arTheme(id) {
+  const T = AR_THEME[id] || AR_THEME.kingslime, D = AR60.D;
+  AR60.mats.floor.color.setHex(T.floor); AR60.mats.wall.color.setHex(T.wall); AR60.mats.deco.color.setHex(T.deco); AR60.mats.sky.color.setHex(T.fog); D.fog = T.fog; D.n = T.n; AR60.id = id;
+}
+// 前の へや・ボスの へや・ろうかの 中に いるように する
+function arClamp(p) {
+  const D = AR60.D, inAnte = p.x > D.x - 16.3 && p.x < D.x + 14 && Math.abs(p.z - D.z) < 7.3, inHall = p.x >= D.x + 13 && p.x < AR60.cx - AR60.R + 1 && Math.abs(p.z - D.z) < 2.7;
+  const dc = Math.hypot(p.x - AR60.cx, p.z - AR60.cz), inRing = dc < AR60.R - 0.3;
+  if (AR60.active) { if (!inRing) { const k = (AR60.R - 0.3) / (dc || 1); p.x = AR60.cx + (p.x - AR60.cx) * k; p.z = AR60.cz + (p.z - AR60.cz) * k; } return; }
+  if (inAnte || inHall || inRing) return;
+  const c = [];
+  c.push([clamp(p.x, D.x - 16.3, D.x + 14), clamp(p.z, D.z - 7.3, D.z + 7.3)]);
+  c.push([clamp(p.x, D.x + 13, AR60.cx - AR60.R + 1), clamp(p.z, D.z - 2.7, D.z + 2.7)]);
+  { const k = (AR60.R - 0.3) / (dc || 1); c.push([AR60.cx + (p.x - AR60.cx) * k, AR60.cz + (p.z - AR60.cz) * k]); }
+  let best = c[0], bd = 1e9; for (const q of c) { const d = Math.hypot(q[0] - p.x, q[1] - p.z); if (d < bd) { bd = d; best = q; } }
+  p.x = best[0]; p.z = best[1];
+}
+const _resolveXZ60 = resolveXZ;
+resolveXZ = function (p, r, h) { _resolveXZ60(p, r, h); if (p === me.pos && AR60.D && p.y < -300 && owDunAt(p) === AR60.D) arClamp(p); };
+// ダンジョンを 作りなおす ときは ボスの へやを まぜない
+const _owDunBuild60 = owDunBuild;
+owDunBuild = function () { const a = OWD.arena; delete OWD.arena; try { _owDunBuild60(); } finally { if (a) OWD.arena = a; } };
+// ダンジョンの おくには もう ボスは 出ない（ボスは ハプニングで あらわれる）
+owDunUpdate = function (dt) {
+  const D = owDunAt(me.pos);
+  for (const k in OWD) if (OWD[k].g) OWD[k].g.visible = OWD[k] === D;
+  if (!D || D.arena) return;
+  D.portal.rotation.x += dt;
+  const i = Math.round((me.pos.x - D.x) / OWD_STEP);
+  if (i >= 0 && i < OWD_N && Math.abs(me.pos.x - (D.x + i * OWD_STEP)) < OWD_ROOM / 2 - 2 && !D.spawned[i]) {
+    D.spawned[i] = true; const rx = D.x + i * OWD_STEP;
+    if (i > 0) for (let n = 0; n < 2 + i + (i === OWD_N - 1 ? 2 : 0); n++) owFoe(pick(D.foes), rx + rand(-9, 9), D.z + rand(-9, 9), { dun: D.k, leash: 11 }).home.set(rx, D.y, D.z);
+  }
+};
+// 外の ボスは もう 出てこない（ハプニングの ときだけ）
+owBossTick = function () {
+  if (AR60.active && AR60.boss && !AR60.boss.dead && AR60.boss.hp > 0) adv.boss = AR60.boss;
+  else if (adv.boss && adv.boss.bdef) adv.boss = null;
+  for (const f of adv.foes.slice()) if (f.bdef && !f.dunId) advRemoveFoe(f);
+};
+// ---- ハプニング！ ----
+function owHappening() {
+  const T = owSt(), C = OW_CH[T.ch], B = OWB[C.boss];
+  const D = owDunAt(me.pos), dun = D && !D.arena;
+  T.ret = dun ? (() => { const E = D.ent(); return { x: E.x, z: E.z + 4 }; })() : { x: me.pos.x, z: me.pos.z };
+  T.ph = "boss"; owSave();
+  if (me.veh) setVehicle(null);
+  const P = me.pos.clone(), dir = new V3(Math.sin(me.ry), 0, Math.cos(me.ry)), bp = P.clone().addScaledVector(dir, dun ? 7 : 13);
+  const gy = dun ? D.y : owH(bp.x, bp.z);
+  const bm = owFoeMesh(B.kind, B.col); bm.scale.setScalar(B.size); bm.position.set(bp.x, gy - 6, bp.z); bm.rotation.y = Math.atan2(P.x - bp.x, P.z - bp.z); world.add(bm);
+  play("roar"); shake = 0.6; hype("⚠️ ハプニング！！", C.hap.replace(/<[^>]+>/g, ""), "#ff5c5c");
+  advCut([
+    { d: 2.6, cap: `<b style="color:#ff8a8a">⚠️ ハプニング！</b><br>${C.hap}`, upd: (t) => { shake = Math.max(shake, 0.25); }, cam: () => advLook(P.clone().add(new V3(0, 1, 0)), me.ry + Math.PI, 4.5, 1.4) },
+    { d: 2.8, who: B.n, cap: `${C.bossLine}<br><span class="small">${B.n} が あらわれた！</span>`, start: () => play("roar"), upd: (t) => { bm.position.y = gy - 6 + Math.min(1, t / 1.2) * 6; shake = Math.max(shake, t < 1.2 ? 0.4 : 0.1); }, cam: (t) => advLook(new V3(bp.x, gy + B.size * 1.2, bp.z), me.ry + Math.PI + 0.45 + t * 0.1, 9 + B.size * 2, 2.5) },
+    { d: 1.6, cap: "うわぁぁ！ ボスの なわばりに ひきずりこまれた！！", start: () => advFade(true, 1200), cam: (t) => advLook(new V3(bp.x, gy + B.size, bp.z), me.ry + Math.PI + 0.8, 7 + t * 2, 2) },
+  ], () => { world.remove(bm); if (dun) for (const f of adv.foes.slice()) if (f.dunId === D.k) advRemoveFoe(f); owArenaGo(true); });
+}
+function owArenaGo(fromHap) {
+  const T = owSt(); if (T.ch >= 7 || (T.ph !== "boss" && T.ph !== "hap")) return;
+  if (T.ph === "hap") T.ph = "boss";
+  const id = OW_CH[T.ch].boss; arTheme(id); arReset();
+  if (me.veh) setVehicle(null);
+  if (!fromHap) advFade(true, 400);
+  setTimeout(() => {
+    const D = AR60.D; advWarp(D.x - 10, D.y + 0.3, D.z, Math.PI / 2, ""); advFade(false, 700);
+    hype(AR_THEME[id].n, "おくへ すすむと ボス戦！ 🌀 で にげることも できるよ", "#ffb0b0");
+  }, fromHap ? 300 : 420);
+}
+function arReset() {
+  for (const f of adv.foes.slice()) if (f.dunId === "arena") advRemoveFoe(f);
+  AR60.active = false; AR60.boss = null; if (adv.boss && adv.boss.bdef) adv.boss = null;
+  if (AR60.gate) AR60.gate.visible = false; if (AR60.exit) AR60.exit.visible = false;
+}
+function arStart() {
+  const T = owSt(), C = OW_CH[T.ch], id = C.boss, B = OWB[id];
+  AR60.active = true; AR60.gate.visible = true; play("boom"); shake = 0.3;
+  const f = owSpawnBoss(id, AR60.cx + 6, AR60.cz, AR60.D); f.home.set(AR60.cx, AR60.D.y, AR60.cz); f.leash = AR60.R - 2; AR60.boss = f; f.jy = 26; f.inv = true; const ai0 = f.ai; f.ai = () => {};
+  me.ry = Math.PI / 2;
+  advCut([
+    { d: 2.4, cap: "……！？ 上から なにかが おちてくる！！", upd: (t) => { f.jy = Math.max(0, 26 * (1 - t / 1.6)); if (t > 1.6 && !f.landed) { f.landed = true; shake = 0.8; play("boom"); explodeFx(new V3(f.pos.x, AR60.D.y + 0.3, f.pos.z), 4, AR_THEME[id].deco); } }, cam: (t) => advLook(new V3(AR60.cx + 3, AR60.D.y + 2 + f.jy * 0.25, AR60.cz), -Math.PI / 2, 14, 1.5) },
+    { d: 2.8, who: B.n, cap: `<b style="font-size:1.2em">${B.n}</b><br>${C.bossLine}`, start: () => { play("roar"); shake = 0.5; }, cam: (t) => advLook(new V3(f.pos.x, AR60.D.y + B.size * 1.3, f.pos.z), -Math.PI / 2 + Math.sin(t) * 0.5, 7 + B.size * 1.6, 1.2) },
+    { d: 1.2, cap: "<b style=\"font-size:1.5em;color:#ffd84a\">⚔️ バトル スタート！</b>", cam: () => advLook(me.pos.clone().add(new V3(0, 1, 0)), -Math.PI / 2, 9, 4) },
+  ], () => { f.inv = false; f.ai = ai0; f.jy = 0; f.atkT = 2; adv.boss = f; });
+}
+function owArenaWin(f) {
+  const T = owSt(), C = OW_CH[T.ch], B = f.bdef;
+  AR60.active = false; adv.boss = null; T.ph = "won"; owSave();
+  const at = new V3(AR60.cx + (f.pos.x - AR60.cx) * 0.35, AR60.D.y, AR60.cz + (f.pos.z - AR60.cz) * 0.35), wy = Math.atan2(AR60.cx - at.x, AR60.cz - at.z) || -Math.PI / 2;
+  const fr = owFoeMesh(B.kind, 0xffffff); fr.scale.setScalar(0.9); fr.position.copy(at); fr.rotation.y = wy; fr.visible = false; AR60.g.add(fr);
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.06, 6, 20), owBM(0xffe070)); halo.rotation.x = Math.PI / 2; fr.updateMatrixWorld(true); { const bb = new THREE.Box3().setFromObject(fr); halo.position.y = (bb.max.y - at.y) / 0.9 + 0.3; } fr.add(halo);
+  const shard = new THREE.Mesh(OWGEO.o, new THREE.MeshBasicMaterial({ color: 0xff9af0 })); shard.scale.set(0.35, 0.55, 0.35); shard.visible = false; AR60.g.add(shard);
+  setTimeout(() => {
+    advCut([
+      { d: 2.6, cap: `<b style="font-size:1.3em">🏆 ${B.n.replace(/^\S+ /, "")} を たおした！！</b>`, start: () => { for (let i = 0; i < 5; i++) setTimeout(() => explodeFx(at.clone().add(new V3(rand(-2, 2), rand(0.5, 3), rand(-2, 2))), 2.2, 0xffe070), i * 300); confetti(80); }, cam: (t) => advLook(at.clone().add(new V3(0, 2, 0)), wy + t * 0.3, 10, 2) },
+      { d: 2.4, cap: "のろいの わたが ……とけていく……", start: () => { fr.visible = true; puff(at.x, at.y + 1, at.z, 30, 2); play("rare"); }, upd: (t) => { fr.rotation.y = t * 2; if (t > 2.2) fr.rotation.y = wy; }, cam: () => advLook(at.clone().add(new V3(0, 1, 0)), wy, 4.5, 0.6) },
+      ...C.fr.map((line) => ({ d: Math.max(2.6, line.length * 0.09), who: `🧸 ${C.freed}`, cap: line, upd: (t) => { fr.position.y = at.y + Math.abs(Math.sin(t * 4)) * 0.15; }, cam: () => advLook(at.clone().add(new V3(0, 1, 0)), wy + 0.3, 4, 0.5) })),
+      { d: 2.8, cap: `💎 <b>ぬいの 心のかけら</b> を 手に入れた！（${owBossN()}/7）`, start: () => { shard.visible = true; shard.position.copy(at).add(new V3(0, 1.2, 0)); play("rare"); }, upd: (t) => { shard.position.y = at.y + 1.2 + t * 0.6; shard.rotation.y = t * 4; }, cam: () => advLook(at.clone().add(new V3(0, 2, 0)), wy, 5, 0.3) },
+    ], () => {
+      AR60.g.remove(fr); AR60.g.remove(shard); AR60.gate.visible = false; AR60.exit.visible = true;
+      hype("💎 心のかけら " + owBossN() + "/7", `まんなかの 🌀 から ギルドへ もどって ${OW_GEN.replace(/^\S+ /, "")}に ほうこく しよう`, "#ff9af0");
+    });
+  }, 1200);
+}
+function arLeave(won) {
+  const T = owSt(); arReset();
+  advFade(true, 400);
+  setTimeout(() => {
+    if (won || !T.ret) { const P = OW_TP.guild; advWarp(OW_CAMP.x + 2, owH(OW_CAMP.x + 2, OW_CAMP.z + 4) + 0.3, OW_CAMP.z + 4, 0, ""); owS().check = { x: OW_CAMP.x, z: OW_CAMP.z }; }
+    else { const R = T.ret; advWarp(R.x, owH(R.x, R.z) + 0.4, R.z, 0, ""); atoast(`いったん にげた。${touchMode ? "🎒" : "U"} → ⚔️ で また ボスに いどめるよ`, 2600); }
+    advFade(false, 600);
+  }, 420);
+}
+function arUpdate(dt) {
+  const D = AR60.D, inA = owDunAt(me.pos) === D;
+  AR60.g.visible = inA;
+  if (!inA) { if (AR60.active) arReset(); return; }
+  AR60.esc.rotation.x += dt; AR60.exit.rotation.x += dt * 2;
+  const T = owSt();
+  if (!AR60.active && T.ph === "boss" && !adv.cut && me.ko <= 0 && me.pos.x > AR60.cx - AR60.R + 2) arStart();
+  if (AR60.active && AR60.boss && (AR60.boss.dead || !adv.foes.includes(AR60.boss)) && T.ph === "boss") arReset();
+}
+// ---- やられたら：ぼうけんの世界は ぼうけんの世界で ふっかつ。ボス戦は 前の へやで ----
+function owRespawnFix() {
+  if (respawnHere._ow60) return;
+  const base = respawnHere;
+  const fn = function () {
+    if (mode === "town" && OW.w === world) {
+      const P = me.pos, D = owDunAt(P);
+      if (D && D.arena) { arReset(); spawnMe(D.x - 10, D.y + 0.3, D.z, Math.PI / 2); setTimeout(() => atoast("💫 ボスの へやの 前で ふっかつ！ じゅんびが できたら おくへ すすもう", 2600), 300); return; }
+      if (D) { spawnMe(D.x - OWD_ROOM / 2 + 5, D.y + 0.2, D.z, Math.PI / 2); return; }
+      if (OW.place === "ow" || owD(P.x, P.z) > 440) { const S = owS(), c = S.check && S.check.x != null ? S.check : OW_CAMP; spawnMe(c.x + 2, owH(c.x + 2, c.z + 2) + 0.3, c.z + 2, 0); setTimeout(() => atoast("💫 ぼうけんの世界の チェックポイントで ふっかつ！", 2200), 300); return; }
+    }
+    return base.apply(this, arguments);
+  };
+  fn._ow60 = true; fn._adv = !!base._adv; respawnHere = fn;
+}
+// ---- 目じるしの 光の 柱 ----
+const OWMK = { m: null };
+function owMarkUpdate() {
+  if (!OWMK.m || OWMK.m.parent !== world) { OWMK.m = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 90, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe070, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); world.add(OWMK.m); }
+  const Q = owMainQ(), tg = Q && Q.to ? Q.to() : null, on = !!tg && OW.place === "ow" && !adv.cut;
+  OWMK.m.visible = on; if (on) OWMK.m.position.set(tg.x, owH(tg.x, tg.z) + 45, tg.z);
+}
+// ---- 画面の 表示 ----
+owHudUpdate = function () {
+  const el = OWG.hud || (owHudMake(), OWG.hud); const on = owIn() && !adv.cut;
+  el.style.display = on ? "block" : "none"; if (!on) return;
+  const S = owS(), w = OWI[S.wep], a = OWI[S.arm], Q = owMainQ(), tgt = Q && Q.to ? Q.to() : null;
+  let arrow = "";
+  if (tgt && OW.place !== "dun") { const dx = tgt.x - me.pos.x, dz = tgt.z - me.pos.z, d = Math.hypot(dx, dz), ang = Math.atan2(dx, dz) - (camYaw + Math.PI); arrow = `<span style="display:inline-block;transform:rotate(${(-ang * 180 / Math.PI).toFixed(0)}deg)">⬆️</span> ${d < 1000 ? Math.round(d) + "m" : (d / 1000).toFixed(1) + "km"}`; }
+  const D = owDunAt(me.pos), zn = D ? D.n : OW_ZN[owZone(me.pos.x, me.pos.z)];
+  setH(el, `<span style="opacity:.85">${zn || ""}</span>　⭐Lv.${S.lv}　${w ? w.e : "✊"}${a ? " " + a.e : ""}　🍄${owBagN()}/${OWBAG_MAX}　💎${owBossN()}/7　<button data-bag="1" style="pointer-events:auto;font-weight:800;border:0;border-radius:7px;padding:1px 8px;background:#ffd84a;cursor:pointer;font-size:inherit">🎒${touchMode ? "" : " U"}</button><br><span style="color:#ffe070">📜 ${Q ? Q.t : "ストーリー クリア！"}</span>${arrow ? "　📍 " + arrow : ""}`);
+};
+// ---- まいフレーム ----
+ADV_UPD2.ow60 = (dt) => {
+  if (mode !== "town" || OW.w !== world) return;
+  owRespawnFix();
+  if (AR60.w !== world) { arBuild(); owTierRefresh(); }
+  if (OW_TP.w !== world) owTpBuild();
+  for (const R of OW_TP.rings) { R.r.rotation.z += dt; R.c.material.opacity = 0.35 + Math.sin(gameTime * 3) * 0.12; }
+  if (OWG.fullT > 0) OWG.fullT -= dt;
+  arUpdate(dt);
+  const pl = OW.place; if (pl !== "ow" && pl !== "dun") { if (OWMK.m) OWMK.m.visible = false; return; }
+  owMarkUpdate();
+  OWGN.t -= dt; if (OWGN.t <= 0) { OWGN.t = 1.2; owGatherTick(); owStoryTick(); }
+  owGatherUpdate(dt);
+  const T = owSt();
+  if (T.ph === "hap" && !adv.cut && controls && me.ko <= 0) { T.hapT = (T.hapT || 0) - dt; if (T.hapT <= 0) owHappening(); }
+};
+
+// ボスの なわばりの 子分は つよすぎないように
+const _owFoe60 = owFoe;
+owFoe = function (kind, x, z, o = {}) { if (o && o.dun === "arena") o = Object.assign({}, o, { sc: 1 + owBossN() * 0.35 }); return _owFoe60(kind, x, z, o); };
+// ボスの へやは 海の 下なので「陸」として あつかう（うかないように）
+const _onLand60 = onLand;
+onLand = function (x, z) { const D = AR60.D; if (D && x > D.x - 30 && x < D.x + 70 && Math.abs(z - D.z) < 40) return true; return _onLand60(x, z); };
 
 // 町モードで届いたメッセージ（onNet から呼ばれる）
 function onNetTown(d, conn) {
